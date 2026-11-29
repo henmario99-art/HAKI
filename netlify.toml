@@ -3,6 +3,10 @@
   functions = "netlify/functions"
   ignore = "node ./scripts/netlify-ignore-build.mjs"
 
+# Agency posters shown in the admin as light thumbnails.
+[images]
+  remote_images = ['https://pedidosexpress\.com\.sv/uploads/cobertura/.*']
+
 [[headers]]
   for = "/admin/*"
   [headers.values]
