@@ -1,0 +1,17 @@
+{
+  "private": true,
+  "name": "haki-pruebas-seguridad",
+  "description": "Entorno aislado: Postgres 17 y Deno locales con datos ficticios. No se publica.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 *.test.mjs"
+  },
+  "devDependencies": {
+    "deno": "2.9.6",
+    "embedded-postgres": "17.12.0-beta.19",
+    "pg": "8.23.1"
+  },
+  "dependencies": {
+    "puppeteer-core": "24.10.0"
+  }
+}

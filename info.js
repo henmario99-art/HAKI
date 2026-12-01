@@ -1,14 +1,7 @@
 (() => {
-  const RAW_CATALOG = 'https://raw.githubusercontent.com/henmario99-art/HAKI/main/productos.js';
   const path = location.pathname.toLowerCase();
   const key = path.includes('encomiendas') ? 'encomiendas' : path.includes('domicilios') ? 'domicilios' : 'cambios';
   const fallbackTitles = { encomiendas: 'ENCOMIENDAS', domicilios: 'DOMICILIOS', cambios: 'CAMBIOS' };
-
-  function parseConfig(source) {
-    const match = source.match(/window\.HAKI_CONFIG\s*=\s*(\{[\s\S]*?\});/);
-    if (!match) throw new Error('No se encontró la configuración');
-    return JSON.parse(match[1]);
-  }
 
   function resolveImage(url = '') {
     const value = String(url || '').trim();

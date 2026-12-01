@@ -8,6 +8,7 @@
     Array.isArray(product.colecciones) && product.colecciones.includes(id)
   );
 
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[char]);
   const fresh = url => {
     if (!url) return '';
     try {
@@ -49,9 +50,9 @@
     ];
 
     grid.innerHTML = tiles.map(tile => `
-      <a class="collection-tile" href="${tile.href}">
-        <div class="collection-image">${tile.image ? `<img src="${fresh(tile.image)}" alt="${tile.label}" loading="eager" decoding="async">` : ''}</div>
-        <h3>${tile.label}</h3>
+      <a class="collection-tile" href="${esc(tile.href)}">
+        <div class="collection-image">${tile.image ? `<img src="${esc(fresh(tile.image))}" alt="${esc(tile.label)}" loading="eager" decoding="async">` : ''}</div>
+        <h3>${esc(tile.label)}</h3>
       </a>`).join('');
   }
 

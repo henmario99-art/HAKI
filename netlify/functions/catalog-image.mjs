@@ -32,7 +32,7 @@ export function createImageHandler(fetchImage = fetch) {
       });
       if (!upstream.ok) return unavailable(upstream.status === 404 ? 404 : 502);
       const type = (upstream.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
-      if (!TYPES.has(type)) return unavailable(502);
+      if (!TYPES.has(type) || Number(upstream.headers.get('content-length') || 0) > 12_000_000) return unavailable(502);
 
       // HAKI uploads create immutable timestamp/UUID keys, never overwrite existing files.
       // This cache also protects the origin when Image CDN requests another thumbnail size.

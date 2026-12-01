@@ -2,13 +2,18 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import auth from '../netlify/functions/auth.mjs';
-import {makeSession,makeOperationsToken} from '../netlify/functions/_shared.mjs';
 
-process.env.ADMIN_SESSION_SECRET='synthetic-private-preview-secret';
-const secret=process.env.ADMIN_SESSION_SECRET;
+process.env.HAKI_PROXY_SECRET='synthetic-private-preview-secret';
+// Supabase decide si la sesion sigue viva: aqui, solo este token.
+const live='A'.repeat(43),realFetch=globalThis.fetch;
+globalThis.fetch=async(url,options)=>{
+  assert.match(String(url),/haki-auth\?mode=session$/);
+  assert.equal(options.headers['x-haki-proxy'],process.env.HAKI_PROXY_SECRET);
+  return options.headers['x-haki-session']===live?Response.json({session:{role:'propietario'}}):Response.json({error:'x'},{status:401});
+};
 const script=readFileSync(new URL('../drop-launch.js',import.meta.url),'utf8');
 const launch=Date.parse('2026-10-31T10:00:00-06:00');
-const settle=()=>new Promise(resolve=>setImmediate(resolve));
+const settle=()=>new Promise(resolve=>setTimeout(resolve,20));
 function runtime({query='?preview=1',cookie='',failure='',now=launch-60000}={}) {
   const events=new Map(),redirects=[],styles=[],requests=[];
   const state={cookie,now};
@@ -35,8 +40,8 @@ function runtime({query='?preview=1',cookie='',failure='',now=launch-60000}={}) 
   return {state,events,redirects,styles,requests};
 }
 try {
-  const valid=`haki_admin=${makeSession(secret)}`;
-  for(const cookie of ['',valid+'tampered',`haki_admin=${makeOperationsToken(secret)}`]) {
+  const valid=`__Host-haki_admin=${live}`;
+  for(const cookie of ['',valid+'tampered',`__Host-haki_admin=${'B'.repeat(43)}`,`haki_admin=${live}`]) {
     const t=runtime({cookie});await settle();
     assert.deepEqual(t.redirects,['/nuevo-drop']);
     assert.equal(t.styles[0].removed,false,'unauthenticated content stays hidden');
@@ -58,4 +63,4 @@ try {
   const launched=runtime({now:launch});await settle();
   assert.equal(launched.redirects.length,0);assert.equal(launched.requests.length,0);assert.equal(launched.styles.length,0);
   console.log('PASS private preview: signed admin session required, hidden pending authentication, denial/failure closed, logout recheck, countdown unchanged, public launch unaffected');
-} finally {delete process.env.ADMIN_SESSION_SECRET;}
+} finally {globalThis.fetch=realFetch;delete process.env.HAKI_PROXY_SECRET;}

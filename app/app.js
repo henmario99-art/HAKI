@@ -88,7 +88,8 @@
   }
 
   function money(n) {
-    return `${CONFIG.moneda || '$'}${Number(n).toFixed(2)}`;
+    const symbol = String(CONFIG.moneda || '').trim();
+    return `${/^[\p{Sc}\p{L}.]{1,5}$/u.test(symbol) ? symbol : '$'}${Number(n).toFixed(2)}`;
   }
 
   function normalize(s = '') {
