@@ -1,25 +1,53 @@
+# Se publica solo dist/ (scripts/build-site.mjs): el código del servidor, las
+# migraciones y el panel fuente no salen a internet.
 [build]
-  publish = "."
+  command = "node scripts/build-site.mjs"
+  publish = "dist"
   functions = "netlify/functions"
   ignore = "node ./scripts/netlify-ignore-build.mjs"
+
+[build.environment]
+  NODE_VERSION = "24"
 
 # Agency posters shown in the admin as light thumbnails.
 [images]
   remote_images = ['https://pedidosexpress\.com\.sv/uploads/cobertura/.*']
 
+# HAKI Admin: solo su propio código, sin marcos y sin enviar la dirección.
+[[headers]]
+  for = "/admin-nuevo/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://haki-sv.netlify.app https://uysfqzlihiosebqzvfrl.supabase.co https://pedidosexpress.com.sv; font-src 'self' data:; connect-src 'self' https://uysfqzlihiosebqzvfrl.supabase.co/functions/v1/haki-agencias; media-src 'self' blob:; manifest-src 'self'; worker-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "no-referrer"
+    X-Content-Type-Options = "nosniff"
+    Permissions-Policy = "camera=(self), microphone=(), geolocation=(), payment=(), usb=()"
+    Cross-Origin-Opener-Policy = "same-origin"
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/admin-nuevo/"
+  [headers.values]
+    Cache-Control = "no-store"
+
 [[headers]]
   for = "/admin/*"
   [headers.values]
     Cache-Control = "no-store, no-cache, must-revalidate"
+    Content-Security-Policy = "default-src 'none'; frame-ancestors 'none'"
     X-Robots-Tag = "noindex, nofollow"
-    X-Frame-Options = "SAMEORIGIN"
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
     Referrer-Policy = "no-referrer"
 
+# Las funciones ya responden con sus cabeceras; esto cubre los errores de Netlify.
 [[headers]]
   for = "/.netlify/functions/*"
   [headers.values]
     Cache-Control = "no-store"
     X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+    X-Frame-Options = "DENY"
 
 [[headers]]
   for = "/images/*"
@@ -37,3 +65,4 @@
   for = "/*"
   [headers.values]
     X-Robots-Tag = "noindex"
+    X-Content-Type-Options = "nosniff"

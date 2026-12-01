@@ -1,0 +1,444 @@
+// Web only. The glass of the bottom bar: the refracting edge of the bar itself
+// and the lens that travels over it. Drawn with WebGL so it does not depend on
+// Chromium-only filters. See dock.web.tsx.
+import { paintDom, type Area } from "./dock-paint";
+
+/** Room around the bar for the grown capsule and its shadow. */
+export const GLASS_MARGIN = 26;
+/** Page pictured above and below that, so scrolling can slide the picture. */
+const REACH = 130;
+
+type GlassPose = {
+  /** Centre of the capsule, from the left edge of the bar. */
+  x: number;
+  width: number;
+  height: number;
+  /** 0 = resting capsule (drawn by the page), 1 = all glass. */
+  lift: number;
+  /** How much it enlarges the tab under it. */
+  zoom: number;
+  /** -1…1: where the capsule is heading and how fast. */
+  motion: number;
+  /** How much the whole bar has grown, and its sideways pull. */
+  swell: number;
+  shift: number;
+  /** Presence of the page's picture: 0 = only the page's own colour. */
+  page: number;
+  /** Points the page has scrolled since it was pictured. */
+  scroll: number;
+  bar: { width: number; height: number };
+  /** Each tab's centre, left and right, and the height of their icons. */
+  tabs: number[];
+};
+
+/** How opaque the bar's glass is; dock.web.tsx paints its middle. */
+export const glassTint = (dark: boolean) => (dark ? 0.74 : 0.78);
+
+const VERTEX = `attribute vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }`;
+
+const FRAGMENT = `
+precision highp float;
+uniform sampler2D uPage, uBlur, uInk;
+uniform vec2 uRegion, uBar, uCenter, uHalf, uView;
+uniform float uScale, uMargin, uLift, uMotion, uDark, uReach, uScroll, uZoom, uTint, uSeen;
+uniform vec3 uGround;
+// Centre, left and right of each tab.
+uniform vec3 uTabs[8];
+
+float box(vec2 p, vec2 h, float r) {
+  r = min(r, min(h.x, h.y));
+  vec2 q = abs(p) - h + r;
+  return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r;
+}
+vec2 normalOf(vec2 p, vec2 h, float r) {
+  vec2 e = vec2(1.5, 0.);
+  vec2 g = vec2(box(p + e.xy, h, r) - box(p - e.xy, h, r),
+                box(p + e.yx, h, r) - box(p - e.yx, h, r));
+  return g / max(length(g), .001);
+}
+vec3 material() { return mix(vec3(1.), vec3(.1, .107, .103), uDark); }
+// Thickness of a rounded glass edge: flat, then falling away at the rim.
+float bezel(float t) { return 1. - sqrt(max(0., 1. - t * t)); }
+
+// The picture of the page, or its plain colour while there is no fresh one.
+vec3 pageAt3(vec2 uv) { return mix(uGround, texture2D(uPage, uv).rgb, uSeen); }
+vec3 blurAt3(vec2 uv) { return mix(uGround, texture2D(uBlur, uv).rgb, uSeen); }
+
+// The page picture is larger than the bar and does not grow with it.
+vec2 pageAt(vec2 p) {
+  vec2 mid = uRegion * .5;
+  vec2 q = mid + (p - mid) * uView.x;
+  q.x += uView.y;
+  q.y += uScroll + uReach;
+  return clamp(q / vec2(uRegion.x, uRegion.y + 2. * uReach), 0., 1.);
+}
+
+// The bar's own glass: as soft as the page's live one, so nothing jumps when
+// the lens comes and goes. Its edge bends the page inwards a little.
+vec3 glass(vec2 p, float d, vec2 n) {
+  float s = uBar.y / 62.;
+  float bend = bezel(clamp(1. + d / (13. * s), 0., 1.));
+  vec2 uv = pageAt(p - n * bend * 4. * s);
+  vec3 color = blurAt3(uv);
+  float rim = exp(d / 9.);
+  return mix(color, material(), mix(uTint, .86, rim * .55));
+}
+
+// Page and bar at one point, without the tabs.
+vec3 ground(vec2 p) {
+  vec2 q = p - uMargin - uBar * .5;
+  float r = uBar.y * .5;
+  float d = box(q, uBar * .5, r);
+  vec3 color = pageAt3(pageAt(p));
+  if (d < .6) color = mix(color, glass(p, d, normalOf(q, uBar * .5, r)), 1. - smoothstep(-.6, .6, d));
+  // The bar's outline, stronger below.
+  float line = (1. - smoothstep(.1, .8, abs(d))) * mix(.06, .16, smoothstep(0., r, q.y));
+  return mix(color, vec3(.35 * uDark), line);
+}
+
+// The tabs as the lens shows them: filled, each a little larger.
+vec4 strokes(vec2 p) {
+  vec4 ink = vec4(0.);
+  for (int i = 0; i < 8; i++) {
+    vec3 tab = uTabs[i];
+    if (tab.z <= tab.y) break;
+    vec2 q = p - uMargin;
+    vec2 c = vec2(tab.x, uBar.y * .5);
+    q = c + (q - c) / uZoom;
+    if (q.x < tab.y || q.x > tab.z) continue;
+    vec4 s = texture2D(uInk, clamp((q + uMargin) / uRegion, 0., 1.));
+    ink = s + ink * (1. - s.a);
+  }
+  return ink;
+}
+
+void main() {
+  vec2 p = vec2(gl_FragCoord.x, uRegion.y * uScale - gl_FragCoord.y) / uScale;
+  vec4 result = vec4(0.);
+
+  // The bar's edge: only its rim is drawn, the middle is the page's own blur.
+  vec2 bq = p - uMargin - uBar * .5;
+  float br = uBar.y * .5;
+  float bd = box(bq, uBar * .5, br);
+  if (bd < 1. && bd > -14.) {
+    vec2 bn = normalOf(bq, uBar * .5, br);
+    // Never as deep as the tabs, which are under it.
+    float mask = smoothstep(-10.4, -8.4, bd * 62. / uBar.y) * (1. - smoothstep(-.6, .6, bd)) * uLift;
+    vec3 color = glass(p, bd, bn);
+    // Light on the very edge.
+    float lit = pow(abs(dot(bn, normalize(vec2(-.5, -.87)))), 2.);
+    float edge = smoothstep(-1.2, -.5, bd);
+    color = mix(color, vec3(1.), edge * mix(.06 + .5 * lit, .08 + .3 * lit, uDark));
+    result = vec4(color * mask, mask);
+  }
+
+  if (uLift > .001) {
+    vec2 q = p - uCenter;
+    float radius = 38.;
+    float d = box(q, uHalf, radius);
+    // Soft shadow, dropped below the lens.
+    float below = box(q - vec2(0., 10.), uHalf - 6., radius);
+    float shade = uLift * mix(.045, .26, uDark) * (1. - smoothstep(-3., 14., below));
+    float body = 1. - smoothstep(-.5, .5, d);
+    if (d < 26.) {
+      vec4 over = vec4(0., 0., 0., shade * (1. - body));
+      if (body > 0.) {
+        vec2 n = normalOf(q, uHalf, radius);
+        // The tabs bend inwards, only just: their strokes keep their shape.
+        float t = clamp(1. + d / 15., 0., 1.);
+        // A lower lens has a thinner edge, below most of all.
+        float low = min(1., uHalf.y / 38.5);
+        float thin = mix(sqrt(low), max(.3, 2. * low - 1.), max(0., n.y));
+        float bend = pow(clamp(1. + d / (12. * thin), 0., 1.), 1.35) * .8 * thin;
+        // What is below bends outwards, except at the very edge.
+        float depth = max(0., -d);
+        vec3 color;
+        // Soft shade inside, above and on the sides; white on the very edge.
+        float ring = exp(-pow((depth - 10.5) / 5., 2.)) * mix(.045, .1, uDark) * smoothstep(.55, -.4, n.y) * uLift;
+        float wash = smoothstep(-5., -.5, d) * mix(.28, .12, uDark) * (.4 + .6 * abs(n.y)) * uLift;
+        if (depth > 20.) {
+          vec4 ink = strokes(p);
+          color = mix(ground(p), vec3(.2 * uDark), ring) * (1. - ink.a) + ink.rgb;
+        } else {
+          // The faintest spectrum: each colour bends a little differently.
+          vec3 sum = vec3(0.), weight = vec3(0.);
+          for (int i = 0; i < 3; i++) {
+            float k = float(i) / 2.;
+            vec3 w = max(vec3(0.), 1. - abs(vec3(k) - vec3(.1, .5, .9)) * 1.9);
+            float turn = (k - .5) * 2.;
+            vec2 skew = n.yx * turn * t * t * t * .5 * thin;
+            vec4 ink = strokes(p - (n * bend + skew) * uLift);
+            float out_ = 3. * sin(3.1416 * clamp(depth / 20., 0., 1.)) - 3. * exp(-depth / 1.2);
+            vec3 c = ground(p + (n * out_ - skew) * uLift);
+            c = mix(mix(c, vec3(.2 * uDark), ring), vec3(1.), wash);
+            sum += (c * (1. - ink.a) + ink.rgb) * w;
+            weight += w;
+          }
+          color = sum / weight;
+        }
+        // Resting tint, gone once lifted.
+        color = mix(color, vec3(uDark), mix(.09, .15, uDark) * (1. - uLift));
+
+        // Faint iridescence all along the rim.
+        vec3 rainbow = .5 + .5 * cos(6.2832 * (d * .11 + n.x * .22 + n.y * .3 + vec3(0., .33, .67)));
+        float film = smoothstep(-9., -5., d) * (1. - smoothstep(-2., -.6, d));
+        color = mix(color, color * (.8 + .4 * rainbow), film * (.03 + .05 * abs(uMotion)) * uLift);
+        // Hairline outline.
+        float line = smoothstep(-.9, -.4, d);
+        color = mix(color, vec3(.5), line * uLift * (.34 + .14 * n.y));
+        over = vec4(clamp(color, 0., 1.) * body, body + over.a);
+      }
+      result = over + result * (1. - over.a);
+    }
+  }
+  gl_FragColor = result;
+}`;
+
+const UNIFORMS = [
+  "uPage",
+  "uBlur",
+  "uInk",
+  "uRegion",
+  "uBar",
+  "uCenter",
+  "uHalf",
+  "uView",
+  "uScale",
+  "uMargin",
+  "uLift",
+  "uMotion",
+  "uDark",
+  "uReach",
+  "uScroll",
+  "uZoom",
+  "uTint",
+  "uSeen",
+  "uGround",
+  "uTabs",
+] as const;
+type Uniform = (typeof UNIFORMS)[number];
+
+export class DockGlass {
+  private gl: WebGLRenderingContext | null = null;
+  private uniforms = new Map<Uniform, WebGLUniformLocation | null>();
+  private textures: WebGLTexture[] = [];
+  /** Page, blurred page, strokes. */
+  private layers = [0, 1, 2].map(() => document.createElement("canvas"));
+  private half = document.createElement("canvas");
+  private region = { width: 0, height: 0 };
+  private scale = 1;
+  private dark = false;
+  private ground = [1, 1, 1];
+  private lost = false;
+  private hasPage = false;
+  private hasInk = false;
+
+  constructor(
+    private canvas: HTMLCanvasElement,
+    private onRestored: () => void,
+  ) {
+    canvas.addEventListener("webglcontextlost", this.onLost);
+    canvas.addEventListener("webglcontextrestored", this.onBack);
+    this.setup();
+  }
+
+  /** The page under the bar has been pictured. */
+  get ready() {
+    return !!this.gl && !this.lost && this.hasPage;
+  }
+  /** And the lens too. */
+  get lensReady() {
+    return this.ready && this.hasInk;
+  }
+
+  private at(name: Uniform) {
+    return this.uniforms.get(name) ?? null;
+  }
+
+  private onLost = (event: Event) => {
+    event.preventDefault();
+    this.lost = true;
+    this.hasPage = this.hasInk = false;
+  };
+  private onBack = () => {
+    this.setup();
+    this.onRestored();
+  };
+
+  private setup() {
+    this.gl = null;
+    const gl = this.canvas.getContext("webgl", {
+      alpha: true,
+      antialias: false,
+      depth: false,
+      premultipliedAlpha: true,
+    });
+    if (!gl || gl.isContextLost()) return;
+    const program = gl.createProgram();
+    const compile = (type: number, source: string) => {
+      const shader = gl.createShader(type);
+      if (!shader) return;
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
+        console.warn("dock glass:", gl.getShaderInfoLog(shader));
+      gl.attachShader(program, shader);
+    };
+    compile(gl.VERTEX_SHADER, VERTEX);
+    compile(gl.FRAGMENT_SHADER, FRAGMENT);
+    gl.bindAttribLocation(program, 0, "a");
+    gl.linkProgram(program);
+    // Without it the plain bar and capsule still work.
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
+    gl.useProgram(program);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(
+      gl.ARRAY_BUFFER,
+      new Float32Array([-1, -1, 3, -1, -1, 3]),
+      gl.STATIC_DRAW,
+    );
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    for (const name of UNIFORMS)
+      this.uniforms.set(name, gl.getUniformLocation(program, name));
+    this.textures = (["uPage", "uBlur", "uInk"] as const).map((name, unit) => {
+      const texture = gl.createTexture();
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.uniform1i(this.at(name), unit);
+      return texture;
+    });
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    this.gl = gl;
+    this.lost = false;
+    this.hasPage = this.hasInk = false;
+  }
+
+  private upload(unit: number, layer: HTMLCanvasElement) {
+    const gl = this.gl;
+    if (!gl) return;
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, this.textures[unit]);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, layer);
+  }
+
+  /** The area around the bar, as laid out (not as it has swollen). */
+  private area(frame: DOMRect): Area {
+    return {
+      left: frame.left - GLASS_MARGIN,
+      top: frame.top - GLASS_MARGIN,
+      width: frame.width + GLASS_MARGIN * 2,
+      height: frame.height + GLASS_MARGIN * 2,
+    };
+  }
+
+  /** Pictures what is under the bar. */
+  capturePage(
+    frame: DOMRect,
+    page: Element,
+    skip: Element | null,
+    background: string,
+    dark: boolean,
+  ) {
+    if (!this.gl || this.lost) return;
+    const area = this.area(frame);
+    const tall = {
+      ...area,
+      top: area.top - REACH,
+      height: area.height + REACH * 2,
+    };
+    const hex = /^#(..)(..)(..)$/.exec(background);
+    if (hex) this.ground = hex.slice(1).map((part) => parseInt(part, 16) / 255);
+    const density = window.devicePixelRatio || 1;
+    try {
+      const [sharp, blurred] = this.layers;
+      paintDom(sharp, page, tall, Math.min(2, density), background, skip);
+      // A small picture, enlarged smoothly, is the soft blur of the bar.
+      const shrink = (
+        from: HTMLCanvasElement,
+        to: HTMLCanvasElement,
+        ratio: number,
+      ) => {
+        to.width = Math.round(tall.width * ratio);
+        to.height = Math.round(tall.height * ratio);
+        const ctx = to.getContext("2d");
+        if (!ctx) return;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(from, 0, 0, to.width, to.height);
+      };
+      shrink(sharp, this.half, 0.5);
+      shrink(this.half, blurred, 0.2);
+      this.upload(0, sharp);
+      this.upload(1, blurred);
+      this.hasPage = true;
+    } catch {
+      this.hasPage = false;
+    }
+    this.scale = Math.min(3, density);
+    const width = Math.round(area.width * this.scale);
+    const height = Math.round(area.height * this.scale);
+    if (this.canvas.width !== width) this.canvas.width = width;
+    if (this.canvas.height !== height) this.canvas.height = height;
+    this.region = area;
+    this.dark = dark;
+  }
+
+  /** Pictures the tabs as the lens shows them. */
+  captureInk(frame: DOMRect, ink: Element) {
+    if (!this.gl || this.lost) return;
+    // Sharper than the screen: the lens enlarges it.
+    const detail = Math.min(3, window.devicePixelRatio || 1) * 1.25;
+    try {
+      const layer = this.layers[2];
+      paintDom(layer, ink, this.area(frame), Math.max(2, detail), null);
+      this.upload(2, layer);
+      this.hasInk = true;
+    } catch {
+      this.hasInk = false;
+    }
+  }
+
+  draw(pose: GlassPose) {
+    const gl = this.gl;
+    if (!gl || !this.ready) return;
+    const { region } = this;
+    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    gl.uniform2f(this.at("uRegion"), region.width, region.height);
+    gl.uniform2f(this.at("uBar"), pose.bar.width, pose.bar.height);
+    gl.uniform2f(
+      this.at("uCenter"),
+      GLASS_MARGIN + pose.x,
+      GLASS_MARGIN + pose.bar.height / 2,
+    );
+    gl.uniform2f(this.at("uHalf"), pose.width / 2, pose.height / 2);
+    gl.uniform2f(this.at("uView"), pose.swell, pose.shift);
+    gl.uniform1f(this.at("uScale"), this.scale);
+    gl.uniform1f(this.at("uMargin"), GLASS_MARGIN);
+    gl.uniform1f(this.at("uLift"), this.hasInk ? pose.lift : 0);
+    gl.uniform1f(this.at("uMotion"), pose.motion);
+    gl.uniform1f(this.at("uDark"), this.dark ? 1 : 0);
+    gl.uniform1f(this.at("uReach"), REACH);
+    gl.uniform1f(this.at("uScroll"), pose.scroll);
+    gl.uniform1f(this.at("uZoom"), pose.zoom);
+    gl.uniform1f(this.at("uSeen"), pose.page);
+    const [red, green, blue] = this.ground;
+    gl.uniform3f(this.at("uGround"), red, green, blue);
+    gl.uniform1f(this.at("uTint"), glassTint(this.dark));
+    // An empty tab ends the list.
+    const tabs = new Float32Array(24);
+    tabs.set(pose.tabs.slice(0, 24));
+    gl.uniform3fv(this.at("uTabs"), tabs);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  dispose() {
+    this.canvas.removeEventListener("webglcontextlost", this.onLost);
+    this.canvas.removeEventListener("webglcontextrestored", this.onBack);
+    this.textures.forEach((texture) => this.gl?.deleteTexture(texture));
+    this.gl = null;
+  }
+}

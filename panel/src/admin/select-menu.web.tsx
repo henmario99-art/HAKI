@@ -1,0 +1,466 @@
+import { Check } from "@/admin/icons";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentRef,
+} from "react";
+import { createPortal } from "react-dom";
+import { View, useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { BAR_BUTTON } from "./bar-button";
+import { useDesktopWeb } from "./desktop/use-desktop";
+import { menuGlass } from "./menu-glass.web";
+import { MenuMotion } from "./menu-motion.web";
+import { MotionPressable, useMotion } from "./motion";
+import { SelectMenu as PlainMenu, type SelectMenuProps } from "./select-menu-plain";
+import { usePalette } from "./store";
+
+const ROW = 44;
+const PAD = 8;
+/** A finger that stays this long on the button opens the menu under it (ms). */
+const HOLD = 320;
+
+const CSS = `
+.haki-menu { position: fixed; inset: 0; z-index: 2147482000; touch-action: none; }
+.haki-menu-rows { position: absolute; box-sizing: border-box; overflow: hidden; border-radius: 34px; padding: ${PAD}px; opacity: 0; }
+.haki-menu-rows[data-plain] { transition: opacity .12s; box-shadow: 0 0 0 .5px rgba(128,128,128,.3), 0 14px 24px -2px rgba(0,0,0,.16); -webkit-backdrop-filter: blur(22px) saturate(1.7); backdrop-filter: blur(22px) saturate(1.7); }
+.haki-menu-row { appearance: none; -webkit-appearance: none; display: flex; align-items: center; gap: 11px; width: 100%; height: ${ROW}px; margin: 0; padding: 0 18px; border: 0; background: none; color: inherit; font: 400 16px "DM Sans", system-ui, sans-serif; text-align: left; white-space: nowrap; border-radius: 999px; position: relative; }
+.haki-menu-row > span { overflow: hidden; text-overflow: ellipsis; }
+.haki-menu-row:focus { outline: none; }
+.haki-menu-row:focus-visible { box-shadow: inset 0 0 0 2px currentColor; }
+.haki-menu-light { position: absolute; left: ${PAD}px; right: ${PAD}px; top: ${PAD}px; height: ${ROW}px; border-radius: 999px; background: currentColor; opacity: 0; transition: opacity .16s, transform .2s cubic-bezier(.2,1.1,.4,1); }
+.haki-menu-light[data-on] { opacity: .1; }
+.haki-menu-icon { position: absolute; display: grid; place-items: center; pointer-events: none; }
+[data-menu-away] { visibility: hidden; }
+`;
+
+interface Place {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/** Desktop keeps the plain list; phones get the liquid one. */
+export function SelectMenu(props: SelectMenuProps) {
+  return useDesktopWeb() ? <PlainMenu {...props} /> : <LiquidMenu {...props} />;
+}
+
+function LiquidMenu({
+  label,
+  value,
+  options,
+  onChange,
+  actions = false,
+  children,
+}: SelectMenuProps) {
+  const c = usePalette();
+  const trigger = useRef<ComponentRef<typeof View>>(null);
+  /** The button as it was touched, and whether a finger is still on it. */
+  const [open, setOpen] = useState<{
+    from: Place;
+    back: Place;
+    finger: number | null;
+  }>();
+  const hold = useRef(0);
+  const held = useRef(false);
+  const button = () => trigger.current as unknown as HTMLElement | null;
+
+  // The glass is made ready once, long after the screen has settled.
+  useEffect(() => {
+    const timer = setTimeout(menuGlass, 2500);
+    return () => {
+      clearTimeout(timer);
+      clearTimeout(hold.current);
+    };
+  }, []);
+
+  const show = (finger: number | null) => {
+    const el = button()?.firstElementChild ?? button();
+    if (!el || open) return;
+    // As it looks right now, swollen by the finger.
+    const r = el.getBoundingClientRect();
+    // And as it is at rest, where the menu flows back to.
+    const look = (el as HTMLElement).style;
+    const swollen = look.transform;
+    look.transform = "none";
+    const home = el.getBoundingClientRect();
+    look.transform = swollen;
+    const place = ({ left, top, width, height }: DOMRect): Place => ({
+      left,
+      top,
+      width,
+      height,
+    });
+    setOpen({ from: place(r), back: place(home), finger });
+  };
+  // A menu under a finger opens by holding, as well as by a tap.
+  const onDown = (event: React.PointerEvent) => {
+    held.current = false;
+    clearTimeout(hold.current);
+    if (!actions) return;
+    const { pointerId } = event;
+    hold.current = window.setTimeout(() => {
+      held.current = true;
+      show(pointerId);
+    }, HOLD);
+  };
+  const onUp = () => clearTimeout(hold.current);
+
+  return (
+    <>
+      <View
+        ref={trigger}
+        collapsable={false}
+        {...({
+          onPointerDown: onDown,
+          onPointerUp: onUp,
+          onPointerCancel: onUp,
+        } as object)}
+      >
+        <MotionPressable
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          aria-expanded={!!open}
+          onPress={() => {
+            clearTimeout(hold.current);
+            if (!held.current) show(null);
+          }}
+          {...(actions
+            ? {
+                motionKind: "icon" as const,
+                glass: true,
+                glassDark: c.dark,
+                glassTint: c.dark ? "#1C1F1D" : "#F4F5F3",
+                barSide: "left" as const,
+                style: {
+                  width: BAR_BUTTON,
+                  height: BAR_BUTTON,
+                  borderRadius: BAR_BUTTON / 2,
+                  alignItems: "center" as const,
+                  justifyContent: "center" as const,
+                },
+              }
+            : null)}
+        >
+          {children}
+        </MotionPressable>
+      </View>
+      {open && (
+        <OpenMenu
+          label={label}
+          value={value}
+          options={options}
+          actions={actions}
+          from={open.from}
+          back={open.back}
+          finger={open.finger}
+          button={button}
+          onChange={onChange}
+          onClosed={() => setOpen(undefined)}
+        />
+      )}
+    </>
+  );
+}
+
+function OpenMenu({
+  label,
+  value,
+  options,
+  actions,
+  from,
+  back,
+  finger,
+  button,
+  onChange,
+  onClosed,
+}: Omit<SelectMenuProps, "children"> & {
+  from: Place;
+  back: Place;
+  finger: number | null;
+  button: () => HTMLElement | null;
+  onClosed: () => void;
+}) {
+  const c = usePalette();
+  const { animate } = useMotion();
+  const insets = useSafeAreaInsets();
+  const view = useWindowDimensions();
+  const stage = useRef<HTMLDivElement>(null);
+  const rows = useRef<HTMLDivElement>(null);
+  const light = useRef<HTMLDivElement>(null);
+  const icon = useRef<HTMLDivElement>(null);
+  const motion = useRef<MenuMotion | null>(null);
+  const touch = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    /** On a row at some point: letting go outside is not a way out. */
+    inside: boolean;
+    row: number;
+  } | null>(
+    finger === null ? null : { id: finger, x: 0, y: 0, inside: true, row: -1 },
+  );
+
+  // A round button turns into the menu; from anything wider it opens beside.
+  const morphs = !!actions;
+  const margin = 10;
+  const natural = options.length * ROW + PAD * 2;
+  const below = view.height - insets.bottom - margin - (from.top + from.height);
+  const above = from.top - insets.top - margin;
+  const up = !morphs && below < Math.min(natural, 200) && above > below;
+  const room = morphs
+    ? view.height - insets.bottom - margin - back.top
+    : up
+      ? above - 6
+      : below - 6;
+  const height = Math.min(natural, Math.max(ROW * 2, room));
+  const width = Math.min(
+    view.width - margin * 2,
+    Math.max(
+      actions ? 236 : 210,
+      actions ? 0 : from.width * 0.74,
+      Math.max(...options.map((option) => option.length)) * 8.4 +
+        (actions ? 60 : 90),
+    ),
+  );
+  const left = Math.max(
+    margin,
+    Math.min(view.width - margin - width, back.left),
+  );
+  const top = morphs
+    ? Math.max(margin, back.top)
+    : up
+      ? from.top - height - 6
+      : from.top + from.height + 6;
+
+  useLayoutEffect(() => {
+    const el = button()?.firstElementChild as HTMLElement | null;
+    if (!rows.current || !stage.current || !el) return;
+    const ink = el.querySelector("[data-liquid-ink]")?.cloneNode(true);
+    if (morphs && icon.current && ink instanceof HTMLElement) {
+      ink.style.opacity = "1";
+      icon.current.replaceChildren(ink);
+    }
+    rows.current.style.opacity = "1";
+    const start = morphs
+      ? from
+      : {
+          left: up || from.width < 80 ? from.left : left,
+          top: up ? top + height - 30 : top - 6,
+          width: width * 0.36,
+          height: 30,
+        };
+    if (animate)
+      motion.current = new MenuMotion(
+        {
+          rows: rows.current,
+          stage: stage.current,
+          button: el,
+          icon: morphs ? icon.current : null,
+          onArrive: () => delete el.dataset.menuAway,
+        },
+        start,
+        morphs ? back : start,
+        morphs,
+        c.bg,
+        !!c.dark,
+      );
+    else rows.current.dataset.plain = "";
+    if (animate) rows.current.style.opacity = "0";
+    if (morphs) el.dataset.menuAway = "";
+    return () => {
+      motion.current?.dispose();
+      motion.current = null;
+      delete el.dataset.menuAway;
+    };
+    // Once, for the menu as it opened.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const closing = useRef(false);
+  const close = (choice?: string) => {
+    if (closing.current) return;
+    closing.current = true;
+    // The page answers again at once, but for the click of this same touch.
+    const el = stage.current;
+    setTimeout(() => el && (el.style.pointerEvents = "none"), 90);
+    // The choice acts while the menu is still leaving, like the native one.
+    if (choice !== undefined) setTimeout(() => onChange(choice), 120);
+    const done = () => {
+      const el = button()?.firstElementChild as HTMLElement | null;
+      if (el) delete el.dataset.menuAway;
+      setTimeout(onClosed, 0);
+    };
+    if (motion.current) motion.current.close(done);
+    else done();
+  };
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close();
+      const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+      if (!step) return;
+      event.preventDefault();
+      const all = [...(rows.current?.querySelectorAll("button") ?? [])];
+      const at = all.indexOf(document.activeElement as HTMLButtonElement);
+      all[(at + step + all.length) % all.length]?.focus();
+    };
+    const onHide = () => {
+      if (document.hidden) close();
+    };
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("visibilitychange", onHide);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("visibilitychange", onHide);
+    };
+  });
+
+  // ---- The finger: it lights rows as it goes over them and pulls the glass.
+  const rowAt = (x: number, y: number) => {
+    const list = rows.current;
+    if (!list) return -1;
+    const over = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    };
+    return [...list.querySelectorAll("button")].findIndex(over);
+  };
+  const onMenu = (x: number, y: number) => {
+    const r = rows.current?.getBoundingClientRect();
+    return !!r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+  };
+  const lightRow = (row: number) => {
+    const el = light.current;
+    if (!el) return;
+    if (row < 0) {
+      el.removeAttribute("data-on");
+      return;
+    }
+    // Appearing, it does not come from the last row.
+    if (!el.hasAttribute("data-on")) el.style.transitionProperty = "opacity";
+    else el.style.transitionProperty = "";
+    el.style.transform = `translateY(${row * ROW - (rows.current?.scrollTop ?? 0)}px)`;
+    el.setAttribute("data-on", "");
+  };
+  const onDown = (event: React.PointerEvent) => {
+    if (touch.current || closing.current) return;
+    const { clientX: x, clientY: y, pointerId: id } = event;
+    const inside = onMenu(x, y);
+    const row = rowAt(x, y);
+    touch.current = { id, x, y, inside, row };
+    lightRow(row);
+  };
+  const onMove = (event: PointerEvent | React.PointerEvent) => {
+    const own = touch.current;
+    if (!own || own.id !== event.pointerId || closing.current) return;
+    const { clientX: x, clientY: y } = event;
+    if (!own.x && !own.y) {
+      own.x = x;
+      own.y = y;
+    }
+    if (!own.inside) return;
+    const row = rowAt(x, y);
+    if (row !== own.row) {
+      own.row = row;
+      lightRow(row);
+    }
+    // Only past the edge does the finger pull it.
+    const r = rows.current?.getBoundingClientRect();
+    if (!r || finger !== null) return;
+    const past = (at: number, low: number, high: number) =>
+      at < low ? at - low : at > high ? at - high : 0;
+    const dx = past(x, r.left, r.right) || (x - own.x) * 0.12;
+    const dy = past(y, r.top, r.bottom) || (y - own.y) * 0.12;
+    motion.current?.pull(dx, dy);
+  };
+  const onUp = (event: PointerEvent | React.PointerEvent) => {
+    const own = touch.current;
+    if (!own || own.id !== event.pointerId) return;
+    touch.current = null;
+    lightRow(-1);
+    motion.current?.letGo();
+    if (event.type === "pointercancel") return;
+    if (own.row >= 0) close(options[own.row]);
+    else if (!own.inside) close();
+  };
+  // The finger that opened it belongs to the button, not to this menu.
+  useEffect(() => {
+    if (finger === null) return;
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+    };
+  });
+
+  return createPortal(
+    <div
+      ref={stage}
+      className="haki-menu"
+      data-testid="liquid-menu"
+      style={{ color: c.ink }}
+      onPointerDown={onDown}
+      onClick={(event) => event.stopPropagation()}
+      onPointerMove={finger === null ? onMove : undefined}
+      onPointerUp={finger === null ? onUp : undefined}
+      onPointerCancel={finger === null ? onUp : undefined}
+    >
+      <style href="haki-menu" precedence="default">
+        {CSS}
+      </style>
+      <div
+        ref={rows}
+        role="menu"
+        aria-label={label}
+        className="haki-menu-rows"
+        style={{
+          left,
+          top,
+          width,
+          height,
+          ...(height < natural
+            ? { overflowY: "auto" as const, touchAction: "pan-y" }
+            : null),
+        }}
+      >
+        <div ref={light} className="haki-menu-light" />
+        {options.map((option) => (
+          <button
+            key={option}
+            type="button"
+            role="menuitem"
+            className="haki-menu-row"
+            aria-current={option === value ? "true" : undefined}
+            // Only the keyboard and screen readers: fingers are handled above.
+            onClick={(event) => event.detail === 0 && close(option)}
+          >
+            {!actions && (
+              <span style={{ width: 18, display: "grid", flexShrink: 0 }}>
+                {option === value && <Check color={c.ink} size={17} />}
+              </span>
+            )}
+            <span>{option}</span>
+          </button>
+        ))}
+      </div>
+      <div
+        ref={icon}
+        className="haki-menu-icon"
+        style={{
+          left: from.left,
+          top: from.top,
+          width: from.width,
+          height: from.height,
+        }}
+      />
+    </div>,
+    document.body,
+  );
+}
