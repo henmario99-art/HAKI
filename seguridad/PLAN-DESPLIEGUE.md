@@ -118,7 +118,7 @@ de la tienda fallan durante unos minutos.
 - **Funciones:** volver a desplegar la versión anterior (el código desplegado hoy está guardado
   fuera del repositorio; pídemelo si hace falta).
 - **Base:** `supabase/rollback/` en orden inverso: `cierre_acceso_anterior.sql` (si se aplicó),
-  `20261201000300.sql`, `20261202001405.sql`, `20261202001048.sql`. No borran ventas ni gastos (probado:
+  `20261202045452.sql`, `20261202001405.sql`, `20261202001048.sql`. No borran ventas ni gastos (probado:
   «reversa: vuelve a las funciones anteriores sin perder ventas»).
 - **Secretos:** quitar los nuevos; los antiguos siguen funcionando hasta el paso 7.
 
