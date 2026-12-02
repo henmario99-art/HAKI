@@ -27,7 +27,16 @@ aislado (Postgres 17 y Deno locales, datos ficticios) con `pruebas/`.
 - 02/12/2026 05:27 UTC: cuenta de propietario creada con invitación de 24 h (paso 4). La primera
   prueba falló porque `HAKI_MFA_KEY` de Supabase no coincidía con la generada; el dueño la corrigió
   y la invitación se acepta por el sitio (sin gastarla).
-- Pendiente: que el dueño entre con la invitación (paso 6) y el cierre (paso 7).
+- 02/12/2026: el dueño entró con la invitación (cuenta activa con MFA) (paso 6).
+- 02/12/2026 05:50 UTC: con su aprobación expresa, aplicado el cierre (paso 7) como migración
+  `20261202055013_haki_cierre_acceso_anterior` (mismo contenido que
+  `supabase/pendientes/cierre_acceso_anterior.sql`). Se cerraron las 5 sesiones vivas del acceso
+  anterior; la sesión del panel nuevo siguió abierta. Ventas, gastos, inventario y catálogo
+  quedaron idénticos (misma huella md5). service_role ya no puede insertar ventas, escribir en
+  `haki_meta`/inventario/gastos ni llamar a las funciones viejas de escritura; las funciones
+  nuevas y `haki_agencies` siguen funcionando. Tienda, descuentos, catálogo y agencias responden igual.
+- Pendiente del dueño: borrar `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET` y `GITHUB_TOKEN` de Netlify,
+  guardar los secretos en su gestor y borrar el archivo local. Opcionales: pasos 8 y 9.
 
 ## 1. Estado de los 13 hallazgos
 
