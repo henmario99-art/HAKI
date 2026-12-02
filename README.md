@@ -1,46 +1,32 @@
-# HAKI — Catálogo para GitHub Pages
+# HAKI — Catálogo y HAKI Admin
 
-Este proyecto es una versión estática e independiente del catálogo HAKI. No necesita React, Next.js, base de datos ni créditos de ChatGPT Sites.
+Sitio de Netlify (https://haki-sv.netlify.app/, `noindex`): el catálogo web, el catálogo
+instalable (`app/`) y el panel HAKI Admin (`admin-nuevo/`, código fuente en `panel/`).
 
-## Archivos que normalmente editarás
+## Carpetas
 
-- `productos.js`: productos, precios, códigos, tallas, WhatsApp, Instagram y portada.
-- `images/`: sube aquí tus imágenes cuando quieras dejar de depender de las imágenes del sitio anterior.
-- `styles.css`: colores, tamaños y diseño visual.
-- `index.html`: textos/estructura general.
+- Raíz, `app/`, `images/`, `fonts/`, `videos/`: la tienda (HTML, CSS y JS sin compilar).
+- `productos.js`: respaldo estático del catálogo. **No se edita a mano**: se genera solo con los
+  productos publicados con `node scripts/catalogo-estatico.mjs`. Los productos, precios y tallas
+  se gestionan en HAKI Admin.
+- `panel/`: código fuente de HAKI Admin (Expo). `admin-nuevo/` es su compilado: se exporta desde
+  `panel/` (en PowerShell, con `$env:HAKI_BASE_URL="/admin-nuevo"`) y se copia con
+  `node scripts/publicar-panel.mjs`, que no deja archivos viejos.
+- `netlify/functions/`: funciones del sitio (acceso al panel, catálogo público, descuentos, imágenes).
+- `supabase/`: funciones Edge, migraciones y su reversa. **No se publican.**
+- `sites/panel/`: configuración para servir el panel desde su propio dominio.
+- `pruebas/`: entorno aislado con Postgres y Deno locales y datos ficticios.
+- `seguridad/`: alta de la primera cuenta y el plan de despliegue (`PLAN-DESPLIEGUE.md`).
 
-## Disponibilidad de tallas
+## Publicar
 
-En `productos.js`, cada producto incluye:
+Netlify construye con `node scripts/build-site.mjs`, que copia a `dist/` solo lo que la tienda y
+el panel necesitan. GitHub Pages no se usa.
 
-```js
-"tallas": {
-  "S": true,
-  "M": true,
-  "L": true,
-  "XL": false
-}
+## Comprobar
+
+```bash
+npm test                           # sitio, respaldo y lo que se publica
+cd pruebas && npm ci && npm test   # base, backends, sitio y navegador (aislado)
+cd panel && npm ci && npx tsc --noEmit && npx expo lint && npm test
 ```
-
-`true` = disponible. `false` = agotada/no seleccionable.
-
-## Cambiar imagen de un producto
-
-1. Sube la foto a la carpeta `images` (por ejemplo `haki-001.jpg`).
-2. En `productos.js`, cambia `imagen` a `images/haki-001.jpg`.
-3. Guarda el cambio.
-
-## Publicar en GitHub Pages
-
-1. Crea un repositorio nuevo, por ejemplo `haki-catalogo`.
-2. Sube TODOS los archivos de esta carpeta a la raíz del repositorio.
-3. En el repositorio entra a **Settings → Pages**.
-4. En **Build and deployment**, elige **Deploy from a branch**.
-5. Elige la rama **main** y la carpeta **/(root)**.
-6. Pulsa **Save**.
-
-La dirección normalmente será `https://TU-USUARIO.github.io/haki-catalogo/`.
-
-## Importante sobre las imágenes iniciales
-
-Para conservar la apariencia inicial, `productos.js` apunta a las imágenes del catálogo anterior alojado en ChatGPT Sites. Si ese sitio deja de servirlas, el catálogo mostrará automáticamente imágenes de respaldo. Lo ideal es subir tus fotos a `images/` y cambiar las rutas en `productos.js`.

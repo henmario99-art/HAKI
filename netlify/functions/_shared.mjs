@@ -1,153 +1,126 @@
-import crypto from 'node:crypto';
+// Lo común de las funciones del sitio: cabeceras, límites, la cookie de sesión y
+// la llamada servidor a servidor a Supabase. Aquí no hay contraseñas ni usuarios.
+const EDGE = 'https://uysfqzlihiosebqzvfrl.supabase.co/functions/v1';
+export const COOKIE = '__Host-haki_admin';
 
-export const REPO = process.env.GITHUB_REPO || 'henmario99-art/HAKI';
-export const BRANCH = process.env.GITHUB_BRANCH || 'main';
-export const COOKIE_NAME = 'haki_admin';
-
+const SECURITY = {
+  'content-type': 'application/json; charset=utf-8',
+  'cache-control': 'no-store',
+  'x-robots-tag': 'noindex',
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'no-referrer',
+  'x-frame-options': 'DENY',
+  'content-security-policy': "default-src 'none'; frame-ancestors 'none'",
+};
 export function json(data, status = 200, headers = {}) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      'content-type': 'application/json; charset=utf-8',
-      'cache-control': 'no-store',
-      'x-robots-tag': 'noindex',
-      ...headers,
-    },
-  });
+  const response = new Response(JSON.stringify(data), { status, headers: { ...SECURITY } });
+  for (const [key, value] of Object.entries(headers)) {
+    if (Array.isArray(value)) value.forEach(v => response.headers.append(key, v));
+    else response.headers.set(key, value);
+  }
+  return response;
 }
-
-function b64url(input) {
-  return Buffer.from(input).toString('base64url');
+export class Fail extends Error {
+  constructor(status, message, code = '') {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
 }
-
-function signPart(part, secret) {
-  return crypto.createHmac('sha256', secret).update(part).digest('base64url');
-}
-
-function makeSignedToken(secret, role, maxAgeMs = 7 * 24 * 60 * 60 * 1000) {
-  const payload = {
-    role,
-    exp: Date.now() + maxAgeMs,
-    nonce: crypto.randomBytes(16).toString('hex'),
+export function handle(name, handler) {
+  return async (request, context) => {
+    try {
+      return await handler(request, context);
+    } catch (error) {
+      if (error instanceof Fail) return json({ error: error.message, ...(error.code ? { code: error.code } : {}) }, error.status);
+      const ref = crypto.randomUUID().slice(0, 8);
+      // Solo el tipo de error: ni cuerpos, ni tokens, ni datos de compradores.
+      console.error(JSON.stringify({ fn: name, ref, kind: error?.name || 'error' }));
+      return json({ error: `No se pudo completar. Inténtalo de nuevo. (Ref. ${ref})` }, 503);
+    }
   };
-  const body = b64url(JSON.stringify(payload));
-  return `${body}.${signPart(body, secret)}`;
 }
 
-export function makeSession(secret) {
-  return makeSignedToken(secret, 'admin');
+/** Lee como máximo `max` bytes y corta en cuanto se pasa, antes de interpretar. */
+export async function readBody(source, max) {
+  if (Number(source.headers.get('content-length') || 0) > max) throw new Fail(413, 'Los datos son demasiado grandes.');
+  const reader = source.body?.getReader();
+  if (!reader) return '';
+  const chunks = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      reader.cancel().catch(() => {});
+      throw new Fail(413, 'Los datos son demasiado grandes.');
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks).toString('utf8');
 }
-
-export function makeOperationsToken(secret) {
-  return makeSignedToken(secret, 'operations');
-}
-
-export function verifySignedToken(token = '', secret = '', expectedRole = '') {
-  if (!token || !secret || !token.includes('.')) return null;
-  const [body, signature] = String(token).split('.');
-  const expected = signPart(body, secret);
-  const a = Buffer.from(signature || '');
-  const b = Buffer.from(expected);
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+export async function readJson(request, max) {
+  if (!/^application\/json\b/i.test(request.headers.get('content-type') || '')) throw new Fail(415, 'Formato no permitido.');
+  const text = await readBody(request, max);
   try {
-    const payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
-    if (expectedRole && payload.role !== expectedRole) return null;
-    if (Number(payload.exp) <= Date.now()) return null;
-    return payload;
+    const value = JSON.parse(text);
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw 0;
+    return value;
   } catch {
-    return null;
+    throw new Fail(400, 'Los datos no son válidos.');
   }
 }
 
-function getCookie(request, name) {
-  const raw = request.headers.get('cookie') || '';
-  const pairs = raw.split(';').map(v => v.trim());
-  for (const pair of pairs) {
-    const idx = pair.indexOf('=');
-    if (idx < 0) continue;
-    if (pair.slice(0, idx) === name) return decodeURIComponent(pair.slice(idx + 1));
+/** El panel se abre solo desde su propio origen. Vacío = el mismo sitio.
+ * HAKI_PANEL_ORIGIN lo fija cuando el panel viva en su propio dominio. */
+export function requirePanel(request) {
+  const url = new URL(request.url);
+  const allowed = process.env.HAKI_PANEL_ORIGIN || url.origin;
+  if (url.origin !== allowed) throw new Fail(403, 'No autorizado.');
+  const origin = request.headers.get('origin');
+  const site = request.headers.get('sec-fetch-site');
+  if (request.headers.get('x-haki-panel') !== '1' || (origin && origin !== allowed) || (site && site !== 'same-origin')) throw new Fail(403, 'No autorizado.');
+}
+
+export function sessionToken(request) {
+  for (const pair of (request.headers.get('cookie') || '').split(';')) {
+    const at = pair.indexOf('=');
+    if (at > 0 && pair.slice(0, at).trim() === COOKIE) {
+      const value = pair.slice(at + 1).trim();
+      return /^[A-Za-z0-9_-]{43}$/.test(value) ? value : '';
+    }
   }
   return '';
 }
+const ATTRIBUTES = 'Path=/; HttpOnly; Secure; SameSite=Strict';
+/** 12 h como máximo; el servidor la cierra antes si pasa 60 min sin uso. */
+export const setSession = token => `${COOKIE}=${token}; ${ATTRIBUTES}; Max-Age=43200`;
+/** Borra también la cookie del acceso anterior. */
+export const clearSession = () => [`${COOKIE}=; ${ATTRIBUTES}; Max-Age=0`, `haki_admin=; ${ATTRIBUTES}; Max-Age=0`];
 
-export function verifyAdmin(request) {
-  const secret = process.env.ADMIN_SESSION_SECRET;
-  if (!secret) return false;
-  const token = getCookie(request, COOKIE_NAME);
-  if (!token || !token.includes('.')) return false;
-  const [body, signature] = token.split('.');
-  const expected = signPart(body, secret);
-  const a = Buffer.from(signature);
-  const b = Buffer.from(expected);
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
-  try {
-    const payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
-    return payload.role === 'admin' && Number(payload.exp) > Date.now();
-  } catch {
-    return false;
-  }
-}
-
-export function sessionCookie(token) {
-  return `${COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=604800`;
-}
-
-export function clearSessionCookie() {
-  return `${COOKIE_NAME}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0`;
-}
-
-export function safeEqualText(a = '', b = '') {
-  const ah = crypto.createHash('sha256').update(String(a)).digest();
-  const bh = crypto.createHash('sha256').update(String(b)).digest();
-  return crypto.timingSafeEqual(ah, bh);
-}
-
-export function repoParts() {
-  const [owner, repo] = REPO.split('/');
-  if (!owner || !repo) throw new Error('GITHUB_REPO debe tener formato owner/repo');
-  return { owner, repo };
-}
-
-export async function github(path, options = {}) {
-  const token = process.env.GITHUB_TOKEN;
-  if (!token) throw new Error('Falta GITHUB_TOKEN en Netlify');
-
-  const response = await fetch(`https://api.github.com${path}`, {
-    ...options,
+/** Llama a Supabase con el secreto entre servidores. Falla cerrado sin él. */
+export async function edge(fn, mode, { method = 'GET', body, request, context, session = '', timeout = 9000, max = 6_000_000, secret = true } = {}) {
+  const proxy = process.env.HAKI_PROXY_SECRET || '';
+  if (secret && proxy.length < 32) throw new Fail(503, 'El servicio aún no está configurado.');
+  const ip = context?.ip || request?.headers.get('x-nf-client-connection-ip') || '';
+  const response = await fetch(`${process.env.HAKI_EDGE_URL || EDGE}/${fn}?mode=${encodeURIComponent(mode)}`, {
+    method,
     headers: {
-      accept: 'application/vnd.github+json',
-      authorization: `Bearer ${token}`,
-      'x-github-api-version': '2022-11-28',
-      'content-type': 'application/json',
-      ...(options.headers || {}),
+      accept: 'application/json',
+      ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+      ...(secret ? { 'x-haki-proxy': proxy, 'x-haki-client-ip': String(ip).slice(0, 64) } : {}),
+      ...(session ? { 'x-haki-session': session } : {}),
     },
+    body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
+    signal: AbortSignal.timeout(timeout),
+    redirect: 'error',
   });
-
-  if (response.status === 204) return null;
-  const text = await response.text();
-  let data = null;
-  try { data = text ? JSON.parse(text) : null; } catch { data = { message: text }; }
-
-  if (!response.ok) {
-    const error = new Error(data?.message || `GitHub respondió ${response.status}`);
-    error.status = response.status;
-    error.details = data;
-    throw error;
+  let data = {};
+  try {
+    data = JSON.parse(await readBody(response, max));
+  } catch (error) {
+    if (error instanceof Fail) throw error;
   }
-  return data;
-}
-
-export async function bodyJson(request) {
-  try { return await request.json(); } catch { return null; }
-}
-
-export function sanitizeFileName(name = '') {
-  const cleaned = String(name)
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-zA-Z0-9._-]+/g, '-')
-    .replace(/-+/g, '-')
-    .replace(/^[-.]+|[-.]+$/g, '')
-    .slice(0, 100);
-  return cleaned || `imagen-${Date.now()}.webp`;
+  return { status: response.status, data };
 }

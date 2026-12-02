@@ -1,0 +1,11 @@
+# dependencias y resultados locales
+node_modules/
+/dist/
+/panel/dist/
+/panel/.expo/
+/panel/expo-env.d.ts
+/pruebas/.pg*/
+/pruebas/.publico-real.json
+.env*
+.netlify/
+*.log

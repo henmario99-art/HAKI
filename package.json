@@ -1,6 +1,10 @@
 {
+  "name": "haki",
   "private": true,
-  "dependencies": {
-    "@netlify/blobs": "11.0.3"
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "build": "node scripts/build-site.mjs",
+    "test": "node scripts/revisar.mjs"
   }
 }

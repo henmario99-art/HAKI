@@ -6,7 +6,9 @@
   const products = () => window.HAKI_PRODUCTOS || [];
   const config = () => window.HAKI_CONFIG || {};
   const byCode = code => products().find(p => p.codigo === code);
-  const money = n => `${config().moneda || '$'}${Number(n || 0).toFixed(2)}`;
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[char]);
+  const currency = () => { const symbol = String(config().moneda || '').trim(); return /^[\p{Sc}\p{L}.]{1,5}$/u.test(symbol) ? symbol : '$'; };
+  const money = n => `${currency()}${Number(n || 0).toFixed(2)}`;
   const soldOut = p => !sizes.some(size => !!p?.tallas?.[size]);
 
   function showToast(message) {
@@ -116,8 +118,8 @@
       <div class="haki-complement-grid" tabindex="0" aria-label="Sugerencias complementarias, desplázate horizontalmente">
         ${picks.map(item => `
           <a class="haki-complement-card" href="#producto/${encodeURIComponent(item.codigo)}">
-            <div class="haki-complement-image"><img src="${window.hakiImage(item.imagen || item.imagenRespaldo,400)}" alt="${String(item.nombre || '').replace(/"/g,'&quot;')}" loading="lazy"></div>
-            <div class="haki-complement-info"><div><span class="haki-complement-code">${item.codigo}</span><span class="haki-complement-name">${item.nombre}</span></div><span class="haki-complement-price">${money(item.precio)}</span></div>
+            <div class="haki-complement-image"><img src="${esc(window.hakiImage(item.imagen || item.imagenRespaldo,400))}" alt="${esc(item.nombre)}" loading="lazy"></div>
+            <div class="haki-complement-info"><div><span class="haki-complement-code">${esc(item.codigo)}</span><span class="haki-complement-name">${esc(item.nombre)}</span></div><span class="haki-complement-price">${esc(money(item.precio))}</span></div>
           </a>`).join('')}
       </div>`;
 

@@ -1,0 +1,710 @@
+import { MotionPressable as Pressable } from "./motion";
+import { router, useLocalSearchParams } from "expo-router";
+import {
+  CircleCheck,
+  Package,
+  PackageX,
+  Pencil,
+  ShoppingBag,
+  Truck,
+  Wallet,
+} from "@/admin/icons";
+import { memo, useState } from "react";
+import { Platform, View } from "react-native";
+import { useSharedValue, type SharedValue } from "react-native-reanimated";
+import { ExchangeButton, ExchangeInfo, OrderArchiveActions, OrderNotes, PackagePhoto, useStatusChange } from "./order-extras";
+import {
+  CARRIERS,
+  collectible,
+  localDate,
+  money,
+  nextStatus,
+  ORDER_STATUSES,
+  orderCommission,
+  orderReceived,
+  weekDates,
+  type Carrier,
+  type Order,
+  type OrderStatus,
+} from "./model";
+import { DesktopOrderPane } from "./desktop/order-pane";
+import { useDesktopWeb } from "./desktop/use-desktop";
+import { tint } from "./desktop/desk";
+import { weekStats } from "./desktop/week-stats";
+import { useAdmin, usePalette } from "./store";
+import { listRow, listRowStyle } from "./list-row";
+import { SwipeStrip, useStripTap } from "./swipe-strip";
+import { useDayState } from "./today";
+import { AddButton, useCalendarHeading } from "./week";
+import { EntranceSection } from "./startup";
+import {
+  Card,
+  Chip,
+  Chips,
+  Divider,
+  Empty,
+  IconButton,
+  Photo,
+  Screen,
+  space,
+  T,
+  useTask,
+  useProgressive,
+  ENTRANCE_ROWS,
+} from "./ui";
+
+export const statusAppearance = {
+  // Light sky blue, as the owner asked (13/11/2026).
+  Tomado: { icon: ShoppingBag, bg: "#D9EEFB", color: "#2E7DB3" },
+  Empacado: { icon: Package, bg: "#F8EFD9", color: "#896323" },
+  // Soft warm grey (the tone the selected card used to show).
+  "En camino": { icon: Truck, bg: "#E4E2DB", color: "#4D4C47" },
+  Entregado: { icon: CircleCheck, bg: "#E7F2E9", color: "#3F7650" },
+  // A quiet, faded red.
+  "No retirado": { icon: ShoppingBag, bg: "#F6DFDC", color: "#A5423E" },
+};
+/** Channel labels: solid color, white bold text (like the "Nuevo cliente" tag). */
+const channelAppearance = {
+  WhatsApp: { bg: "rgba(47,165,78,0.16)", ink: "#23803B" },
+  Instagram: { bg: "rgba(214,51,108,0.16)", ink: "#B92558" },
+  Messenger: { bg: "rgba(47,123,234,0.16)", ink: "#2563C4" },
+};
+
+/** "2 prendas · Metrogalerías · [Instagram]" with the channel highlighted. */
+export function OrderSubline({ order, size = 14, color }: { order: Order; size?: number; color: string }) {
+  const qty = order.items.reduce((n, i) => n + i.quantity, 0);
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 6, minWidth: 0, flexShrink: 1 }}>
+      <T size={size} color={color} lines={1} style={{ flexShrink: 1 }}>
+        {`${order.exchangeOf ? "Cambio · " : ""}${qty} ${qty === 1 ? "prenda" : "prendas"}${order.destination ? ` · ${order.destination}` : ""} ·`}
+      </T>
+      <View style={{ backgroundColor: channelAppearance[order.channel].bg, borderRadius: 5, paddingHorizontal: 7, paddingVertical: 0 }}>
+        <T size={size - 3} weight="600" color={channelAppearance[order.channel].ink}>{order.channel}</T>
+      </View>
+    </View>
+  );
+}
+
+const isWeb = Platform.OS === "web";
+/** "No retirado", behind a row swiped to the left. */
+const NOT_COLLECTED = {
+  light: { fill: "#EFCFCB", ink: "#8E332F" },
+  dark: { fill: "#46292A", ink: "#EDB9B4" },
+};
+/** A row of Ventas: swiped to the left it offers "No retirado", which is done
+ * as soon as it is touched. */
+const SwipeOrderRow = memo(function SwipeOrderRow({ order, open }: { order: Order; open: SharedValue<string> }) {
+  const desktop = useDesktopWeb();
+  const { dark } = usePalette();
+  const { cancel } = useStatusChange(order);
+  const look = dark ? NOT_COLLECTED.dark : NOT_COLLECTED.light;
+  if (desktop) return <OrderRow order={order} />;
+  return (
+    <SwipeStrip
+      id={order.id}
+      open={open}
+      enabled={!order.archived && order.status !== "No retirado"}
+      label="No retirado"
+      accessibilityLabel={`Marcar el pedido de ${order.customer} como no retirado`}
+      icon={PackageX}
+      fill={look.fill}
+      ink={look.ink}
+      onAction={cancel}
+      style={[listRowStyle, { marginBottom: 9 }]}
+    >
+      <OrderRow order={order} inStrip />
+    </SwipeStrip>
+  );
+});
+/** Memoised: a row draws again only when its own order changes. */
+const OrderRow = memo(function OrderRow({
+  order,
+  collection = false,
+  inStrip = false,
+}: {
+  order: Order;
+  collection?: boolean;
+  /** Inside a strip that swipes: it opens nothing while that happens. */
+  inStrip?: boolean;
+}) {
+  const c = usePalette();
+  const tap = useStripTap();
+  const { mutate } = useAdmin();
+  const task = useTask();
+  const status = statusAppearance[order.status];
+  // One tap stops at Entregado: No retirado is only chosen in the order.
+  const next = nextStatus(order.status);
+  const paid = order.payment === "En caja";
+  const Icon = collection
+    ? order.payment === "En caja"
+      ? CircleCheck
+      : Wallet
+    : status.icon;
+  // The whole card takes the status color (Cobros: yellow / green), as on the web.
+  const tone = collection
+    ? order.payment === "En caja"
+      ? { bg: "#E7F2E9", ink: "#3F7650" }
+      : { bg: statusAppearance.Empacado.bg, ink: statusAppearance.Empacado.color }
+    : { bg: status.bg, ink: status.color };
+  // The calendar's green, brighter than the label's.
+  const iconInk = c.dark
+    ? tone.bg
+    : tone.bg === statusAppearance.Entregado.bg ? "#1E9148" : tone.ink;
+  const fill = tint(c.dark ? tone.ink : tone.bg, c.bg, c.dark ? 0.2 : 0.5);
+  return (
+    <View
+      {...listRow}
+      style={[inStrip ? null : listRowStyle, { marginHorizontal: 14, marginBottom: inStrip ? 0 : 9, borderRadius: 20, borderCurve: "continuous", backgroundColor: fill, flexDirection: "row", paddingLeft: 8, paddingRight: 4, gap: 10 }]}
+    >
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={
+          collection
+            ? `${order.payment === "En caja" ? "Revertir cobro" : "Confirmar cobro"} de ${order.customer}`
+            : next
+              ? `Marcar pedido de ${order.customer} como ${next}`
+              : `Pedido de ${order.customer}: ${order.status}`
+        }
+        disabled={task.busy || !!order.archived || (!collection && !next)}
+        onPress={() =>
+          tap(() =>
+            void task.run(
+              () =>
+                collection
+                  ? mutate({ type: "toggle-payment", id: order.id, at: localDate() })
+                  : mutate({ type: "advance-status", id: order.id }),
+              collection ? (paid ? "Cobro pendiente" : "Dinero recibido registrado") : undefined,
+            ),
+          )
+        }
+        style={{
+          width: 52,
+          height: 52,
+          alignItems: "center",
+          justifyContent: "center",
+          borderRadius: 26,
+          backgroundColor: tint(c.dark ? tone.ink : tone.bg, c.bg, c.dark ? 0.36 : 0.6),
+          alignSelf: "center",
+        }}
+      >
+        <Icon size={23} strokeWidth={1.6} color={iconInk} />
+      </Pressable>
+      <Pressable
+        row
+        motionDisabled={isWeb}
+        accessibilityRole="button"
+        accessibilityLabel={`Detalle de ${order.customer}`}
+        onPress={() => tap(() => router.push({ pathname: "/pedido/[id]", params: { id: order.id } }))}
+        style={{ flex: 1, paddingVertical: 12, paddingRight: 10, gap: 6, minHeight: 76, justifyContent: "center" }}
+      >
+        <View style={space.between}>
+          <T weight="600" size={15} style={{ flex: 1 }} lines={1}>{order.customer}</T>
+          <T size={13} weight="600">{money(order.total)}</T>
+        </View>
+        <View style={space.between}>
+          {collection ? (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6, minWidth: 0, flexShrink: 1 }}>
+              <T size={13} color={c.muted} lines={1} style={{ flexShrink: 1 }}>
+                {`${order.carrier}${order.destination ? ` · ${order.destination}` : ""} ·`}
+              </T>
+              <View style={{ backgroundColor: paid ? "rgba(47,165,78,0.16)" : "rgba(217,150,26,0.16)", borderRadius: 5, paddingHorizontal: 7 }}>
+                <T size={10} weight="600" color={paid ? (c.dark ? "#63CB85" : "#23803B") : c.dark ? "#E3B765" : "#896323"}>
+                  {paid ? "Recibido" : "Pendiente"}
+                </T>
+              </View>
+            </View>
+          ) : (
+            <OrderSubline order={order} size={13} color={c.muted} />
+          )}
+        </View>
+      </Pressable>
+    </View>
+  );
+});
+/** "Resumen" filter: the same weekly figures the PC shows, as cards. */
+function WeekSummary({ date, onPick }: { date: string; onPick: (status: string) => void }) {
+  const c = usePalette();
+  const { state } = useAdmin();
+  const stats = weekStats(state, date);
+  const days = weekDates(date);
+  const range = `${Number(days[0].slice(-2))} – ${new Date(`${days[6]}T12:00:00`).toLocaleDateString("es-SV", { day: "numeric", month: "long" })}`;
+  // Only what each card is and its total: no explanatory subtext.
+  const cards: { label: string; value: string; pick?: string }[] = [
+    { label: "Ventas", value: money(stats.sales) },
+    { label: "A cobrar", value: money(stats.toCollect) },
+    { label: "Pedidos", value: String(stats.orders), pick: "" },
+    { label: "Prendas", value: String(stats.garments), pick: "" },
+    { label: "Pendientes", value: String(stats.pending), pick: "Tomado" },
+    { label: "No retirados", value: String(stats.notCollected), pick: "No retirado" },
+  ];
+  return (
+    <EntranceSection delay={120} style={{ paddingHorizontal: 14, paddingTop: 4, gap: 12 }}>
+      <View style={{ paddingHorizontal: 6, gap: 2 }}>
+        <T size={22} weight="700" style={{ letterSpacing: -0.5 }}>Resumen de la semana</T>
+        <T size={13} color={c.muted} style={{ textTransform: "capitalize" }}>{range}</T>
+      </View>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+        {cards.map((card) => (
+          <Pressable
+            key={card.label}
+            accessibilityRole={card.pick === undefined ? undefined : "button"}
+            accessibilityLabel={`${card.label}: ${card.value}`}
+            disabled={card.pick === undefined}
+            onPress={() => card.pick !== undefined && onPick(card.pick)}
+            style={{ width: "48.5%", padding: 14, gap: 5, borderRadius: 20, borderCurve: "continuous", backgroundColor: c.surface }}
+          >
+            <T size={12} weight="600" color={c.muted}>{card.label}</T>
+            <T size={24} weight="700" style={{ fontVariant: ["tabular-nums"] }}>{card.value}</T>
+          </Pressable>
+        ))}
+      </View>
+    </EntranceSection>
+  );
+}
+
+/** Memoised: opening or leaving the tab does not draw its content again. */
+export const SalesScreen = memo(function SalesScreen() {
+  const { state, startOrder } = useAdmin();
+  // Both follow the new day after midnight unless another one was chosen.
+  const [date, setDate] = useDayState();
+  const [selected, setSelected] = useDayState();
+  const [status, setStatus] = useState("");
+  const days = weekDates(date);
+  // Archived sales live in Perfil → Ventas archivadas.
+  const summary = status === "Resumen";
+  // The order whose red action shows: one at a time.
+  const open = useSharedValue("");
+  const orders = state.orders.filter(
+    (o) =>
+      !o.archived &&
+      (selected ? o.pickupDate === selected : days.includes(o.pickupDate)) &&
+      (!status || o.status === status),
+  );
+  const shown = useProgressive(orders.length);
+  const { bar, heading } = useCalendarHeading({
+    title: "Ventas",
+    menu: {
+      "Ir a hoy": () => {
+        setDate(localDate());
+        setSelected(localDate());
+      },
+      [summary ? "Ver pedidos" : "Ver resumen"]: () =>
+        setStatus(summary ? "" : "Resumen"),
+      "Ventas archivadas": () => router.push("/archivadas"),
+    },
+    date,
+    selected,
+    onSelect: setSelected,
+    onChangeWeek: (d) => {
+      setDate(d);
+      setSelected("");
+    },
+  });
+  return (
+    <Screen
+      black
+      plain
+      calendarHeader
+      onUserScroll={() => open.set("")}
+      floating={
+        <AddButton
+          label="Nuevo pedido"
+          onPress={() => {
+            startOrder(selected || undefined);
+            router.push("/nuevo");
+          }}
+        />
+      }
+      bar={bar}
+      headerChildren={heading}
+    >
+      <EntranceSection delay={170}>
+        {/* "Todos" shows every order, as on the web. */}
+        <Chips
+          compact
+          options={["Todos", "Resumen", ...ORDER_STATUSES]}
+          labels={{ "No retirado": "No retiro" }}
+          value={status || "Todos"}
+          onChange={(value) => setStatus(value === "Todos" ? "" : value)}
+        />
+      </EntranceSection>
+      {summary && <WeekSummary date={date} onPick={(next) => setStatus(next)} />}
+      {!summary && orders.slice(0, shown).map((order, index) =>
+        index < ENTRANCE_ROWS ? (
+          <EntranceSection key={order.id} delay={300 + Math.min(index, 3) * 55}>
+            <SwipeOrderRow order={order} open={open} />
+          </EntranceSection>
+        ) : (
+          <SwipeOrderRow key={order.id} order={order} open={open} />
+        ),
+      )}
+      {!summary && !orders.length && (
+        <EntranceSection delay={300}>
+          <Empty
+            title="No hay pedidos"
+            subtitle="Prueba otra fecha o crea un nuevo pedido."
+          />
+        </EntranceSection>
+      )}
+    </Screen>
+  );
+});
+
+/** Perfil → Ventas archivadas: every archived sale, newest first. Tapping
+ * one opens it to restore it or delete it for good. App and web. */
+export function ArchivedSalesScreen() {
+  const { state } = useAdmin();
+  const orders = state.orders
+    .filter((o) => o.archived)
+    .sort((a, b) => b.createdDate.localeCompare(a.createdDate));
+  return (
+    <Screen title="Ventas archivadas" back>
+      {orders.map((order) => (
+        <OrderRow key={order.id} order={order} />
+      ))}
+      {!orders.length && (
+        <Empty title="No hay ventas archivadas" subtitle="Las ventas que archives aparecerán aquí." />
+      )}
+    </Screen>
+  );
+}
+
+/** Perfil → Cambios: every garment exchange made, newest first, with what
+ * was charged in shipping. Tapping one opens it. App and web. */
+export function ExchangesScreen() {
+  const { state } = useAdmin();
+  const c = usePalette();
+  const orders = state.orders
+    .filter((o) => o.exchangeOf && !o.archived)
+    .sort((a, b) => b.createdDate.localeCompare(a.createdDate) || b.number.localeCompare(a.number));
+  const shipping = orders.reduce((n, o) => n + (o.status === "No retirado" ? 0 : o.shipping), 0);
+  const back = orders.reduce((n, o) => n + (o.returned ?? []).reduce((q, r) => q + r.quantity, 0), 0);
+  return (
+    <Screen title="Cambios" back>
+      {orders.length > 0 && (
+        <T size={13} color={c.muted} style={{ marginBottom: 8, paddingHorizontal: 16 }}>
+          {`${orders.length} ${orders.length === 1 ? "cambio" : "cambios"} · ${back} ${back === 1 ? "prenda devuelta" : "prendas devueltas"} · ${money(shipping)} en envíos`}
+        </T>
+      )}
+      {orders.map((order) => (
+        <OrderRow key={order.id} order={order} />
+      ))}
+      {!orders.length && (
+        <Empty title="No hay cambios" subtitle="Los cambios de prenda que registres aparecerán aquí." />
+      )}
+    </Screen>
+  );
+}
+
+/** Memoised: opening or leaving the tab does not draw its content again. */
+export const CollectionsScreen = memo(function CollectionsScreen() {
+  const { state, startOrder } = useAdmin();
+  const c = usePalette();
+  const [date, setDate] = useDayState();
+  const [selected, setSelected] = useState("");
+  // Empty: every carrier.
+  const [carrier, setCarrier] = useState<Carrier | "">("");
+  const [received, setReceived] = useState(false);
+  const [summary, setSummary] = useState(false);
+  const days = weekDates(date);
+  // Only orders already picked up (Entregado) and not cancelled.
+  const week = state.orders.filter(
+    (o) =>
+      collectible(o) &&
+      days.includes(o.pickupDate) &&
+      (!carrier || o.carrier === carrier) &&
+      o.payment === (received ? "En caja" : "Pendiente"),
+  );
+  const orders = week.filter((o) => !selected || o.pickupDate === selected);
+  const shown = useProgressive(orders.length);
+  const sum = week.reduce((n, o) => n + o.total, 0);
+  const { bar, heading } = useCalendarHeading({
+    title: "Cobros",
+    menu: {
+      "Ir a hoy": () => {
+        setDate(localDate());
+        setSelected(localDate());
+      },
+      [summary ? "Ocultar resumen" : "Ver resumen"]: () =>
+        setSummary(!summary),
+    },
+    date,
+    selected,
+    onSelect: setSelected,
+    onChangeWeek: (d) => {
+      setDate(d);
+      setSelected("");
+    },
+  });
+  return (
+    <Screen
+      black
+      plain
+      calendarHeader
+      floating={
+        <AddButton
+          label="Nuevo pedido"
+          onPress={() => {
+            startOrder(selected || undefined);
+            router.push("/nuevo");
+          }}
+        />
+      }
+      bar={bar}
+      headerChildren={heading}
+    >
+      <EntranceSection delay={170}>
+        <Chips
+          compact
+          options={["Pendientes", "Recibidos", ...CARRIERS]}
+          value={[received ? "Recibidos" : "Pendientes", carrier]}
+          onChange={(value) => {
+            if (value === "Pendientes" || value === "Recibidos")
+              setReceived(value === "Recibidos");
+            else setCarrier(value === carrier ? "" : (value as Carrier));
+          }}
+        />
+      </EntranceSection>
+      {summary && (
+      <View style={[space.pad, { paddingBottom: 12 }]}>
+        <EntranceSection delay={235}>
+          <Card
+            style={{
+              marginHorizontal: -6,
+              padding: 14,
+              flexDirection: "row",
+              alignItems: "center",
+            }}
+          >
+            <View style={{ flex: 1 }}>
+              <T color={c.muted} size={12} weight="600">
+                {received ? "Recibido esta semana" : "Total semanal"}
+              </T>
+              <T size={30} weight="700">
+                {money(sum)}
+              </T>
+            </View>
+            <View
+              style={{
+                width: 90,
+                alignItems: "center",
+                borderLeftWidth: 1,
+                borderColor: c.line,
+                gap: 4,
+              }}
+            >
+              <T size={24} weight="700">
+                {week.length}
+              </T>
+              <T size={12} color={c.muted}>
+                Pedidos
+              </T>
+            </View>
+          </Card>
+        </EntranceSection>
+      </View>
+      )}
+      <View>
+        {orders.slice(0, shown).map((o, index) =>
+          index < ENTRANCE_ROWS ? (
+            <EntranceSection key={o.id} delay={300 + Math.min(index, 3) * 55}>
+              <OrderRow order={o} collection />
+            </EntranceSection>
+          ) : (
+            <OrderRow key={o.id} order={o} collection />
+          ),
+        )}
+      </View>
+      {!orders.length && (
+        <EntranceSection delay={300}>
+          <Empty
+            title={
+              received ? "No hay cobros recibidos" : "Sin cobros pendientes"
+            }
+            subtitle="Selecciona otro día o encomienda."
+          />
+        </EntranceSection>
+      )}
+    </Screen>
+  );
+});
+
+export function OrderSummary({ order }: { order: Order }) {
+  const c = usePalette();
+  const { state } = useAdmin();
+  return (
+    <Card style={{ backgroundColor: c.bg, borderRadius: 0, padding: 16 }}>
+      <T size={19} weight="700">
+        Prendas
+      </T>
+      {order.items.map((i) => {
+        const product = state.products.find((p) => p.id === i.productId);
+        return (
+          <View
+            key={`${i.productId}:${i.size}`}
+            style={[
+              space.between,
+              {
+                backgroundColor: c.surface,
+                borderRadius: 9,
+                padding: 10,
+                marginTop: 9,
+                gap: 12,
+              },
+            ]}
+          >
+            <Photo
+              uri={product?.images?.[0]}
+              index={product?.photos[0]}
+              size={44}
+            />
+            <View style={{ flex: 1 }}>
+              <T size={13} weight="700">
+                {i.name}
+              </T>
+              <T size={12} color={c.muted}>
+                {i.size} × {i.quantity}
+              </T>
+            </View>
+            <T weight="700">{money(i.unitPrice * i.quantity)}</T>
+          </View>
+        );
+      })}
+      <Divider />
+      <T size={18} weight="700">
+        Cliente y entrega
+      </T>
+      <View style={[space.between, { paddingVertical: 16 }]}>
+        <T weight="600">{order.customer}</T>
+        <T size={12} color={c.muted}>
+          {order.channel}
+        </T>
+      </View>
+      <View
+        style={[
+          space.between,
+          { paddingVertical: 10, borderTopWidth: 1, borderColor: c.line },
+        ]}
+      >
+        <T style={{ flex: 1 }}>{order.destination}</T>
+        <T size={12} color={c.muted}>
+          {order.carrier}
+        </T>
+      </View>
+      <View style={[space.between, { paddingVertical: 14 }]}>
+        <T color={c.muted} size={13}>
+          Fecha de retiro
+        </T>
+        <T size={13}>
+          {new Date(`${order.pickupDate}T12:00:00`).toLocaleDateString(
+            "es-SV",
+            { day: "numeric", month: "long" },
+          )}
+        </T>
+      </View>
+      {!!order.discountCode && (
+        <View style={[space.between, { marginBottom: 8 }]}>
+          <T color={c.muted} size={13}>Código de descuento</T>
+          <T size={13}>{`${order.discountCode} · envío gratis`}</T>
+        </View>
+      )}
+      <View style={[space.between, { marginBottom: 8 }]}>
+        <T>Subtotal</T>
+        <T weight="600">{money(order.subtotal)}</T>
+      </View>
+      <View style={space.between}>
+        <T>{order.carrier === "C807" ? "Envío C807" : "Envío"}</T>
+        <T weight="600">{money(order.shipping)}</T>
+      </View>
+      <Divider />
+      <View style={space.between}>
+        <T weight="700">TOTAL</T>
+        <T size={25} weight="700">
+          {money(order.total)}
+        </T>
+      </View>
+      {order.carrier === "C807" && (
+        <>
+          <View style={[space.between, { marginTop: 8 }]}>
+            <T>Comisión C807 (se resta)</T>
+            <T weight="600">−{money(orderCommission(order))}</T>
+          </View>
+          <View style={[space.between, { marginTop: 8 }]}>
+            <T weight="700">Recibes</T>
+            <T weight="700">{money(orderReceived(order))}</T>
+          </View>
+        </>
+      )}
+    </Card>
+  );
+}
+function OrderStatusChips({ order }: { order: Order }) {
+  const c = usePalette();
+  const { change } = useStatusChange(order);
+  return (
+    <>
+      <T size={18} weight="700">
+        Estado del pedido
+      </T>
+      <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+        {(Object.keys(statusAppearance) as OrderStatus[]).map((status) => (
+          <Chip key={status} label={status} selected={order.status === status} onPress={() => change(status)} />
+        ))}
+      </View>
+      {order.status === "No retirado" && (
+        <T size={12} color={c.muted}>
+          Las prendas volvieron al inventario y el saldo no se cuenta.
+        </T>
+      )}
+    </>
+  );
+}
+export function OrderDetailScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { state } = useAdmin();
+  const order = state.orders.find((o) => o.id === id);
+  const c = usePalette();
+  const desktop = useDesktopWeb();
+  if (!order)
+    return (
+      <Screen title="Pedido" back>
+        <Empty title="Pedido no encontrado" />
+      </Screen>
+    );
+  // Desktop web: the order reads like a WhatsApp conversation.
+  if (desktop) return <DesktopOrderPane order={order} />;
+  return (
+    <Screen
+      title={order.number}
+      back
+      right={
+        order.archived ? undefined : (
+          <IconButton
+            icon={Pencil}
+            barSide="right"
+            label={`Editar ${order.number}`}
+            onPress={() => router.push({ pathname: "/editar-pedido/[id]", params: { id: order.id } })}
+          />
+        )
+      }
+    >
+      <View style={[space.pad, { gap: 16 }]}>
+        <View style={space.between}>
+          <T size={17} weight="700">
+            Detalle del pedido
+          </T>
+          <T size={11} color={c.muted}>
+            {order.archived ? "Archivada" : ""}
+          </T>
+        </View>
+        <OrderSummary order={order} />
+        {!order.archived && <OrderStatusChips order={order} />}
+        <OrderNotes key={order.id} order={order} />
+        <PackagePhoto order={order} />
+        <ExchangeInfo order={order} />
+        <ExchangeButton order={order} />
+        <OrderArchiveActions order={order} />
+      </View>
+    </Screen>
+  );
+}

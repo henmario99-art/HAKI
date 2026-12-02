@@ -1,0 +1,55 @@
+name: revisar
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: revisar-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  sitio:
+    name: Sitio y respaldo
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci --ignore-scripts
+      - run: npm test
+  seguridad:
+    name: Backends, base y navegador
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      # Los instaladores de estas dos dependencias son los que traen Postgres y Deno.
+      - run: npm ci
+        working-directory: pruebas
+      - run: npx deno check --config ../supabase/functions/deno.json ../supabase/functions/haki-auth/index.ts ../supabase/functions/haki-admin-v2/index.ts ../supabase/functions/haki-operations/index.ts ../supabase/functions/haki-agencias/index.ts
+        working-directory: pruebas
+      - run: node scripts/build-site.mjs
+      - run: npm test
+        working-directory: pruebas
+  panel:
+    name: Panel
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run: { working-directory: panel }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci --ignore-scripts
+      - run: echo '/// <reference types="expo/types" />' > expo-env.d.ts
+      - run: npx tsc --noEmit
+      - run: npx expo lint
+      - run: npm test

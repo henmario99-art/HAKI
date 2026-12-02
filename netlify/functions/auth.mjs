@@ -1,53 +1,43 @@
-import { json, bodyJson, makeSession, makeOperationsToken, verifySignedToken, sessionCookie, clearSessionCookie, safeEqualText, verifyAdmin } from './_shared.mjs';
+import { clearSession, edge, Fail, handle, json, readJson, requirePanel, sessionToken, setSession } from './_shared.mjs';
 
-export default async (request) => {
+// Acceso de HAKI Admin. El token de sesión vive solo en la cookie HttpOnly:
+// nunca llega al JavaScript de la página.
+const PUBLIC = new Set(['login', 'mfa', 'alta', 'alta-confirmar']);
+const PRIVATE = new Set(['reauth', 'password', 'accounts', 'account-create', 'account-update', 'account-invite', 'sessions-close', 'audit', 'export']);
+
+export default handle('auth', async (request, context) => {
+  const call = (mode, options = {}) => edge('haki-auth', mode, { request, context, max: 500_000, ...options });
+  const session = sessionToken(request);
+
   if (request.method === 'GET') {
-    const authenticated = verifyAdmin(request);
-    const secret = process.env.ADMIN_SESSION_SECRET || '';
-    return json({
-      authenticated,
-      operationsToken: authenticated && secret ? makeOperationsToken(secret) : '',
-    });
+    // La vista previa de la tienda pregunta solo si hay sesión.
+    const panel = request.headers.get('x-haki-panel') === '1';
+    if (!session) return json({ authenticated: false });
+    const { status, data } = await call('session', { session });
+    if (status === 200) return json({ authenticated: true, ...(panel ? { session: data.session } : {}) });
+    if (status === 401) return json({ authenticated: false }, 200, { 'set-cookie': clearSession() });
+    throw new Fail(503, 'No se pudo revisar la sesión.');
   }
+  if (request.method !== 'POST') throw new Fail(405, 'Método no permitido.');
+  requirePanel(request);
+  const mode = new URL(request.url).searchParams.get('mode') || '';
+  const body = await readJson(request, 8 * 1024);
 
-  if (request.method === 'POST') {
-    const body = await bodyJson(request);
-    const secret = process.env.ADMIN_SESSION_SECRET || '';
-
-    if (body?.action === 'verifyOperations') {
-      const payload = verifySignedToken(body?.token || '', secret, 'operations');
-      return json({
-        valid: !!payload,
-        expiresAt: payload ? new Date(Number(payload.exp)).toISOString() : null,
-      }, payload ? 200 : 401);
-    }
-
-    const password = body?.password || '';
-    const expected = process.env.ADMIN_PASSWORD || '';
-
-    if (!expected || !secret) {
-      return json({ error: 'El panel aún no está configurado en Netlify.' }, 503);
-    }
-
-    if (!safeEqualText(password, expected)) {
-      return json({ error: 'Contraseña incorrecta.' }, 401);
-    }
-
-    const token = makeSession(secret);
-    return json(
-      { ok: true },
-      200,
-      { 'set-cookie': sessionCookie(token) }
-    );
+  if (mode === 'logout') {
+    // Se cierra en el servidor. Si este no responde, la cookie se conserva para
+    // poder repetirlo: no se da por cerrada una sesión que sigue viva.
+    const closed = !session || (await call('logout', { method: 'POST', body: {}, session }).then(r => r.status === 200, () => false));
+    if (!closed) throw new Fail(503, 'No se pudo cerrar la sesión en el servidor. Inténtalo otra vez.');
+    return json({ ok: true }, 200, { 'set-cookie': clearSession() });
   }
-
-  if (request.method === 'DELETE') {
-    return json(
-      { ok: true },
-      200,
-      { 'set-cookie': clearSessionCookie() }
-    );
+  if (PUBLIC.has(mode)) {
+    const { status, data } = await call(mode, { method: 'POST', body });
+    if (status >= 400) return json({ error: data.error || 'No se pudo iniciar sesión.', ...(data.code ? { code: data.code } : {}) }, status);
+    const { token, ...rest } = data;
+    return json(rest, 200, token ? { 'set-cookie': setSession(token) } : {});
   }
-
-  return json({ error: 'Método no permitido.' }, 405);
-};
+  if (!PRIVATE.has(mode)) throw new Fail(404, 'Acción no reconocida.');
+  if (!session) throw new Fail(401, 'Tu sesión terminó. Vuelve a iniciar sesión.');
+  const { status, data } = await call(mode, { method: 'POST', body, session });
+  return json(data, status, status === 401 ? { 'set-cookie': clearSession() } : {});
+});

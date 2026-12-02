@@ -51,7 +51,7 @@
 
   const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
   const normalize=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
-  const money=value=>`${window.HAKI_CONFIG?.moneda||'$'}${Number(value||0).toFixed(2)}`;
+  const money=value=>`${/^[\p{Sc}\p{L}.]{1,5}$/u.test(String(window.HAKI_CONFIG?.moneda||'').trim())?String(window.HAKI_CONFIG.moneda).trim():'$'}${Number(value||0).toFixed(2)}`;
   const reduceMotion=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const colorAliases={

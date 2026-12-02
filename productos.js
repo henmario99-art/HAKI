@@ -1,183 +1,118 @@
 // ============================================================
-// HAKI — ARCHIVO PRINCIPAL PARA EDITAR EL CATÁLOGO
-// Gestionado desde /admin/
+// HAKI — RESPALDO PÚBLICO DEL CATÁLOGO (generado, no editar a mano)
+// node scripts/catalogo-estatico.mjs
 // true = disponible | false = agotada
 // ============================================================
 
 window.HAKI_CONFIG = {
-  "tema": "claro",
-  "fuenteTitulos": "Poppins",
-  "fuenteTexto": "Poppins",
-  "horizonUrl": "",
-  "anuncio2": "Envío gratis desde $69.99 en prendas",
-  "anuncio3": "Bienvenido a la familia Haki",
-  "botonPortada": "EXPLORAR COLECCIÓN",
-  "enlacePortada": "#catalogo",
-  "botonPortada2": "VER NOVEDADES",
-  "enlacePortada2": "#novedades",
-  "estiloBotonPortada": "transparente",
-  "estiloBotonPortada2": "blanco",
-  "buscarTexto": "Escribe un código o nombre de prenda…",
-  "carritoTitulo": "MI CARRITO",
-  "carritoAntetitulo": "TU SELECCIÓN",
-  "carritoVacio": "Tu carrito está vacío.",
-  "carritoAyudaVacio": "Elige una talla y añade tus prendas favoritas.",
-  "envioMeta": 69.99,
-  "envioCosto": 1,
-  "envioPorPrenda": true,
-  "envioFalta": "Solo añade {monto} y obtendrás envío gratis ",
-  "envioListo": "¡Tienes envío gratis a todo El Salvador!",
-  "envioInformacion": "Envío gratis a todo el país desde $69.99 en prendas. En compras menores, el costo estimado corresponde a encomienda; el envío a domicilio se confirma al cotizar.",
-  "carritoAviso": "Tus prendas no están reservadas. Solicita tu cotización para confirmar disponibilidad.",
-  "sugerenciasTitulo": "COMPLETA TU PEDIDO",
-  "sugerenciasTexto": "Añade una de estas prendas y acércate al envío gratis.",
-  "sugerenciasAgregar": "Añadir",
-  "sugerenciasTalla": "Talla",
-  "resumenTitulo": "RESUMEN DEL PEDIDO",
-  "subtotalTexto": "Subtotal de prendas",
-  "envioTexto": "Envío estimado",
-  "totalTexto": "Total estimado",
-  "gratisTexto": "GRATIS",
-  "eliminarTexto": "Eliminar",
-  "datosTitulo": "DATOS PARA COTIZAR",
-  "nombreTexto": "Nombre",
-  "nombrePlaceholder": "Tu nombre",
-  "departamentoTexto": "Departamento",
-  "departamentoPlaceholder": "Ej. Santa Ana",
-  "municipioTexto": "Municipio",
-  "municipioPlaceholder": "Ej. Santa Ana",
-  "whatsappTexto": "SOLICITAR POR WHATSAPP",
-  "instagramTexto": "SOLICITAR POR INSTAGRAM",
-  "carritoAyuda": "Confirma tu envío y disponibilidad al solicitar la cotización. Para Instagram, pegá el texto copiado en el chat.",
-  "saludoCotizacion": "Hola HAKI 👋\nQuiero solicitar una cotización.",
-  "marca": "HAKI",
-  "instagram": "hakisv1",
-  "whatsapp": "50375727369",
-  "moneda": "$",
-  "portada": "images/1789889171001-65832ad9-BE0489CD-E7A6-4BA2-9D87-612F0E61EFB2.jpeg",
-  "portadaRespaldo": "images/1789889171001-65832ad9-BE0489CD-E7A6-4BA2-9D87-612F0E61EFB2.jpeg",
-  "anuncio": "Envíos desde $1",
   "pais": "HAKI · EL SALVADOR",
+  "tema": "claro",
   "frase": "HAKI",
-  "subfrase": "Haki I Anime & Sports I EL Salvador ",
-  "colecciones": [
-    {
-      "id": "collection-1",
-      "nombre": "Camisetas, Centros",
-      "imagen": "images/ONYXV1ROJA.webp",
-      "categoria": "Camisetas"
-    },
-    {
-      "id": "collection-2",
-      "nombre": "Camisas",
-      "imagen": "images/YLA9.25.25D-BFBATCAVE_SOCIAL_023.jpg",
-      "categoria": "Shorts"
-    },
-    {
-      "id": "collection-3",
-      "nombre": "Joggers, Shorts",
-      "imagen": "images/2016_black_002_01_15_rudy_ecomm.webp",
-      "categoria": "Pants"
-    },
-    {
-      "id": "collection-4",
-      "nombre": "Oversized",
-      "imagen": "images/1789339434564-1611c50c-IMG_5027.webp",
-      "categoria": "Hoodies"
-    }
-  ],
-  "tituloColecciones": "BUSCAS...",
-  "tipoPortada": "imagen",
-  "tiktok": "https://www.tiktok.com/@haki_sv?_r=1&_t=ZS-99eKwTohZ3d",
-  "facebook": "https://www.facebook.com/share/1C2Wz9s9Gy/?mibextid=wwXIfr",
-  "informacion": {
-    "encomiendas": {
-      "titulo": "ENCOMIENDAS",
-      "texto": "Contamos con encomiendas a todo el país desde $1 por prenda, las encomiendas se realizan por medio de Pedidos Express\n\n1.El paquete se envía a una Agencia o Dirección establecida.\n\n2. Se le comparte al cliente una fotografía del paquete que presentará.\n\n3. El cliente llega a la Agencia o Dirección establecida, muestra la foto, Cancela y retira su paquete.\n\n4. Puedes cancelar por transferencia o Efectivo al momento de recibir tu paquete ",
-      "imagenes": []
-    },
-    "domicilios": {
-      "titulo": "DOMICILIOS",
-      "texto": "Contamos con envíos a Domicilio por $4 de la mano de C807 \n\n1. El paquete se envía a la dirección exacta que el cliente elija.\n\n2. Se cancela por medio de transferencia antes de realizar el envío.",
-      "imagenes": []
-    },
-    "cambios": {
-      "titulo": "CAMBIOS",
-      "texto": "PASOS Y REQUISITOS\n\n1. SE HARÁ CAMBIO SI:\nEl cliente recibe una talla equivocada.\n\n2. EL CLIENTE RECIBE\nuna prenda equivocada.\n\n3. LA PRENDA LLEGA\ndañada.\n\n4. EN CUALQUIERA DE ESTOS CASOS\nHaki se hace cargo de cubrir\nlos costos del cambio.\n\nY SI TODO ESTÁ BIEN,\nPERO QUIERO CAMBIARLA?\n\nSI, PUEDES REALIZAR EL CAMBIO\nde tu prenda o talla.\n\n*Para realizar el cambio la prenda debe estar\nen perfecto estado, sin daños o mal olor *\n\n*EN ESTE CASO EL CLIENTE\nSE HACE CARGO DE LOS COSTOS DEL CAMBIO*",
-      "imagenes": []
-    }
-  },
-  "tipografia": {
-    "anuncio": {
-      "fuente": "Poppins",
-      "negrita": false
-    },
-    "tituloPortada": {
-      "fuente": "Horizon",
-      "negrita": true
-    },
-    "textoPortada": {
-      "fuente": "Poppins",
-      "negrita": false
-    },
-    "botonesPortada": {
-      "fuente": "Poppins",
-      "negrita": false
-    },
-    "titulosSeccion": {
-      "fuente": "Horizon",
-      "negrita": false
-    },
-    "categorias": {
-      "fuente": "Horizon",
-      "negrita": false
-    },
-    "nombreProducto": {
-      "fuente": "Poppins",
-      "negrita": true
-    },
-    "codigoProducto": {
-      "fuente": "Poppins",
-      "negrita": false
-    },
-    "precioProducto": {
-      "fuente": "Poppins",
-      "negrita": true
-    },
-    "botonesCatalogo": {
-      "fuente": "Poppins",
-      "negrita": false
-    },
-    "tituloCarrito": {
-      "fuente": "Horizon",
-      "negrita": false
-    },
-    "textoCarrito": {
-      "fuente": "Poppins",
-      "negrita": false
-    },
-    "botonesCarrito": {
-      "fuente": "Poppins",
-      "negrita": false
-    },
-    "footer": {
-      "fuente": "Poppins",
-      "negrita": false
-    },
-    "gymratTitulo": {
-      "fuente": "Horizon",
-      "negrita": true
-    },
-    "gymratTexto": {
-      "fuente": "Horizon",
-      "negrita": true
-    }
-  },
+  "marca": "HAKI",
   "gymrat": {
-    "habilitado": true,
-    "botonTexto": "GYMRAT TEST",
     "titulo": "GYMRAT TEST",
-    "introduccion": "Descubre que tipo de GYMRAT eres:",
+    "perfiles": {
+      "dark": {
+        "texto": "Eres un GYMRAT DARK MODE, seguro de ti mismo. No necesitas ser extrovertido para hacerte notar; seguramente entrenas con Rosa Pastel de fondo.\n\n Te preparamos una selección de prendas que sabemos que te van a gustar.",
+        "nombre": "GYMRAT DARK MODE",
+        "reglas": {
+          "fit": [
+            "Compresión"
+          ],
+          "color": [
+            "Negro",
+            "Rojo",
+            "Gris"
+          ],
+          "ejercicio": [
+            "Peso Muerto",
+            "Sentadilla"
+          ],
+          "frecuencia": [
+            "7 días a la semana"
+          ]
+        },
+        "tiposProducto": [
+          "compresión",
+          "compresion",
+          "compression"
+        ],
+        "coloresProducto": [
+          "negro",
+          "negra",
+          "black",
+          "gris",
+          "gray"
+        ]
+      },
+      "angel": {
+        "texto": "Eres un GYMRAT Angelical. Te gusta lucir pulcro, elegante y llevar todo súper ordenado. Evitas la fatiga y seguramente escuchas podcast para entrenar. \nTe preparamos una selección de prendas que sabemos que te van a gustar.",
+        "nombre": "GYMRAT ANGELICAL",
+        "reglas": {
+          "fit": [
+            "Compresión",
+            "Holgado"
+          ],
+          "color": [
+            "Blanco",
+            "Azul"
+          ],
+          "ejercicio": [
+            "Curl bíceps",
+            "Press banca"
+          ],
+          "frecuencia": [
+            "2-3 días a la semana",
+            "Cuando puedo"
+          ]
+        },
+        "tiposProducto": [
+          "compresión",
+          "compresion",
+          "compression",
+          "oversized",
+          "pants",
+          "jogger"
+        ],
+        "coloresProducto": [
+          "blanco",
+          "blanca",
+          "white",
+          "azul",
+          "blue"
+        ]
+      },
+      "heavy": {
+        "texto": "Eres un GYMRAT Heavy Duty. Entrenas siempre pesado y al fallo; definitivamente no te importa nada. ¿Fatiga? Para ti no existe. Escuchas de todo para entrenar, desde rock hasta pop girly. \n\nTe preparamos una selección de prendas que sabemos que te va a gustar.",
+        "nombre": "GYMRAT HEAVY DUTY",
+        "reglas": {
+          "fit": [
+            "Compresión"
+          ],
+          "color": [
+            "Rojo"
+          ],
+          "ejercicio": [
+            "Peso Muerto",
+            "Sentadilla"
+          ],
+          "frecuencia": [
+            "7 días a la semana"
+          ]
+        },
+        "tiposProducto": [
+          "oversized",
+          "compresión",
+          "compresion",
+          "compression"
+        ],
+        "coloresProducto": [
+          "rojo",
+          "roja",
+          "red"
+        ]
+      }
+    },
     "preguntas": [
       {
         "id": "color",
@@ -218,140 +153,541 @@ window.HAKI_CONFIG = {
         ]
       }
     ],
-    "perfiles": {
-      "dark": {
-        "nombre": "GYMRAT DARK MODE",
-        "texto": "Eres un GYMRAT DARK MODE, seguro de ti mismo. No necesitas ser extrovertido para hacerte notar; seguramente entrenas con Rosa Pastel de fondo.\n\n Te preparamos una selección de prendas que sabemos que te van a gustar.",
-        "reglas": {
-          "color": [
-            "Negro",
-            "Rojo",
-            "Gris"
-          ],
-          "ejercicio": [
-            "Peso Muerto",
-            "Sentadilla"
-          ],
-          "frecuencia": [
-            "7 días a la semana"
-          ],
-          "fit": [
-            "Compresión"
-          ]
-        },
-        "coloresProducto": [
-          "negro",
-          "negra",
-          "black",
-          "gris",
-          "gray"
-        ],
-        "tiposProducto": [
-          "compresión",
-          "compresion",
-          "compression"
-        ]
-      },
-      "angel": {
-        "nombre": "GYMRAT ANGELICAL",
-        "texto": "Eres un GYMRAT Angelical. Te gusta lucir pulcro, elegante y llevar todo súper ordenado. Evitas la fatiga y seguramente escuchas podcast para entrenar. \nTe preparamos una selección de prendas que sabemos que te van a gustar.",
-        "reglas": {
-          "color": [
-            "Blanco",
-            "Azul"
-          ],
-          "ejercicio": [
-            "Curl bíceps",
-            "Press banca"
-          ],
-          "frecuencia": [
-            "2-3 días a la semana",
-            "Cuando puedo"
-          ],
-          "fit": [
-            "Compresión",
-            "Holgado"
-          ]
-        },
-        "coloresProducto": [
-          "blanco",
-          "blanca",
-          "white",
-          "azul",
-          "blue"
-        ],
-        "tiposProducto": [
-          "compresión",
-          "compresion",
-          "compression",
-          "oversized",
-          "pants",
-          "jogger"
-        ]
-      },
-      "heavy": {
-        "nombre": "GYMRAT HEAVY DUTY",
-        "texto": "Eres un GYMRAT Heavy Duty. Entrenas siempre pesado y al fallo; definitivamente no te importa nada. ¿Fatiga? Para ti no existe. Escuchas de todo para entrenar, desde rock hasta pop girly. \n\nTe preparamos una selección de prendas que sabemos que te va a gustar.",
-        "reglas": {
-          "color": [
-            "Rojo"
-          ],
-          "ejercicio": [
-            "Peso Muerto",
-            "Sentadilla"
-          ],
-          "frecuencia": [
-            "7 días a la semana"
-          ],
-          "fit": [
-            "Compresión"
-          ]
-        },
-        "coloresProducto": [
-          "rojo",
-          "roja",
-          "red"
-        ],
-        "tiposProducto": [
-          "oversized",
-          "compresión",
-          "compresion",
-          "compression"
-        ]
-      }
-    },
+    "botonTexto": "GYMRAT TEST",
+    "habilitado": true,
+    "introduccion": "Descubre que tipo de GYMRAT eres:",
     "maxProductos": 8
   },
-  "iconoHaki": "https://raw.githubusercontent.com/henmario99-art/HAKI/main/images/uploads/1790048891577-40dbc192-HAKI-Post-de-Instagram-45-Photoroom.webp"
+  "moneda": "$",
+  "tiktok": "https://www.tiktok.com/@haki_sv?_r=1&_t=ZS-99eKwTohZ3d",
+  "anuncio": "Envíos desde $1",
+  "portada": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793398284919-0c0b48a7-PORTADA-DE-SITIO-master-4k.webp",
+  "anuncio2": "Envío gratis desde $69.99 en prendas",
+  "anuncio3": "Bienvenido a la familia Haki",
+  "facebook": "https://www.facebook.com/share/1C2Wz9s9Gy/?mibextid=wwXIfr",
+  "subfrase": "Haki Sportswear",
+  "whatsapp": "50375727369",
+  "envioMeta": 99.99,
+  "iconoHaki": "https://raw.githubusercontent.com/henmario99-art/HAKI/main/images/uploads/1790048891577-40dbc192-HAKI-Post-de-Instagram-45-Photoroom.webp",
+  "instagram": "hakisv1",
+  "envioCosto": 1,
+  "envioFalta": "Solo añade {monto} y obtendrás envío gratis ",
+  "envioListo": "¡Tienes envío gratis a todo El Salvador!",
+  "envioTexto": "Envío estimado",
+  "horizonUrl": "",
+  "tipografia": {
+    "footer": {
+      "fuente": "Poppins",
+      "negrita": false
+    },
+    "anuncio": {
+      "fuente": "Poppins",
+      "negrita": false
+    },
+    "categorias": {
+      "fuente": "Horizon",
+      "negrita": false
+    },
+    "gymratTexto": {
+      "fuente": "Horizon",
+      "negrita": true
+    },
+    "gymratTitulo": {
+      "fuente": "Horizon",
+      "negrita": true
+    },
+    "textoCarrito": {
+      "fuente": "Poppins",
+      "negrita": false
+    },
+    "textoPortada": {
+      "fuente": "Poppins",
+      "negrita": false
+    },
+    "tituloCarrito": {
+      "fuente": "Horizon",
+      "negrita": false
+    },
+    "tituloPortada": {
+      "fuente": "Horizon",
+      "negrita": true
+    },
+    "botonesCarrito": {
+      "fuente": "Poppins",
+      "negrita": false
+    },
+    "botonesPortada": {
+      "fuente": "Poppins",
+      "negrita": false
+    },
+    "codigoProducto": {
+      "fuente": "Poppins",
+      "negrita": false
+    },
+    "nombreProducto": {
+      "fuente": "Poppins",
+      "negrita": true
+    },
+    "precioProducto": {
+      "fuente": "Poppins",
+      "negrita": true
+    },
+    "titulosSeccion": {
+      "fuente": "Horizon",
+      "negrita": false
+    },
+    "botonesCatalogo": {
+      "fuente": "Poppins",
+      "negrita": false
+    }
+  },
+  "totalTexto": "Total estimado",
+  "buscarTexto": "Escribe un código o nombre de prenda…",
+  "colecciones": [
+    {
+      "id": "collection-1",
+      "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1795107996464-bf6332fd-coleccion.jpg",
+      "nombre": "Manga corta , Centros",
+      "encuadre": {
+        "x": 50,
+        "y": 60.69,
+        "zoom": 1
+      },
+      "categoria": "Camisetas"
+    },
+    {
+      "id": "collection-2",
+      "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1795108472688-4404f557-coleccion.jpg",
+      "nombre": "Manga larga ",
+      "categoria": "Shorts"
+    },
+    {
+      "id": "collection-3",
+      "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1795108571186-adf95464-coleccion.jpg",
+      "nombre": "Joggers, Shorts",
+      "encuadre": {
+        "x": 51.78,
+        "y": 96.07,
+        "zoom": 1.25
+      },
+      "categoria": "Pants"
+    },
+    {
+      "id": "collection-4",
+      "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1795108506299-9888648d-coleccion.jpg",
+      "nombre": "Oversized",
+      "encuadre": {
+        "x": 50,
+        "y": 37.52,
+        "zoom": 1
+      },
+      "categoria": "Hoodies"
+    }
+  ],
+  "datosTitulo": "DATOS PARA COTIZAR",
+  "fuenteTexto": "Poppins",
+  "gratisTexto": "GRATIS",
+  "informacion": {
+    "cambios": {
+      "texto": "PASOS Y REQUISITOS\n\n1. SE HARÁ CAMBIO SI:\nEl cliente recibe una talla equivocada.\n\n2. EL CLIENTE RECIBE\nuna prenda equivocada.\n\n3. LA PRENDA LLEGA\ndañada.\n\n4. EN CUALQUIERA DE ESTOS CASOS\nHaki se hace cargo de cubrir\nlos costos del cambio.\n\nY SI TODO ESTÁ BIEN,\nPERO QUIERO CAMBIARLA?\n\nSI, PUEDES REALIZAR EL CAMBIO\nde tu prenda o talla.\n\n*Para realizar el cambio la prenda debe estar\nen perfecto estado, sin daños o mal olor *\n\n*EN ESTE CASO EL CLIENTE\nSE HACE CARGO DE LOS COSTOS DEL CAMBIO*",
+      "titulo": "CAMBIOS",
+      "imagenes": []
+    },
+    "domicilios": {
+      "texto": "Contamos con envíos a Domicilio por $4 de la mano de C807 \n\n1. El paquete se envía a la dirección exacta que el cliente elija.\n\n2. Se cancela por medio de transferencia antes de realizar el envío.",
+      "titulo": "DOMICILIOS",
+      "imagenes": []
+    },
+    "encomiendas": {
+      "texto": "Contamos con encomiendas a todo el país desde $1 por prenda, las encomiendas se realizan por medio de Pedidos Express\n\n1.El paquete se envía a una Agencia o Dirección establecida.\n\n2. Se le comparte al cliente una fotografía del paquete que presentará.\n\n3. El cliente llega a la Agencia o Dirección establecida, muestra la foto, Cancela y retira su paquete.\n\n4. Puedes cancelar por transferencia o Efectivo al momento de recibir tu paquete ",
+      "titulo": "ENCOMIENDAS",
+      "imagenes": []
+    }
+  },
+  "nombreTexto": "Nombre",
+  "tipoPortada": "imagen",
+  "botonPortada": "EXPLORAR COLECCIÓN",
+  "carritoAviso": "Tus prendas no están reservadas. Solicita tu cotización para confirmar disponibilidad.",
+  "carritoAyuda": "Confirma tu envío y disponibilidad al solicitar la cotización. Para Instagram, pegá el texto copiado en el chat.",
+  "carritoVacio": "Tu carrito está vacío.",
+  "nuevoDropIds": [
+    "27",
+    "28",
+    "4",
+    "5",
+    "1",
+    "2",
+    "3",
+    "6",
+    "41",
+    "9",
+    "12",
+    "7",
+    "33",
+    "34",
+    "23",
+    "20",
+    "22",
+    "21",
+    "32",
+    "31",
+    "29",
+    "36",
+    "35",
+    "37",
+    "38",
+    "44",
+    "45",
+    "56",
+    "46",
+    "51",
+    "48",
+    "49"
+  ],
+  "portadaMovil": "images/portada-movil-drop-532e899fe839.png",
+  "botonPortada2": "VER NOVEDADES",
+  "carritoTitulo": "MI CARRITO",
+  "eliminarTexto": "Eliminar",
+  "enlacePortada": "#catalogo",
+  "fuenteTitulos": "Poppins",
+  "portadaMobile": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793398284919-0c0b48a7-PORTADA-DE-SITIO-master-4k.webp",
+  "portadaTablet": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793398284919-0c0b48a7-PORTADA-DE-SITIO-master-4k.webp",
+  "resumenTitulo": "RESUMEN DEL PEDIDO",
+  "subtotalTexto": "Subtotal de prendas",
+  "whatsappTexto": "COMPRAR POR WHATSAPP",
+  "enlacePortada2": "#novedades",
+  "envioPorPrenda": true,
+  "instagramTexto": "COMPRAR POR INSTAGRAM ",
+  "municipioTexto": "Municipio",
+  "portadaDesktop": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793398284919-0c0b48a7-PORTADA-DE-SITIO-master-4k.webp",
+  "portadaOriginal": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793398284919-0c0b48a7-PORTADA-DE-SITIO-master-4k.webp",
+  "portadaRespaldo": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793398284919-0c0b48a7-PORTADA-DE-SITIO-master-4k.webp",
+  "portadaRevision": "mvvj18ee-gi4bg2",
+  "descuentoGeneral": 0,
+  "envioInformacion": "Envío gratis a todo el país desde $99.99 en prendas. En compras menores, el costo estimado corresponde a encomienda; el envío a domicilio se confirma al cotizar.",
+  "saludoCotizacion": "Hola HAKI 👋\nQuiero solicitar una cotización.",
+  "sugerenciasTalla": "Talla",
+  "sugerenciasTexto": "Añade una de estas prendas y acércate al envío gratis.",
+  "carritoAntetitulo": "TU SELECCIÓN",
+  "carritoAyudaVacio": "Elige una talla y añade tus prendas favoritas.",
+  "departamentoTexto": "Departamento",
+  "nombrePlaceholder": "Tu nombre",
+  "portadaMovilWidth": 2160,
+  "sugerenciasTitulo": "COMPLETA TU PEDIDO",
+  "tituloColecciones": "BUSCAS...",
+  "estiloBotonPortada": "transparente",
+  "portadaMobileWidth": 4096,
+  "portadaMovilHeight": 2700,
+  "portadaTabletWidth": 4096,
+  "sugerenciasAgregar": "Añadir",
+  "estiloBotonPortada2": "blanco",
+  "portadaDesktopWidth": 4096,
+  "portadaMobileHeight": 1536,
+  "portadaTabletHeight": 1536,
+  "municipioPlaceholder": "Ej. Santa Ana",
+  "portadaDesktopHeight": 1536,
+  "portadaMovilRevision": "mobile-drop-532e899fe839",
+  "portadaOriginalWidth": 4096,
+  "portadaOriginalHeight": 1536,
+  "departamentoPlaceholder": "Ej. Santa Ana"
 };
 
 window.HAKI_PRODUCTOS = [
   {
-    "id": 1,
-    "codigo": "GSCV1-01",
-    "nombre": "ONYX NEGRA V1",
+    "id": 81,
+    "codigo": "GSH-03",
+    "nombre": "ONYX CENTRO V5",
+    "precio": 20,
+    "categoria": "Compresión",
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1795021433783-80be23ef-prenda.jpg",
+    "descripcion": "",
+    "colores": [
+      "#171817"
+    ],
+    "colecciones": [
+      "Camisetas y centros"
+    ],
+    "borrador": false,
+    "tallas": {
+      "S": false,
+      "M": false,
+      "L": false,
+      "XL": false
+    },
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "guiaTallas": "Compresión",
+    "masVendido": false
+  },
+  {
+    "id": 27,
+    "codigo": "BATC1-01",
+    "nombre": "BATMAN NEGRA",
+    "precio": 25,
+    "categoria": "Pants",
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793397107690-5a20a008-Imagen-de-ChatGPT-30-oct-2026-11_43_54-a.m.webp",
+    "descripcion": "Calidad G5 \n90% polyester 10% Elastano  ",
+    "colores": [
+      "Negro"
+    ],
+    "colecciones": [
+      "collection-1",
+      "Camisetas y centros"
+    ],
+    "borrador": false,
+    "tallas": {
+      "S": false,
+      "M": false,
+      "L": false,
+      "XL": false
+    },
+    "imagenRespaldo": "images/shorts.svg",
+    "colorDe": "BATC-01",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "tipoGuiaTallas": "compression",
+    "masVendido": true,
+    "novedad": true
+  },
+  {
+    "id": 28,
+    "codigo": "BATC-05",
+    "nombre": "BATMAN MORADA",
+    "precio": 25,
+    "categoria": "Sin categoría",
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793375897260-9fbd35c3-Retrato-con-camiseta-morada-geometrica.webp",
+    "descripcion": "Calidad G5 \n90% polyester 10% Elastano  ",
+    "colores": [
+      "Morado"
+    ],
+    "colecciones": [
+      "collection-1"
+    ],
+    "borrador": false,
+    "tallas": {
+      "S": false,
+      "M": false,
+      "L": true,
+      "XL": false
+    },
+    "imagenRespaldo": "images/leggings.svg",
+    "colorDe": "BATC-01",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "masVendido": true,
+    "novedad": true
+  },
+  {
+    "id": 33,
+    "codigo": "YLAF-01",
+    "nombre": "SKULL YOUNGLA",
     "precio": 26,
-    "categoria": "COMPRESIÓN",
-    "imagen": "images/ONYXV1NEGRA.jpg",
-    "imagenRespaldo": "images/tee-black.svg",
+    "categoria": "Shorts",
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793397555947-3fac0d02-Imagen-de-ChatGPT-30-oct-2026-03_58_38-p.m.webp",
+    "descripcion": "Calidad G5 \n",
+    "colores": [
+      "Negro"
+    ],
+    "colecciones": [
+      "collection-4"
+    ],
+    "borrador": false,
+    "tallas": {
+      "S": true,
+      "M": true,
+      "L": false,
+      "XL": false
+    },
+    "imagenRespaldo": "images/shorts.svg",
+    "colorDe": "YLAF-03",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "masVendido": true,
+    "novedad": true
+  },
+  {
+    "id": 34,
+    "codigo": "YLAF1-01",
+    "nombre": "SERPIENTE YOUNGLA",
+    "precio": 26,
+    "categoria": "Leggings",
+    "imagen": "images/1789334422705-1ad6047c-IMG_0957.jpeg",
+    "descripcion": "Calidad G5",
+    "colores": [
+      "Negro"
+    ],
+    "colecciones": [
+      "collection-4"
+    ],
+    "borrador": false,
     "tallas": {
       "S": true,
       "M": true,
       "L": true,
-      "XL": true
+      "XL": false
     },
-    "colecciones": [
-      "collection-1"
-    ],
-    "novedad": true,
-    "imagen2": "",
-    "guiaTallas": "",
+    "imagen2": "images/1789334437869-4e51e8e7-64c7ae95-a57e-4798-99bb-b578c8d51c80.jpeg",
+    "imagenRespaldo": "images/leggings.svg",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "masVendido": true,
+    "novedad": true
+  },
+  {
+    "id": 36,
+    "codigo": "YLAF2-01",
+    "nombre": "YOUNGLA OVERSIZED NEGRA",
+    "precio": 26,
+    "categoria": "Camisetas",
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793395239576-55af7ae2-YLAF2-01__M08__R10.webp",
+    "descripcion": "Calidad G5",
     "colores": [
       "Negro"
     ],
-    "masVendido": false,
+    "colecciones": [
+      "collection-4"
+    ],
+    "borrador": false,
+    "tallas": {
+      "S": true,
+      "M": true,
+      "L": true,
+      "XL": false
+    },
+    "imagenRespaldo": "images/tee-gray.svg",
+    "colorDe": "YLAF1-02",
     "etiquetaMasVendido": "MÁS VENDIDO",
-    "borrador": false
+    "masVendido": true,
+    "novedad": true
+  },
+  {
+    "id": 48,
+    "codigo": "YLAP1-01",
+    "nombre": "YOUNGLA PANTS NEGRO",
+    "precio": 35,
+    "categoria": "Leggings",
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1790201151931-a718b11d-ChatGPT-Image-23-sept-2026-04_05_20-p.m..webp",
+    "descripcion": "Calidad G5",
+    "colores": [],
+    "colecciones": [
+      "collection-3"
+    ],
+    "borrador": false,
+    "tallas": {
+      "S": false,
+      "M": false,
+      "L": false,
+      "XL": false
+    },
+    "imagenRespaldo": "images/leggings.svg",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "tipoGuiaTallas": "pants",
+    "masVendido": true,
+    "novedad": true
+  },
+  {
+    "id": 49,
+    "codigo": "YLAP3-01",
+    "nombre": "YOUNGLA BASIC",
+    "precio": 35,
+    "categoria": "Compresión",
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1790201584663-eaecea0e-ChatGPT-Image-23-sept-2026-04_11_49-p.m..webp",
+    "descripcion": "Calidad G5",
+    "colores": [
+      "Negro"
+    ],
+    "colecciones": [
+      "collection-3"
+    ],
+    "borrador": false,
+    "tallas": {
+      "S": false,
+      "M": false,
+      "L": false,
+      "XL": false
+    },
+    "imagenRespaldo": "images/tee-black.svg",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "tipoGuiaTallas": "pants",
+    "masVendido": true
+  },
+  {
+    "id": 51,
+    "codigo": "YLAP01-01",
+    "nombre": "YOUNGLA PANTS FLOR",
+    "precio": 35,
+    "categoria": "Camisetas",
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1790201747744-92ab48be-ChatGPT-Image-23-sept-2026-04_15_32-p.m..webp",
+    "descripcion": "Calidad G5",
+    "colores": [],
+    "colecciones": [
+      "collection-3"
+    ],
+    "borrador": false,
+    "tallas": {
+      "S": false,
+      "M": false,
+      "L": true,
+      "XL": false
+    },
+    "imagenRespaldo": "images/producto.svg",
+    "colorDe": "YLAP3-01",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "guiaTallas": "",
+    "tipoGuiaTallas": "pants",
+    "masVendido": true,
+    "novedad": false
+  },
+  {
+    "id": 46,
+    "codigo": "YLAP-01",
+    "nombre": "YOUNGLA PANTS",
+    "precio": 35,
+    "categoria": "Camisetas",
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1790202417506-9e1767f5-ChatGPT-Image-23-sept-2026-04_08_38-p.m..webp",
+    "descripcion": "Calidad G5",
+    "colores": [
+      "Negro"
+    ],
+    "colecciones": [
+      "collection-3"
+    ],
+    "borrador": false,
+    "tallas": {
+      "S": false,
+      "M": false,
+      "L": false,
+      "XL": false
+    },
+    "imagenRespaldo": "images/tee-gray.svg",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "tipoGuiaTallas": "pants",
+    "masVendido": true
+  },
+  {
+    "id": 1,
+    "codigo": "GSCV1-01",
+    "nombre": "ONYX V1 NEGRA",
+    "precio": 26,
+    "categoria": "COMPRESIÓN",
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793387339138-32fc10d7-7.webp",
+    "descripcion": "Calidad G5 \n90% polyester 10% Elastano  ",
+    "colores": [
+      "Negro"
+    ],
+    "colecciones": [
+      "collection-1"
+    ],
+    "borrador": false,
+    "tallas": {
+      "S": true,
+      "M": true,
+      "L": false,
+      "XL": false
+    },
+    "imagen2": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793387380046-d6ad4c69-Imagen-de-ChatGPT-25-sept-2026-10_41_42-p.m..webp",
+    "imagen3": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793387401540-44c3a3ba-IMG_5959.webp",
+    "imagenRespaldo": "images/tee-black.svg",
+    "colorDe": "GSCV1-06",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "guiaTallas": "",
+    "masVendido": true,
+    "novedad": true
   },
   {
     "id": 2,
@@ -359,26 +695,29 @@ window.HAKI_PRODUCTOS = [
     "nombre": "ONYX GRIS V1",
     "precio": 26,
     "categoria": "",
-    "imagen": "images/ONYXV1GRIS.jpg",
-    "imagenRespaldo": "images/tee-gray.svg",
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793386796611-1a669944-6.webp",
+    "descripcion": "Calidad G5 \n90% polyester 10% Elastano  ",
+    "colores": [
+      "Gris"
+    ],
+    "colecciones": [
+      "collection-1"
+    ],
+    "borrador": false,
     "tallas": {
       "S": true,
       "M": true,
       "L": true,
-      "XL": true
+      "XL": false
     },
-    "colecciones": [
-      "collection-1"
-    ],
-    "novedad": true,
-    "imagen2": "images/749440507_18615500002015250_7046725497273646433_n.jpg",
-    "guiaTallas": "",
-    "colores": [
-      "Gris"
-    ],
-    "masVendido": false,
+    "imagen2": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793386811912-ab63c7fd-Imagen-de-ChatGPT-25-sept-2026-10_35_00-p.m..webp",
+    "imagen3": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793387193893-8b21ab90-IMG_5958-1-.webp",
+    "imagenRespaldo": "images/tee-gray.svg",
+    "colorDe": "GSCV1-03",
     "etiquetaMasVendido": "MÁS VENDIDO",
-    "borrador": false
+    "guiaTallas": "",
+    "masVendido": true,
+    "novedad": true
   },
   {
     "id": 3,
@@ -386,233 +725,253 @@ window.HAKI_PRODUCTOS = [
     "nombre": "ONYX V1 ROJA",
     "precio": 26,
     "categoria": "",
-    "imagen": "images/ONYXV1ROJA.webp",
-    "imagenRespaldo": "images/producto.svg",
-    "tallas": {
-      "S": true,
-      "M": true,
-      "L": true,
-      "XL": true
-    },
-    "colecciones": [
-      "collection-1"
-    ],
-    "novedad": true,
-    "imagen2": "images/gymshark-onyx-v1-t-shirt-blackonyx-greycarmine-red-7432978.webp",
-    "guiaTallas": "",
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793387242636-c47c4265-5.webp",
+    "descripcion": "Calidad G5 \n90% polyester 10% Elastano  ",
     "colores": [
       "Negro",
       "Rojo"
     ],
-    "masVendido": false,
+    "colecciones": [
+      "collection-1"
+    ],
+    "borrador": false,
+    "tallas": {
+      "S": true,
+      "M": false,
+      "L": false,
+      "XL": false
+    },
+    "imagen2": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793387275272-88b8e7db-Imagen-de-ChatGPT-25-sept-2026-10_43_55-p.m..webp",
+    "imagen3": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793387316905-8f0e85a5-IMG_5954.webp",
+    "imagenRespaldo": "images/producto.svg",
     "etiquetaMasVendido": "MÁS VENDIDO",
-    "borrador": false
+    "guiaTallas": "",
+    "masVendido": true,
+    "novedad": true
   },
   {
     "id": 4,
     "codigo": "BATC-01",
-    "nombre": "BAT NEGRA",
+    "nombre": "BATMAN NEGRA/GRIS",
     "precio": 25,
-    "categoria": "",
-    "imagen": "images/YLA9.25.25D-BFBATCAVE_SOCIAL_099_170e850a-e9ca-48fd-b8fb-54e0fd6a90e7.jpg",
-    "imagenRespaldo": "images/leggings.svg",
-    "tallas": {
-      "S": true,
-      "M": true,
-      "L": true,
-      "XL": false
-    },
-    "colecciones": [
-      "collection-1"
-    ],
-    "novedad": false,
-    "imagen2": "images/WhatsApp-Image-2026-09-11-at-2.56.24-PM.jpeg",
-    "guiaTallas": "",
+    "categoria": "Sin categoría",
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793395278365-8a0161c6-BATC-01__M09__R21.webp",
+    "descripcion": "Calidad G5 \n90% polyester 10% Elastano  ",
     "colores": [
       "Negro"
     ],
-    "masVendido": false,
+    "colecciones": [
+      "collection-1"
+    ],
+    "borrador": false,
+    "tallas": {
+      "S": false,
+      "M": true,
+      "L": false,
+      "XL": false
+    },
+    "imagen2": "images/WhatsApp-Image-2026-09-11-at-2.56.24-PM.jpeg",
+    "imagenRespaldo": "images/leggings.svg",
+    "colorDe": "BATC-02",
     "etiquetaMasVendido": "MÁS VENDIDO",
-    "borrador": false
+    "guiaTallas": "",
+    "masVendido": true,
+    "novedad": false
   },
   {
     "id": 5,
     "codigo": "BATC-02",
-    "nombre": "BAT BLANCA",
+    "nombre": "BATMAN BLANCA",
     "precio": 25,
     "categoria": "COMPRESIÓN",
     "imagen": "images/WhatsApp-Image-2026-09-11-at-2.58.56-PM.jpeg",
-    "imagenRespaldo": "images/tee-black.svg",
-    "tallas": {
-      "S": false,
-      "M": true,
-      "L": true,
-      "XL": false
-    },
-    "colecciones": [
-      "collection-1"
-    ],
-    "novedad": false,
-    "imagen2": "images/WhatsApp-Image-2026-09-11-at-2.58.56-PMd.jpeg",
+    "descripcion": "Calidad G5 \n90% polyester 10% Elastano  ",
     "colores": [
       "Blanco"
     ],
-    "masVendido": false,
+    "colecciones": [
+      "collection-1"
+    ],
+    "borrador": false,
+    "tallas": {
+      "S": true,
+      "M": true,
+      "L": false,
+      "XL": true
+    },
+    "imagen2": "images/WhatsApp-Image-2026-09-11-at-2.58.56-PMd.jpeg",
+    "imagenRespaldo": "images/tee-black.svg",
+    "colorDe": "BATC-06",
     "etiquetaMasVendido": "MÁS VENDIDO",
-    "borrador": false
+    "masVendido": false,
+    "novedad": false
   },
   {
     "id": 6,
     "codigo": "BATC-06",
-    "nombre": "BAT GRIS OSCURO",
+    "nombre": "BATMAN GRIS/NEGRA",
     "precio": 25,
-    "categoria": "",
-    "imagen": "images/BATC-06.jpg",
-    "imagenRespaldo": "images/tee-gray.svg",
-    "tallas": {
-      "S": true,
-      "M": true,
-      "L": true,
-      "XL": false
-    },
-    "colecciones": [
-      "collection-1"
-    ],
-    "novedad": true,
+    "categoria": "Sin categoría",
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793396712664-81eaf0c4-Imagen-de-ChatGPT-30-oct-2026-03_44_53-p.m.webp",
+    "descripcion": "Calidad G5 \n90% polyester 10% Elastano  ",
     "colores": [
       "Gris"
     ],
-    "masVendido": false,
+    "colecciones": [
+      "collection-1"
+    ],
+    "borrador": false,
+    "tallas": {
+      "S": false,
+      "M": false,
+      "L": false,
+      "XL": false
+    },
+    "imagen2": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793396723371-36b7b4e7-IMG_5969.webp",
+    "imagenRespaldo": "images/tee-gray.svg",
     "etiquetaMasVendido": "MÁS VENDIDO",
-    "borrador": false
+    "masVendido": false,
+    "novedad": true
   },
   {
     "id": 7,
     "codigo": "SUPC-01",
-    "nombre": "SUP NEGRA",
+    "nombre": "SUPERMAN  NEGRA",
     "precio": 25,
-    "categoria": "",
+    "categoria": "Sin categoría",
     "imagen": "images/SUPC-01.jpeg",
-    "imagenRespaldo": "images/shorts.svg",
-    "tallas": {
-      "S": true,
-      "M": true,
-      "L": true,
-      "XL": true
-    },
-    "colecciones": [
-      "collection-1"
-    ],
-    "novedad": false,
-    "imagen2": "images/WhatsApp-Image-2026-09-11-at-3.01.22-PMy.jpeg",
+    "descripcion": "Calidad G5 \n90% polyester 10% Elastano  ",
     "colores": [
       "Negro"
     ],
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
-    "borrador": false
-  },
-  {
-    "id": 8,
-    "codigo": "SUPC-03",
-    "nombre": "SUP NEGRA-ROJO",
-    "precio": 26,
-    "categoria": "",
-    "imagen": "images/SUPC-03.jpg",
-    "imagenRespaldo": "images/leggings.svg",
-    "tallas": {
-      "S": true,
-      "M": true,
-      "L": true,
-      "XL": true
-    },
     "colecciones": [
       "collection-1"
     ],
-    "novedad": false,
-    "colores": [
-      "Negro",
-      "Rojo"
-    ],
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
-    "borrador": false
-  },
-  {
-    "id": 9,
-    "codigo": "YLAC-01",
-    "nombre": "WARRIOR COMPRESIÓN NEGRA",
-    "precio": 25,
-    "categoria": "Compresión",
-    "imagen": "images/YLAC-01.jpeg",
-    "imagenRespaldo": "images/tee-black.svg",
-    "tallas": {
-      "S": true,
-      "M": true,
-      "L": true,
-      "XL": true
-    },
-    "colecciones": [
-      "collection-1"
-    ],
-    "imagen2": "images/J.jpeg",
-    "colores": [
-      "Negro"
-    ],
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
-    "borrador": false
-  },
-  {
-    "id": 10,
-    "codigo": "YLAC-06",
-    "nombre": "WARRIOR COMPRESIÓN GRIS",
-    "precio": 25,
-    "categoria": "Camisetas",
-    "imagen": "images/YLAC-06.jpeg",
-    "imagenRespaldo": "images/tee-gray.svg",
+    "borrador": false,
     "tallas": {
       "S": true,
       "M": false,
       "L": true,
       "XL": false
     },
+    "imagen2": "images/WhatsApp-Image-2026-09-11-at-3.01.22-PMy.jpeg",
+    "imagenRespaldo": "images/shorts.svg",
+    "colorDe": "SUPC-03",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "masVendido": true,
+    "novedad": false
+  },
+  {
+    "id": 8,
+    "codigo": "SUPC-03",
+    "nombre": "SUPERMAN NEGRA/ROJO",
+    "precio": 26,
+    "categoria": "Sin categoría",
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793396752938-3b2dfd9d-Imagen-de-ChatGPT-30-oct-2026-03_45_37-p.m.webp",
+    "descripcion": "Calidad G5 \n90% polyester 10% Elastano  ",
+    "colores": [
+      "Negro",
+      "Rojo"
+    ],
     "colecciones": [
       "collection-1"
     ],
-    "imagen2": "images/G.jpeg",
+    "borrador": false,
+    "tallas": {
+      "S": false,
+      "M": false,
+      "L": true,
+      "XL": false
+    },
+    "imagenRespaldo": "images/leggings.svg",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "masVendido": false,
+    "novedad": false,
+    "descuento": 10
+  },
+  {
+    "id": 9,
+    "codigo": "YLAC-01",
+    "nombre": "YOUNGLA-WARRIOR NEGRA",
+    "precio": 25,
+    "categoria": "Compresión",
+    "imagen": "images/YLAC-01.jpeg",
+    "descripcion": "Calidad G5 \n90% polyester 10% Elastano  ",
+    "colores": [
+      "Negro"
+    ],
+    "colecciones": [
+      "collection-1"
+    ],
+    "borrador": false,
+    "tallas": {
+      "S": true,
+      "M": false,
+      "L": true,
+      "XL": false
+    },
+    "imagen2": "images/J.jpeg",
+    "imagenRespaldo": "images/tee-black.svg",
+    "colorDe": "YLAC-06",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "masVendido": true
+  },
+  {
+    "id": 10,
+    "codigo": "YLAC-06",
+    "nombre": "YOUNGLA WARRIOR GRIS",
+    "precio": 25,
+    "categoria": "Camisetas",
+    "imagen": "images/YLAC-06.jpeg",
+    "descripcion": "Calidad G5 \n90% polyester 10% Elastano  ",
     "colores": [
       "Gris",
       "Blanco"
     ],
-    "masVendido": false,
+    "colecciones": [
+      "collection-1"
+    ],
+    "borrador": false,
+    "tallas": {
+      "S": true,
+      "M": false,
+      "L": true,
+      "XL": false
+    },
+    "imagen2": "images/G.jpeg",
+    "imagenRespaldo": "images/tee-gray.svg",
+    "colorDe": "YLA-05",
     "etiquetaMasVendido": "MÁS VENDIDO",
-    "borrador": false
+    "masVendido": false
   },
   {
     "id": 11,
     "codigo": "YLAC1-03",
-    "nombre": "SUPVILLIAN NEGRO",
+    "nombre": "SUPERHERO NEGRO",
     "precio": 25,
     "categoria": "Compresión",
-    "imagen": "images/YLAGlobalSuperShoot-75.jpg",
-    "imagenRespaldo": "images/tee-black.svg",
-    "tallas": {
-      "S": true,
-      "M": true,
-      "L": true,
-      "XL": false
-    },
-    "colecciones": [
-      "collection-1"
-    ],
-    "novedad": true,
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793396797506-5a74ad66-Imagen-de-ChatGPT-30-oct-2026-03_46_28-p.m.webp",
+    "descripcion": "Calidad G5 \n90% polyester 10% Elastano  ",
     "colores": [
       "Negro"
     ],
-    "masVendido": false,
+    "colecciones": [
+      "collection-1"
+    ],
+    "borrador": false,
+    "tallas": {
+      "S": false,
+      "M": true,
+      "L": false,
+      "XL": false
+    },
+    "imagen2": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1791005478543-b089e08c-Imagen-de-ChatGPT-2-oct-2026-11_22_03-p.m.webp",
+    "imagen3": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1791005506702-fb12d923-IMG_5965.webp",
+    "imagenRespaldo": "images/tee-black.svg",
+    "colorDe": "YLAC1-06",
     "etiquetaMasVendido": "MÁS VENDIDO",
-    "borrador": false
+    "masVendido": false,
+    "novedad": true
   },
   {
     "id": 12,
@@ -620,25 +979,27 @@ window.HAKI_PRODUCTOS = [
     "nombre": "SUPVILLIAN GRIS",
     "precio": 25,
     "categoria": "Camisetas",
-    "imagen": "images/YLAGlobalSuperShoot-56.webp",
-    "imagenRespaldo": "images/tee-gray.svg",
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793395905372-9cad970b-Imagen-de-ChatGPT-30-oct-2026-03_30_52-p.m.webp",
+    "descripcion": "Calidad G5 \n90% polyester 10% Elastano  ",
+    "colores": [
+      "Gris",
+      "Blanco"
+    ],
+    "colecciones": [
+      "collection-1"
+    ],
+    "borrador": false,
     "tallas": {
       "S": true,
       "M": true,
       "L": true,
       "XL": false
     },
-    "colecciones": [
-      "collection-1"
-    ],
-    "novedad": true,
-    "colores": [
-      "Gris",
-      "Blanco"
-    ],
-    "masVendido": false,
+    "imagen2": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793395918468-8de21134-Imagen-de-ChatGPT-2-oct-2026-11_20_54-p.m.webp",
+    "imagenRespaldo": "images/tee-gray.svg",
     "etiquetaMasVendido": "MÁS VENDIDO",
-    "borrador": false
+    "masVendido": false,
+    "novedad": true
   },
   {
     "id": 13,
@@ -646,21 +1007,23 @@ window.HAKI_PRODUCTOS = [
     "nombre": "WARRIOR COMPRESIÓN MORADA",
     "precio": 22,
     "categoria": "Shorts",
-    "imagen": "images/1789323517674-321c0010-4041_purple_007_01_15_johnny_ecomm.webp",
-    "imagenRespaldo": "images/shorts.svg",
-    "tallas": {
-      "S": false,
-      "M": false,
-      "L": true,
-      "XL": false
-    },
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793395154059-7d051367-YLA-05__M02__R01.webp",
+    "descripcion": "Calidad G5 \n90% polyester 10% Elastano  ",
+    "colores": [],
     "colecciones": [
       "collection-1"
     ],
-    "colores": [],
-    "masVendido": false,
+    "borrador": false,
+    "tallas": {
+      "S": false,
+      "M": false,
+      "L": false,
+      "XL": false
+    },
+    "imagenRespaldo": "images/shorts.svg",
     "etiquetaMasVendido": "MÁS VENDIDO",
-    "borrador": false
+    "masVendido": false,
+    "descuento": 10
   },
   {
     "id": 14,
@@ -669,50 +1032,53 @@ window.HAKI_PRODUCTOS = [
     "precio": 25,
     "categoria": "Leggings",
     "imagen": "images/1789324357367-2a255661-Jerdani_Lookbook_20250806.webp",
-    "imagenRespaldo": "images/leggings.svg",
-    "tallas": {
-      "S": true,
-      "M": true,
-      "L": true,
-      "XL": false
-    },
-    "colecciones": [
-      "collection-1"
-    ],
+    "descripcion": "Calidad G5 \n90% polyester 10% Elastano  ",
     "colores": [
       "Negro",
       "Rojo"
     ],
-    "masVendido": false,
+    "colecciones": [
+      "collection-1"
+    ],
+    "borrador": false,
+    "tallas": {
+      "S": false,
+      "M": false,
+      "L": false,
+      "XL": false
+    },
+    "imagen2": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1791005574888-a01622a8-Camiseta-negra-con-emblema-tribal-rojo.webp",
+    "imagen3": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1791005588606-333c6532-IMG_5962.webp",
+    "imagenRespaldo": "images/leggings.svg",
     "etiquetaMasVendido": "MÁS VENDIDO",
-    "novedad": true,
-    "imagen2": "",
-    "borrador": false
+    "masVendido": false,
+    "novedad": true
   },
   {
     "id": 15,
     "codigo": "GSC-06",
-    "nombre": "STORM GRIS",
+    "nombre": "GYMSHARK STORM GRIS",
     "precio": 25,
     "categoria": "Compresión",
-    "imagen": "images/1789324298834-0f608730-images-StormMuscleFitSeamlessT_ShirtGSBlackGSPitchGreyA3B5N_BB3J_0716_V2_1920x.webp",
-    "imagenRespaldo": "images/tee-black.svg",
-    "tallas": {
-      "S": true,
-      "M": true,
-      "L": true,
-      "XL": false
-    },
-    "colecciones": [
-      "collection-1"
-    ],
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793395176575-b5e379ea-GSC-06__M03__R02.webp",
+    "descripcion": "Calidad G5 \n90% polyester 10% Elastano  ",
     "colores": [
       "Negro"
     ],
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
+    "colecciones": [
+      "collection-1"
+    ],
+    "borrador": false,
+    "tallas": {
+      "S": true,
+      "M": false,
+      "L": false,
+      "XL": false
+    },
     "imagen2": "images/1789324304093-e7f0337d-images-StormMuscleFitSeamlessT_ShirtGSBlackGSPitchGreyA3B5N_BB3J_0731_V1_1920x.webp",
-    "borrador": false
+    "imagenRespaldo": "images/tee-black.svg",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "masVendido": false
   },
   {
     "id": 16,
@@ -720,50 +1086,52 @@ window.HAKI_PRODUCTOS = [
     "nombre": "ONX NEGRA-AZUL",
     "precio": 25,
     "categoria": "Camisetas",
-    "imagen": "images/1789325270447-9b0b3c9d-ChatGPT-Image-13-sept-2026-12_47_37-p.m..webp",
-    "imagenRespaldo": "images/tee-gray.svg",
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793396892930-cf3f2607-Imagen-de-ChatGPT-30-oct-2026-03_47_18-p.m.webp",
+    "descripcion": "Calidad G5 \n90% polyester 10% Elastano  ",
+    "colores": [
+      "Negro",
+      "Azul"
+    ],
+    "colecciones": [
+      "collection-1"
+    ],
+    "borrador": false,
     "tallas": {
       "S": false,
       "M": false,
       "L": true,
       "XL": false
     },
-    "colecciones": [
-      "collection-1"
-    ],
-    "colores": [
-      "Negro",
-      "Azul"
-    ],
-    "masVendido": false,
+    "imagenRespaldo": "images/tee-gray.svg",
     "etiquetaMasVendido": "MÁS VENDIDO",
-    "imagen2": "",
-    "borrador": false
+    "masVendido": false
   },
   {
     "id": 17,
     "codigo": "SUPH-06",
-    "nombre": "SUP-CENTRO GRIS",
+    "nombre": "SUPERMAN CENTRO GRIS",
     "precio": 20,
     "categoria": "Shorts",
-    "imagen": "images/1789325011477-b8218033-ChatGPT-Image-13-sept-2026-12_38_49-p.m..webp",
-    "imagenRespaldo": "images/shorts.svg",
-    "tallas": {
-      "S": true,
-      "M": true,
-      "L": true,
-      "XL": false
-    },
-    "colecciones": [
-      "collection-1"
-    ],
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793395182303-0f2c60cf-SUPH-06__M04__R04.webp",
+    "descripcion": "Calidad G5 \n90% polyester 10% Elastano  ",
     "colores": [
       "Gris"
     ],
-    "masVendido": false,
+    "colecciones": [
+      "collection-1"
+    ],
+    "borrador": false,
+    "tallas": {
+      "S": false,
+      "M": false,
+      "L": false,
+      "XL": false
+    },
+    "imagenRespaldo": "images/shorts.svg",
+    "colorDe": "SUPH-01",
     "etiquetaMasVendido": "MÁS VENDIDO",
-    "imagen2": "",
-    "borrador": false
+    "masVendido": false,
+    "descuento": 10
   },
   {
     "id": 18,
@@ -772,22 +1140,23 @@ window.HAKI_PRODUCTOS = [
     "precio": 20,
     "categoria": "Leggings",
     "imagen": "images/1789324800031-e568c2eb-1eced321-8d27-4b67-92f7-f9f0ff8eff3c.webp",
-    "imagenRespaldo": "images/leggings.svg",
-    "tallas": {
-      "S": false,
-      "M": false,
-      "L": true,
-      "XL": false
-    },
-    "colecciones": [
-      "collection-1"
-    ],
+    "descripcion": "Calidad G5 \n90% polyester 10% Elastano  ",
     "colores": [
       "Negro"
     ],
-    "masVendido": false,
+    "colecciones": [
+      "collection-1"
+    ],
+    "borrador": false,
+    "tallas": {
+      "S": false,
+      "M": false,
+      "L": false,
+      "XL": false
+    },
+    "imagenRespaldo": "images/leggings.svg",
     "etiquetaMasVendido": "MÁS VENDIDO",
-    "borrador": false
+    "masVendido": false
   },
   {
     "id": 19,
@@ -796,48 +1165,51 @@ window.HAKI_PRODUCTOS = [
     "precio": 25,
     "categoria": "Compresión",
     "imagen": "images/1789325345114-3b68a2db-4065_black-red_0012_11_25_johnny_ecomm_ee3b524e-f0c5-406c-b6f0-6ecd4305e276.webp",
-    "imagenRespaldo": "images/tee-black.svg",
-    "tallas": {
-      "S": true,
-      "M": false,
-      "L": false,
-      "XL": false
-    },
-    "colecciones": [
-      "collection-1"
-    ],
+    "descripcion": "Calidad G5 \n90% polyester 10% Elastano  ",
     "colores": [
       "Rojo",
       "Negro"
     ],
-    "masVendido": false,
+    "colecciones": [
+      "collection-1"
+    ],
+    "borrador": false,
+    "tallas": {
+      "S": false,
+      "M": false,
+      "L": false,
+      "XL": false
+    },
+    "imagenRespaldo": "images/tee-black.svg",
     "etiquetaMasVendido": "MÁS VENDIDO",
-    "borrador": false
+    "masVendido": false
   },
   {
     "id": 20,
     "codigo": "GSC-03",
-    "nombre": "ONX ROJA",
+    "nombre": "ONYX V5 ROJA",
     "precio": 25,
     "categoria": "Camisetas",
-    "imagen": "images/1789325533912-bac14949-ChatGPT-Image-13-sept-2026-12_52_06-p.m..webp",
-    "imagenRespaldo": "images/tee-gray.svg",
-    "tallas": {
-      "S": true,
-      "M": true,
-      "L": true,
-      "XL": true
-    },
-    "colecciones": [
-      "collection-1"
-    ],
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793395179707-7ac35314-GSC-03__M10__R03.webp",
+    "descripcion": "Calidad G5 \n90% polyester 10% Elastano  ",
     "colores": [
       "Negro",
       "Rojo"
     ],
-    "masVendido": true,
+    "colecciones": [
+      "collection-1"
+    ],
+    "borrador": false,
+    "tallas": {
+      "S": false,
+      "M": false,
+      "L": false,
+      "XL": false
+    },
+    "imagenRespaldo": "images/tee-gray.svg",
+    "colorDe": "GSC-08",
     "etiquetaMasVendido": "MÁS VENDIDO",
-    "borrador": false
+    "masVendido": true
   },
   {
     "id": 21,
@@ -846,22 +1218,24 @@ window.HAKI_PRODUCTOS = [
     "precio": 45,
     "categoria": "Compresión",
     "imagen": "images/1789325730011-4e8cd8ff-IMG_2383-_1_.webp",
-    "imagenRespaldo": "images/tee-black.svg",
+    "descripcion": "Calidad G5 \n90% polyester 10% Elastano  ",
+    "colores": [
+      "Negro"
+    ],
+    "colecciones": [
+      "collection-1"
+    ],
+    "borrador": false,
     "tallas": {
       "S": false,
       "M": true,
       "L": true,
       "XL": false
     },
-    "colecciones": [
-      "collection-1"
-    ],
-    "colores": [
-      "Negro"
-    ],
-    "masVendido": false,
+    "imagenRespaldo": "images/tee-black.svg",
     "etiquetaMasVendido": "MÁS VENDIDO",
-    "borrador": false
+    "masVendido": false,
+    "descuento": 10
   },
   {
     "id": 22,
@@ -870,47 +1244,50 @@ window.HAKI_PRODUCTOS = [
     "precio": 45,
     "categoria": "Camisetas",
     "imagen": "images/1789325825389-d70a1b03-IMG_2423.webp",
-    "imagenRespaldo": "images/tee-gray.svg",
-    "tallas": {
-      "S": true,
-      "M": true,
-      "L": false,
-      "XL": false
-    },
-    "colecciones": [
-      "collection-1"
-    ],
+    "descripcion": "Calidad G5 \n90% polyester 10% Elastano  ",
     "colores": [
       "Negro",
       "Rojo"
     ],
-    "masVendido": false,
+    "colecciones": [
+      "collection-1"
+    ],
+    "borrador": false,
+    "tallas": {
+      "S": true,
+      "M": false,
+      "L": false,
+      "XL": false
+    },
+    "imagenRespaldo": "images/tee-gray.svg",
     "etiquetaMasVendido": "MÁS VENDIDO",
-    "borrador": false
+    "masVendido": false,
+    "descuento": 10
   },
   {
     "id": 23,
     "codigo": "GSC-08",
-    "nombre": "ONX VERDE",
+    "nombre": "ONIX V5 VERDE",
     "precio": 25,
     "categoria": "Shorts",
-    "imagen": "images/1789326388009-3686b0fa-ChatGPT-Image-13-sept-2026-12_59_52-p.m..webp",
-    "imagenRespaldo": "images/shorts.svg",
-    "tallas": {
-      "S": true,
-      "M": false,
-      "L": true,
-      "XL": false
-    },
-    "colecciones": [
-      "collection-1"
-    ],
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793395201564-bb0000e8-GSC-08__M06__R05.webp",
+    "descripcion": "Calidad G5 \n90% polyester 10% Elastano  ",
     "colores": [
       "Negro"
     ],
-    "masVendido": false,
+    "colecciones": [
+      "collection-1"
+    ],
+    "borrador": false,
+    "tallas": {
+      "S": false,
+      "M": false,
+      "L": false,
+      "XL": false
+    },
+    "imagenRespaldo": "images/shorts.svg",
     "etiquetaMasVendido": "MÁS VENDIDO",
-    "borrador": false
+    "masVendido": false
   },
   {
     "id": 24,
@@ -919,22 +1296,23 @@ window.HAKI_PRODUCTOS = [
     "precio": 30,
     "categoria": "Leggings",
     "imagen": "images/1789326262410-3f181837-ChatGPT-Image-13-sept-2026-01_04_11-p.m..webp",
-    "imagenRespaldo": "images/leggings.svg",
+    "descripcion": "Calidad G5 \n90% polyester 10% Elastano  ",
+    "colores": [
+      "Negro"
+    ],
+    "colecciones": [
+      "collection-2"
+    ],
+    "borrador": false,
     "tallas": {
       "S": false,
       "M": false,
       "L": false,
       "XL": false
     },
-    "colecciones": [
-      "collection-2"
-    ],
-    "colores": [
-      "Negro"
-    ],
-    "masVendido": false,
+    "imagenRespaldo": "images/leggings.svg",
     "etiquetaMasVendido": "MÁS VENDIDO",
-    "borrador": false
+    "masVendido": false
   },
   {
     "id": 25,
@@ -943,96 +1321,50 @@ window.HAKI_PRODUCTOS = [
     "precio": 22,
     "categoria": "Compresión",
     "imagen": "images/1789326754845-5afdad05-frente.webp",
-    "imagenRespaldo": "images/tee-black.svg",
-    "tallas": {
-      "S": true,
-      "M": false,
-      "L": false,
-      "XL": false
-    },
-    "colecciones": [
-      "collection-1"
-    ],
+    "descripcion": "Calidad G5 \n90% polyester 10% Elastano  ",
     "colores": [
       "Negro"
     ],
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
-    "imagen2": "images/1789326760143-0feee96c-espalda.webp",
-    "borrador": false
-  },
-  {
-    "id": 26,
-    "codigo": "BDC-03",
-    "nombre": "BREATHE ROJA",
-    "precio": 22,
-    "categoria": "Camisetas",
-    "imagen": "images/1789326828484-c0cd5d8a-FRENTE-BD.webp",
-    "imagenRespaldo": "images/tee-gray.svg",
-    "tallas": {
-      "S": true,
-      "M": false,
-      "L": false,
-      "XL": false
-    },
     "colecciones": [
       "collection-1"
     ],
-    "colores": [
-      "Rojo"
-    ],
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
-    "borrador": false
-  },
-  {
-    "id": 27,
-    "codigo": "BDC-01",
-    "nombre": "BREATHE CRUZ",
-    "precio": 22,
-    "categoria": "Shorts",
-    "imagen": "images/1789327006544-7be3b3ae-b3958769-a5db-43b9-bcfa-748bc1375e1d.webp",
-    "imagenRespaldo": "images/shorts.svg",
-    "tallas": {
-      "S": true,
-      "M": false,
-      "L": false,
-      "XL": false
-    },
-    "colecciones": [
-      "collection-1"
-    ],
-    "colores": [
-      "Rojo",
-      "Negro"
-    ],
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
-    "borrador": false
-  },
-  {
-    "id": 28,
-    "codigo": "BDH-01",
-    "nombre": "BREATHE CENTRO",
-    "precio": 18,
-    "categoria": "",
-    "imagen": "images/1789333438996-e8d8c5e8-7a277e3c-449c-45c2-9bb2-98c237612a43_Original.jpeg",
-    "imagenRespaldo": "images/leggings.svg",
+    "borrador": false,
     "tallas": {
       "S": false,
       "M": false,
       "L": false,
       "XL": false
     },
+    "imagen2": "images/1789326760143-0feee96c-espalda.webp",
+    "imagenRespaldo": "images/tee-black.svg",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "masVendido": false
+  },
+  {
+    "id": 26,
+    "codigo": "BDC-03",
+    "nombre": "BREATHE DIVINITY ROJA",
+    "precio": 22,
+    "categoria": "Camisetas",
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793395208564-5bf21b5c-BDC-03__M03__R07.webp",
+    "descripcion": "Calidad G5 \n90% polyester 10% Elastano  ",
+    "colores": [
+      "Rojo"
+    ],
     "colecciones": [
       "collection-1"
     ],
-    "colores": [
-      "Negro"
-    ],
-    "masVendido": false,
+    "borrador": false,
+    "tallas": {
+      "S": true,
+      "M": false,
+      "L": false,
+      "XL": false
+    },
+    "imagenRespaldo": "images/tee-gray.svg",
+    "colorDe": "BDC-01",
     "etiquetaMasVendido": "MÁS VENDIDO",
-    "borrador": false
+    "masVendido": false
   },
   {
     "id": 29,
@@ -1041,23 +1373,25 @@ window.HAKI_PRODUCTOS = [
     "precio": 26,
     "categoria": "Compresión",
     "imagen": "images/1789333559919-45d7099d-IMG_2441.jpeg",
-    "imagenRespaldo": "images/tee-black.svg",
-    "tallas": {
-      "S": false,
-      "M": false,
-      "L": true,
-      "XL": false
-    },
-    "colecciones": [
-      "collection-2"
-    ],
+    "descripcion": "Calidad G5 \n90% polyester 10% Elastano  ",
     "colores": [
       "Negro"
     ],
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
+    "colecciones": [
+      "collection-2"
+    ],
+    "borrador": false,
+    "tallas": {
+      "S": false,
+      "M": false,
+      "L": false,
+      "XL": false
+    },
     "imagen2": "images/1789333575155-f8aaa80c-IMG_9899.jpeg",
-    "borrador": false
+    "imagenRespaldo": "images/tee-black.svg",
+    "colorDe": "BATL-02",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "masVendido": false
   },
   {
     "id": 30,
@@ -1066,23 +1400,24 @@ window.HAKI_PRODUCTOS = [
     "precio": 26,
     "categoria": "Camisetas",
     "imagen": "images/1789333855677-8bb55aa8-IMG_2432.jpeg",
-    "imagenRespaldo": "images/tee-gray.svg",
-    "tallas": {
-      "S": true,
-      "M": true,
-      "L": true,
-      "XL": false
-    },
-    "colecciones": [
-      "collection-2"
-    ],
+    "descripcion": "Calidad G5 \n90% polyester 10% Elastano  ",
     "colores": [
       "Blanco"
     ],
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
+    "colecciones": [
+      "collection-2"
+    ],
+    "borrador": false,
+    "tallas": {
+      "S": false,
+      "M": false,
+      "L": false,
+      "XL": false
+    },
     "imagen2": "images/1789333870425-25e8b747-IMG_1809.jpeg",
-    "borrador": false
+    "imagenRespaldo": "images/tee-gray.svg",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "masVendido": false
   },
   {
     "id": 31,
@@ -1091,100 +1426,51 @@ window.HAKI_PRODUCTOS = [
     "precio": 26,
     "categoria": "Compresión",
     "imagen": "images/1789335755577-d9ec79ca-IMG_2444.jpeg",
-    "imagenRespaldo": "images/tee-black.svg",
-    "tallas": {
-      "S": false,
-      "M": true,
-      "L": false,
-      "XL": false
-    },
-    "colecciones": [
-      "collection-2"
-    ],
+    "descripcion": "Calidad G5 \n90% polyester 10% Elastano  ",
     "colores": [
       "Negro"
     ],
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
+    "colecciones": [
+      "collection-2"
+    ],
+    "borrador": false,
+    "tallas": {
+      "S": true,
+      "M": false,
+      "L": true,
+      "XL": false
+    },
     "imagen2": "images/1789335742577-c0929b25-IMG_2443.jpeg",
-    "borrador": false
+    "imagenRespaldo": "images/tee-black.svg",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "masVendido": false
   },
   {
     "id": 32,
     "codigo": "GSL-06",
-    "nombre": "STORM MANGA LARGA",
+    "nombre": "GYMSHARK STORM MANGA LARGA",
     "precio": 26,
     "categoria": "Camisetas",
     "imagen": "images/1789334025584-18a080f9-IMG_2454.jpeg",
-    "imagenRespaldo": "images/tee-gray.svg",
+    "descripcion": "Calidad G5 \n90% polyester 10% Elastano  ",
+    "colores": [
+      "Gris",
+      "Negro"
+    ],
+    "colecciones": [
+      "collection-2"
+    ],
+    "borrador": false,
     "tallas": {
       "S": false,
       "M": true,
       "L": false,
       "XL": false
     },
-    "colecciones": [
-      "collection-2"
-    ],
-    "colores": [
-      "Gris",
-      "Negro"
-    ],
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
     "imagen2": "images/1789334036579-225605c0-IMG_2455.jpeg",
-    "borrador": false
-  },
-  {
-    "id": 33,
-    "codigo": "YLAF-01",
-    "nombre": "BOXY SKULL",
-    "precio": 26,
-    "categoria": "Shorts",
-    "imagen": "images/1789334255106-dca28e24-IMG_5027.webp",
-    "imagenRespaldo": "images/shorts.svg",
-    "tallas": {
-      "S": true,
-      "M": true,
-      "L": true,
-      "XL": true
-    },
-    "colecciones": [
-      "collection-4"
-    ],
-    "colores": [
-      "Negro"
-    ],
-    "masVendido": true,
+    "imagenRespaldo": "images/tee-gray.svg",
     "etiquetaMasVendido": "MÁS VENDIDO",
-    "novedad": true,
-    "borrador": false
-  },
-  {
-    "id": 34,
-    "codigo": "YLAF1-01",
-    "nombre": "BOXY SERPIENTE",
-    "precio": 26,
-    "categoria": "Leggings",
-    "imagen": "images/1789334422705-1ad6047c-IMG_0957.jpeg",
-    "imagenRespaldo": "images/leggings.svg",
-    "tallas": {
-      "S": true,
-      "M": true,
-      "L": true,
-      "XL": true
-    },
-    "colecciones": [
-      "collection-4"
-    ],
-    "colores": [
-      "Negro"
-    ],
-    "masVendido": true,
-    "etiquetaMasVendido": "MÁS VENDIDO",
-    "imagen2": "images/1789334437869-4e51e8e7-64c7ae95-a57e-4798-99bb-b578c8d51c80.jpeg",
-    "novedad": true,
-    "borrador": false
+    "masVendido": false
   },
   {
     "id": 35,
@@ -1192,293 +1478,268 @@ window.HAKI_PRODUCTOS = [
     "nombre": "BOXY SKULL ROJA",
     "precio": 26,
     "categoria": "Compresión",
-    "imagen": "images/1789334536065-131410ad-IMG_5028.webp",
-    "imagenRespaldo": "images/tee-black.svg",
-    "tallas": {
-      "S": true,
-      "M": true,
-      "L": true,
-      "XL": false
-    },
-    "colecciones": [
-      "collection-4"
-    ],
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793397271450-d071372b-Imagen-de-ChatGPT-30-oct-2026-03_54_09-p.m.webp",
+    "descripcion": "Calidad G5",
     "colores": [
       "Rojo"
     ],
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
-    "novedad": true,
-    "borrador": false
-  },
-  {
-    "id": 36,
-    "codigo": "YLAF2-01",
-    "nombre": "YLA-BOXY NEGRA",
-    "precio": 26,
-    "categoria": "Camisetas",
-    "imagen": "images/1789334709291-6b8efe22-IMG_5030.jpeg",
-    "imagenRespaldo": "images/tee-gray.svg",
-    "tallas": {
-      "S": true,
-      "M": true,
-      "L": true,
-      "XL": true
-    },
     "colecciones": [
       "collection-4"
     ],
-    "colores": [
-      "Negro"
-    ],
-    "masVendido": true,
+    "borrador": false,
+    "tallas": {
+      "S": true,
+      "M": true,
+      "L": false,
+      "XL": false
+    },
+    "imagen2": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793397280506-d4522f4c-IMG_5932.webp",
+    "imagenRespaldo": "images/tee-black.svg",
     "etiquetaMasVendido": "MÁS VENDIDO",
-    "novedad": true,
-    "borrador": false
+    "masVendido": false,
+    "novedad": true
   },
   {
     "id": 37,
     "codigo": "YLAF1-02",
-    "nombre": "YLA-BOXY BLANCO",
+    "nombre": "YOUNGLA OVERSIZED BLANCA",
     "precio": 26,
-    "categoria": "",
-    "imagen": "images/1789334797949-5420a940-IMG_5031.jpeg",
-    "imagenRespaldo": "images/shorts.svg",
+    "categoria": "Sin categoría",
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793395242522-6cb81f61-YLAF1-02__M08__R11.webp",
+    "descripcion": "Calidad G5",
+    "colores": [
+      "Blanco"
+    ],
+    "colecciones": [
+      "collection-4"
+    ],
+    "borrador": false,
     "tallas": {
       "S": true,
       "M": true,
       "L": true,
-      "XL": true
+      "XL": false
     },
-    "colecciones": [
-      "collection-4"
-    ],
-    "colores": [
-      "Blanco"
-    ],
-    "masVendido": false,
+    "imagenRespaldo": "images/shorts.svg",
     "etiquetaMasVendido": "MÁS VENDIDO",
-    "novedad": true,
-    "borrador": false
+    "masVendido": false,
+    "novedad": true
   },
   {
     "id": 38,
     "codigo": "YLAO-06",
-    "nombre": "YLA- CENTRO OVER",
+    "nombre": "YOYNGLA CENTRO",
     "precio": 26,
     "categoria": "Leggings",
-    "imagen": "images/1789334909788-e06abe21-IMG_5032.jpeg",
-    "imagenRespaldo": "images/leggings.svg",
-    "tallas": {
-      "S": false,
-      "M": true,
-      "L": true,
-      "XL": true
-    },
-    "colecciones": [
-      "collection-4",
-      "collection-1"
-    ],
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793395260766-0055d638-YLAO-06__M08__R15.webp",
+    "descripcion": "Calidad G5",
     "colores": [
       "Negro",
       "Gris"
     ],
-    "masVendido": false,
+    "colecciones": [
+      "collection-4",
+      "collection-1"
+    ],
+    "borrador": false,
+    "tallas": {
+      "S": false,
+      "M": true,
+      "L": false,
+      "XL": false
+    },
+    "imagenRespaldo": "images/leggings.svg",
     "etiquetaMasVendido": "MÁS VENDIDO",
-    "novedad": true,
-    "borrador": false
+    "masVendido": false,
+    "novedad": true
   },
   {
     "id": 39,
     "codigo": "ARG",
-    "nombre": "YLA-ARGENTINA",
+    "nombre": "YOUNGLA RGENTINA",
     "precio": 30,
-    "categoria": "",
-    "imagen": "images/1789335087857-a95e6627-IMG_5033.jpeg",
-    "imagenRespaldo": "images/tee-black.svg",
-    "tallas": {
-      "S": true,
-      "M": true,
-      "L": true,
-      "XL": true
-    },
-    "colecciones": [
-      "collection-4"
-    ],
+    "categoria": "Sin categoría",
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793395246269-65ceacfe-ARG__M03__R12.webp",
+    "descripcion": "Calidad G5",
     "colores": [
       "Azul"
     ],
-    "masVendido": true,
+    "colecciones": [
+      "collection-4"
+    ],
+    "borrador": false,
+    "tallas": {
+      "S": true,
+      "M": true,
+      "L": false,
+      "XL": false
+    },
+    "imagen2": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1791005974605-13894e84-Jersey-Youngla-Argentina-con-calavera-y-serpiente.webp",
+    "imagenRespaldo": "images/tee-black.svg",
+    "colorDe": "POR",
     "etiquetaMasVendido": "MÁS VENDIDO",
-    "novedad": true,
-    "borrador": false
+    "masVendido": true,
+    "novedad": true
   },
   {
     "id": 40,
     "codigo": "POR",
-    "nombre": "YLA-PORTUGAL",
+    "nombre": "YOUNGLA PORTUGAL",
     "precio": 30,
     "categoria": "Camisetas",
-    "imagen": "images/1789335119078-6a612ad7-IMG_5034.jpeg",
-    "imagenRespaldo": "images/tee-gray.svg",
-    "tallas": {
-      "S": true,
-      "M": true,
-      "L": true,
-      "XL": true
-    },
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793395255295-339ad41a-POR__M02__R13.webp",
+    "descripcion": "Calidad G5",
+    "colores": [],
     "colecciones": [
       "collection-1",
       "collection-4"
     ],
-    "colores": [],
-    "masVendido": true,
+    "borrador": false,
+    "tallas": {
+      "S": true,
+      "M": false,
+      "L": false,
+      "XL": false
+    },
+    "imagenRespaldo": "images/tee-gray.svg",
     "etiquetaMasVendido": "MÁS VENDIDO",
-    "novedad": true,
-    "borrador": false
+    "masVendido": true,
+    "novedad": true
   },
   {
     "id": 41,
-    "codigo": "AOTF-02",
-    "nombre": "YLA-SNK",
-    "precio": 26,
+    "codigo": "GSC-05",
+    "nombre": "ONYX V5 MORADA",
+    "precio": 25,
     "categoria": "Compresión",
-    "imagen": "images/1789335366719-d0e45c8c-IMG_5036.jpeg",
-    "imagenRespaldo": "images/tee-black.svg",
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793376396093-f44dffc3-Retrato-atletico-en-gimnasio-con-camiseta-morada.webp",
+    "descripcion": "Calidad G5\n90% Polyester 10% spandex",
+    "colores": [
+      "Morado"
+    ],
+    "colecciones": [
+      "collection-1"
+    ],
+    "borrador": false,
     "tallas": {
-      "S": false,
+      "S": true,
       "M": false,
       "L": false,
-      "XL": true
+      "XL": false
     },
-    "colecciones": [
-      "collection-4"
-    ],
-    "colores": [
-      "Blanco"
-    ],
-    "masVendido": false,
+    "imagenRespaldo": "images/tee-black.svg",
+    "colorDe": "GSC-03",
     "etiquetaMasVendido": "MÁS VENDIDO",
-    "borrador": false
+    "tipoGuiaTallas": "compression",
+    "masVendido": false,
+    "novedad": true
   },
   {
     "id": 42,
     "codigo": "AOTF-01",
-    "nombre": "YLA-SNK NEGRA",
+    "nombre": "YOUNGLA SNK NEGRA",
     "precio": 26,
     "categoria": "Camisetas",
-    "imagen": "images/1789335406465-fb4fc6f9-IMG_5037.jpeg",
-    "imagenRespaldo": "images/tee-gray.svg",
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793397225619-552129d1-Imagen-de-ChatGPT-30-oct-2026-03_53_37-p.m.webp",
+    "descripcion": "Calidad G5",
+    "colores": [
+      "Negro"
+    ],
+    "colecciones": [
+      "collection-4"
+    ],
+    "borrador": false,
     "tallas": {
       "S": true,
       "M": false,
       "L": false,
       "XL": false
     },
-    "colecciones": [
-      "collection-4"
-    ],
-    "colores": [
-      "Negro"
-    ],
-    "masVendido": false,
+    "imagenRespaldo": "images/tee-gray.svg",
     "etiquetaMasVendido": "MÁS VENDIDO",
-    "borrador": false
+    "masVendido": false,
+    "descuento": 10
   },
   {
     "id": 43,
     "codigo": "AOTF-03",
-    "nombre": "YLA-SNK ROJA",
+    "nombre": "YOUNGLA SNK ROJA",
     "precio": 26,
     "categoria": "Shorts",
-    "imagen": "images/1789335439174-862e2bb2-IMG_5035.jpeg",
-    "imagenRespaldo": "images/shorts.svg",
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793397199231-a77d7845-Imagen-de-ChatGPT-30-oct-2026-03_52_46-p.m.webp",
+    "descripcion": "Calidad G5",
+    "colores": [
+      "Negro",
+      "Rojo"
+    ],
+    "colecciones": [
+      "collection-4"
+    ],
+    "borrador": false,
     "tallas": {
       "S": true,
       "M": true,
       "L": false,
       "XL": false
     },
-    "colecciones": [
-      "collection-4"
-    ],
-    "colores": [
-      "Negro",
-      "Rojo"
-    ],
-    "masVendido": false,
+    "imagenRespaldo": "images/shorts.svg",
     "etiquetaMasVendido": "MÁS VENDIDO",
-    "borrador": false
+    "masVendido": false,
+    "descuento": 10
   },
   {
     "id": 44,
-    "codigo": "YLAO-01",
-    "nombre": "YLA-OVERSIZED",
+    "codigo": "GLD-06",
+    "nombre": "GOLDS GYM GRIS",
     "precio": 26,
     "categoria": "Leggings",
-    "imagen": "images/1789335516494-993de3a1-IMG_5038.jpeg",
-    "imagenRespaldo": "images/leggings.svg",
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793377636910-8c27b4d9-Selfi-serio-en-el-gimnasio-retro.webp",
+    "descripcion": "Calidad G5",
+    "colores": [
+      "Negro",
+      "Blanco"
+    ],
+    "colecciones": [
+      "collection-4"
+    ],
+    "borrador": false,
     "tallas": {
       "S": false,
       "M": false,
       "L": true,
       "XL": false
     },
-    "colecciones": [
-      "collection-4"
-    ],
-    "colores": [],
-    "masVendido": false,
+    "imagenRespaldo": "images/leggings.svg",
+    "colorDe": "GLD-01",
     "etiquetaMasVendido": "MÁS VENDIDO",
-    "borrador": false
+    "masVendido": false,
+    "novedad": true
   },
   {
     "id": 45,
     "codigo": "GLD-01",
-    "nombre": "YLA-GOLDS",
+    "nombre": "GOLDS GYM NEGRA",
     "precio": 26,
     "categoria": "Compresión",
-    "imagen": "images/1789335636758-918f8338-IMG_5039.jpeg",
-    "imagenRespaldo": "images/tee-black.svg",
-    "tallas": {
-      "S": true,
-      "M": true,
-      "L": true,
-      "XL": true
-    },
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793378606319-ee523668-Selfi-de-gimnasio-con-pesas-vintage.webp",
+    "descripcion": "Calidad G5",
+    "colores": [
+      "Negro"
+    ],
     "colecciones": [
       "collection-4"
     ],
-    "colores": [
-      "Negro"
-    ],
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
-    "borrador": false
-  },
-  {
-    "id": 46,
-    "codigo": "YLAP-01",
-    "nombre": "YLA-PANTS",
-    "precio": 35,
-    "categoria": "Camisetas",
-    "imagen": "images/1789335902578-1ac4eac4-IMG_5041.webp",
-    "imagenRespaldo": "images/tee-gray.svg",
+    "borrador": false,
     "tallas": {
       "S": false,
-      "M": true,
-      "L": true,
-      "XL": true
+      "M": false,
+      "L": false,
+      "XL": false
     },
-    "colecciones": [
-      "collection-3"
-    ],
-    "colores": [
-      "Negro"
-    ],
-    "masVendido": true,
+    "imagenRespaldo": "images/tee-black.svg",
+    "colorDe": "GLD-06",
     "etiquetaMasVendido": "MÁS VENDIDO",
-    "borrador": false
+    "masVendido": false
   },
   {
     "id": 47,
@@ -1486,71 +1747,25 @@ window.HAKI_PRODUCTOS = [
     "nombre": "YLA-SNK PANTS",
     "precio": 35,
     "categoria": "Shorts",
-    "imagen": "images/1789336024042-f3312759-IMG_5042.webp",
-    "imagenRespaldo": "images/shorts.svg",
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1790201876593-7de0c623-ChatGPT-Image-23-sept-2026-04_17_29-p.m..webp",
+    "descripcion": "Calidad G5",
+    "colores": [
+      "Negro"
+    ],
+    "colecciones": [
+      "collection-3"
+    ],
+    "borrador": false,
     "tallas": {
-      "S": true,
+      "S": false,
       "M": false,
       "L": false,
       "XL": false
     },
-    "colecciones": [
-      "collection-3"
-    ],
-    "colores": [
-      "Negro"
-    ],
-    "masVendido": false,
+    "imagenRespaldo": "images/shorts.svg",
     "etiquetaMasVendido": "MÁS VENDIDO",
-    "imagen2": "images/1789336027972-549aaf15-IMG_5043.webp",
-    "borrador": false
-  },
-  {
-    "id": 48,
-    "codigo": "YLAP1-01",
-    "nombre": "YLA-PANTS NEGRO",
-    "precio": 35,
-    "categoria": "Leggings",
-    "imagen": "images/1789336133515-6c58b61a-IMG_5044.jpeg",
-    "imagenRespaldo": "images/leggings.svg",
-    "tallas": {
-      "S": false,
-      "M": true,
-      "L": true,
-      "XL": true
-    },
-    "colecciones": [
-      "collection-3"
-    ],
-    "colores": [],
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
-    "novedad": true,
-    "borrador": false
-  },
-  {
-    "id": 49,
-    "codigo": "YLAP3-01",
-    "nombre": "YLA-BASIC PANTS",
-    "precio": 35,
-    "categoria": "Compresión",
-    "imagen": "images/1789336194725-87af1880-IMG_5045.webp",
-    "imagenRespaldo": "images/tee-black.svg",
-    "tallas": {
-      "S": false,
-      "M": true,
-      "L": true,
-      "XL": true
-    },
-    "colecciones": [
-      "collection-3"
-    ],
-    "colores": [
-      "Negro"
-    ],
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
-    "borrador": false
+    "tipoGuiaTallas": "pants",
+    "masVendido": false
   },
   {
     "id": 50,
@@ -1558,102 +1773,79 @@ window.HAKI_PRODUCTOS = [
     "nombre": "YLA-SKULL PANTS",
     "precio": 35,
     "categoria": "Camisetas",
-    "imagen": "images/1789336258515-ed6db935-IMG_5046.webp",
-    "imagenRespaldo": "images/tee-gray.svg",
-    "tallas": {
-      "S": true,
-      "M": true,
-      "L": true,
-      "XL": false
-    },
-    "colecciones": [
-      "collection-3"
-    ],
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1790201599709-ade714c5-ChatGPT-Image-23-sept-2026-04_11_57-p.m..webp",
+    "descripcion": "Calidad G5",
     "colores": [
       "Negro"
     ],
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
-    "novedad": true,
-    "borrador": false
-  },
-  {
-    "id": 51,
-    "codigo": "YLAP01-01",
-    "nombre": "YLA PANTS FLOR",
-    "precio": 35,
-    "categoria": "Camisetas",
-    "novedad": false,
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
     "colecciones": [
       "collection-3"
     ],
-    "colores": [],
-    "imagen": "images/1790039084712-2ffd305c-ChatGPT-Image-21-sept-2026-07_04_31-p.m..webp",
-    "imagenRespaldo": "images/producto.svg",
-    "imagen2": "",
-    "guiaTallas": "",
+    "borrador": false,
     "tallas": {
       "S": false,
-      "M": true,
-      "L": true,
-      "XL": true
+      "M": false,
+      "L": false,
+      "XL": false
     },
-    "borrador": false,
-    "recuperado": true
+    "imagenRespaldo": "images/tee-gray.svg",
+    "colorDe": "YLAP3-01",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "tipoGuiaTallas": "pants",
+    "masVendido": false,
+    "novedad": true
   },
   {
     "id": 52,
     "codigo": "SUPC01-01",
-    "nombre": "SUP BÁSICA NEGRO",
+    "nombre": "SUPERMAN BÁSICA NEGRO",
     "precio": 18,
     "categoria": "Camisetas",
-    "novedad": false,
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
+    "imagen": "images/1790039192375-afb42f55-WhatsApp-Image-2026-09-21-at-7.05.59-PM.webp",
+    "descripcion": "Calidad G5\n90% polyester 10% Elastano",
+    "colores": [],
     "colecciones": [
       "collection-1"
     ],
-    "colores": [],
-    "imagen": "images/1790039192375-afb42f55-WhatsApp-Image-2026-09-21-at-7.05.59-PM.webp",
-    "imagenRespaldo": "images/producto.svg",
-    "imagen2": "",
-    "guiaTallas": "",
+    "borrador": false,
     "tallas": {
-      "S": true,
+      "S": false,
       "M": false,
       "L": false,
-      "XL": true
+      "XL": false
     },
-    "borrador": false,
-    "recuperado": true
+    "imagenRespaldo": "images/producto.svg",
+    "colorDe": "SUPC01-10",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "guiaTallas": "",
+    "masVendido": false,
+    "novedad": false,
+    "descuento": 10
   },
   {
     "id": 53,
     "codigo": "SUPC01-10",
-    "nombre": "SUP BÁSICA AZUL",
+    "nombre": "SUPERMAN BÁSICA AZUL",
     "precio": 18,
     "categoria": "Camisetas",
-    "novedad": false,
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
+    "imagen": "images/1790039416838-11251033-ChatGPT-Image-21-sept-2026-07_10_06-p.m..webp",
+    "descripcion": "Calidad G5\n90% polyester 10% Elastano",
+    "colores": [],
     "colecciones": [
       "collection-1"
     ],
-    "colores": [],
-    "imagen": "images/1790039416838-11251033-ChatGPT-Image-21-sept-2026-07_10_06-p.m..webp",
-    "imagenRespaldo": "images/producto.svg",
-    "imagen2": "",
-    "guiaTallas": "",
+    "borrador": false,
     "tallas": {
       "S": false,
       "M": false,
-      "L": true,
+      "L": false,
       "XL": false
     },
-    "borrador": false,
-    "recuperado": true
+    "imagenRespaldo": "images/producto.svg",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "guiaTallas": "",
+    "masVendido": false,
+    "novedad": false
   },
   {
     "id": 54,
@@ -1661,103 +1853,106 @@ window.HAKI_PRODUCTOS = [
     "nombre": "ONYX CENTRO GRIS",
     "precio": 18,
     "categoria": "Camisetas",
-    "novedad": false,
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
-    "colecciones": [
-      "collection-1"
-    ],
-    "colores": [],
     "imagen": "images/1790039694282-78316065-658212146_18581339326032101_3737526298598322689_n.webp",
-    "imagenRespaldo": "images/producto.svg",
-    "imagen2": "",
-    "guiaTallas": "",
-    "tallas": {
-      "S": true,
-      "M": false,
-      "L": false,
-      "XL": false
-    },
-    "borrador": false,
-    "recuperado": true
-  },
-  {
-    "id": 58,
-    "codigo": "YLAP-08",
-    "nombre": "YLA PANTS VERDE",
-    "precio": 35,
-    "categoria": "Camisetas",
-    "novedad": false,
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
-    "colecciones": [
-      "collection-3"
-    ],
+    "descripcion": "Calidad G5\n90% polyester 10% Elastano",
     "colores": [],
-    "imagen": "images/1790040864574-2701606e-ChatGPT-Image-21-sept-2026-07_34_10-p.m..webp",
-    "imagenRespaldo": "images/producto.svg",
-    "imagen2": "",
-    "guiaTallas": "",
-    "tallas": {
-      "S": true,
-      "M": false,
-      "L": false,
-      "XL": false
-    },
-    "borrador": false,
-    "recuperado": true
-  },
-  {
-    "id": 55,
-    "codigo": "SUPH0-01",
-    "nombre": "SUP CENTRO OVERSIZED",
-    "precio": 26,
-    "categoria": "Camisetas",
-    "novedad": false,
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
     "colecciones": [
       "collection-1"
     ],
-    "colores": [],
-    "imagen": "images/1790039913580-bf381706-ChatGPT-Image-21-sept-2026-07_18_22-p.m..webp",
-    "imagenRespaldo": "images/producto.svg",
-    "imagen2": "",
-    "guiaTallas": "",
-    "tallas": {
-      "S": true,
-      "M": false,
-      "L": true,
-      "XL": true
-    },
     "borrador": false,
-    "recuperado": true
-  },
-  {
-    "id": 56,
-    "codigo": "WOLV-06",
-    "nombre": "WOLVES GRIS",
-    "precio": 22,
-    "categoria": "Camisetas",
-    "novedad": false,
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
-    "colecciones": [
-      "collection-4"
-    ],
-    "colores": [],
-    "imagen": "images/1790040029582-4e4ad440-805b9dba-ad98-4284-b0b0-3416d7d98279.4fa40bd70276c2b909509dd812582138.webp",
-    "imagenRespaldo": "images/producto.svg",
-    "imagen2": "",
-    "guiaTallas": "",
     "tallas": {
       "S": false,
       "M": false,
       "L": false,
-      "XL": true
+      "XL": false
     },
+    "imagenRespaldo": "images/producto.svg",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "guiaTallas": "",
+    "masVendido": false,
+    "novedad": false
+  },
+  {
+    "id": 58,
+    "codigo": "YLAP-08",
+    "nombre": "YOUNGLA PANTS VERDE",
+    "precio": 35,
+    "categoria": "Camisetas",
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1790202289481-28c10da9-ChatGPT-Image-23-sept-2026-04_24_23-p.m..webp",
+    "descripcion": "Calidad G5\n",
+    "colores": [],
+    "colecciones": [
+      "collection-3"
+    ],
     "borrador": false,
-    "recuperado": true
+    "tallas": {
+      "S": false,
+      "M": false,
+      "L": false,
+      "XL": false
+    },
+    "imagenRespaldo": "images/producto.svg",
+    "colorDe": "YLAP1-01",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "guiaTallas": "",
+    "tipoGuiaTallas": "pants",
+    "masVendido": false,
+    "novedad": false,
+    "descuento": 10
+  },
+  {
+    "id": 55,
+    "codigo": "SUPH0-01",
+    "nombre": "SUPERMAN CENTRO OVERSIZED",
+    "precio": 26,
+    "categoria": "Camisetas",
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793397043513-1819017d-Imagen-de-ChatGPT-30-oct-2026-03_50_32-p.m.webp",
+    "descripcion": "Calidad G5\n",
+    "colores": [],
+    "colecciones": [
+      "collection-1"
+    ],
+    "borrador": false,
+    "tallas": {
+      "S": true,
+      "M": false,
+      "L": false,
+      "XL": false
+    },
+    "imagenRespaldo": "images/producto.svg",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "guiaTallas": "",
+    "masVendido": false,
+    "novedad": false,
+    "descuento": 10
+  },
+  {
+    "id": 56,
+    "codigo": "GSH-01",
+    "nombre": "GYMSHARK SHORT",
+    "precio": 25,
+    "categoria": "Camisetas",
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793377740122-8aa222ed-Gemini_Generated_Image_dg8acidg8acidg8a.webp",
+    "descripcion": "Calidad G5\n",
+    "colores": [
+      "Negro"
+    ],
+    "colecciones": [
+      "collection-3"
+    ],
+    "borrador": false,
+    "tallas": {
+      "S": false,
+      "M": false,
+      "L": true,
+      "XL": false
+    },
+    "imagenRespaldo": "images/producto.svg",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "guiaTallas": "",
+    "tipoGuiaTallas": "shorts",
+    "masVendido": false,
+    "novedad": true
   },
   {
     "id": 57,
@@ -1765,25 +1960,24 @@ window.HAKI_PRODUCTOS = [
     "nombre": "BERSERK OVERSIZED",
     "precio": 22,
     "categoria": "Camisetas",
-    "novedad": false,
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
+    "imagen": "images/1790040746513-4aa59e28-bef170c6-78d6-4bd6-b72a-9faec52a6048.webp",
+    "descripcion": "Calidad G5\n",
+    "colores": [],
     "colecciones": [
       "collection-4"
     ],
-    "colores": [],
-    "imagen": "images/1790040746513-4aa59e28-bef170c6-78d6-4bd6-b72a-9faec52a6048.webp",
-    "imagenRespaldo": "images/producto.svg",
-    "imagen2": "",
-    "guiaTallas": "",
+    "borrador": false,
     "tallas": {
       "S": false,
-      "M": true,
+      "M": false,
       "L": false,
       "XL": false
     },
-    "borrador": false,
-    "recuperado": true
+    "imagenRespaldo": "images/producto.svg",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "guiaTallas": "",
+    "masVendido": false,
+    "novedad": false
   },
   {
     "id": 59,
@@ -1791,25 +1985,25 @@ window.HAKI_PRODUCTOS = [
     "nombre": "SPIDERWOMAN BLANCO",
     "precio": 20,
     "categoria": "Camisetas",
-    "novedad": false,
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
+    "imagen": "images/1790041134256-29783428-S871885b96e324538bcd884cf34266e4cw.jpg_960x960.webp",
+    "descripcion": "Calidad G5\n90% polyester 10% Elastano",
+    "colores": [],
     "colecciones": [
       "collection-2"
     ],
-    "colores": [],
-    "imagen": "images/1790041134256-29783428-S871885b96e324538bcd884cf34266e4cw.jpg_960x960.webp",
-    "imagenRespaldo": "images/producto.svg",
-    "imagen2": "",
-    "guiaTallas": "",
+    "borrador": false,
     "tallas": {
       "S": true,
       "M": true,
       "L": true,
       "XL": false
     },
-    "borrador": false,
-    "recuperado": true
+    "imagenRespaldo": "images/producto.svg",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "guiaTallas": "",
+    "masVendido": false,
+    "novedad": false,
+    "descuento": 10
   },
   {
     "id": 60,
@@ -1817,25 +2011,25 @@ window.HAKI_PRODUCTOS = [
     "nombre": "SPIDERWOMAN NEGRO",
     "precio": 18,
     "categoria": "Camisetas",
-    "novedad": false,
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
+    "imagen": "images/1790041425778-0f7a498c-ChatGPT-Image-21-sept-2026-07_43_21-p.m..webp",
+    "descripcion": "Calidad G5\n90% polyester 10% Elastano",
+    "colores": [],
     "colecciones": [
       "collection-1"
     ],
-    "colores": [],
-    "imagen": "images/1790041425778-0f7a498c-ChatGPT-Image-21-sept-2026-07_43_21-p.m..webp",
-    "imagenRespaldo": "images/producto.svg",
-    "imagen2": "",
-    "guiaTallas": "",
+    "borrador": false,
     "tallas": {
       "S": false,
       "M": false,
       "L": true,
       "XL": false
     },
-    "borrador": false,
-    "recuperado": true
+    "imagenRespaldo": "images/producto.svg",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "guiaTallas": "",
+    "masVendido": false,
+    "novedad": false,
+    "descuento": 10
   },
   {
     "id": 61,
@@ -1843,25 +2037,24 @@ window.HAKI_PRODUCTOS = [
     "nombre": "BERSERK MANGA CORTA",
     "precio": 18,
     "categoria": "Camisetas",
-    "novedad": false,
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
+    "imagen": "images/1790041491026-0374c5a6-D_NQ_NP_787071-MLM112116095874_062026-F.webp",
+    "descripcion": "Calidad G5\n90% polyester 10% Elastano",
+    "colores": [],
     "colecciones": [
       "collection-1"
     ],
-    "colores": [],
-    "imagen": "images/1790041491026-0374c5a6-D_NQ_NP_787071-MLM112116095874_062026-F.webp",
-    "imagenRespaldo": "images/producto.svg",
-    "imagen2": "",
-    "guiaTallas": "",
+    "borrador": false,
     "tallas": {
       "S": false,
       "M": false,
       "L": false,
-      "XL": true
+      "XL": false
     },
-    "borrador": false,
-    "recuperado": true
+    "imagenRespaldo": "images/producto.svg",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "guiaTallas": "",
+    "masVendido": false,
+    "novedad": false
   },
   {
     "id": 62,
@@ -1869,25 +2062,24 @@ window.HAKI_PRODUCTOS = [
     "nombre": "BERSERK MANGA LARGA",
     "precio": 20,
     "categoria": "Camisetas",
-    "novedad": false,
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
+    "imagen": "images/1790041550216-d012e957-il_1588xN.7320993702_s2tm.webp",
+    "descripcion": "Calidad G5\n90% polyester 10% Elastano",
+    "colores": [],
     "colecciones": [
       "collection-2"
     ],
-    "colores": [],
-    "imagen": "images/1790041550216-d012e957-il_1588xN.7320993702_s2tm.webp",
-    "imagenRespaldo": "images/producto.svg",
-    "imagen2": "",
-    "guiaTallas": "",
+    "borrador": false,
     "tallas": {
       "S": false,
       "M": false,
       "L": false,
-      "XL": true
+      "XL": false
     },
-    "borrador": false,
-    "recuperado": true
+    "imagenRespaldo": "images/producto.svg",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "guiaTallas": "",
+    "masVendido": false,
+    "novedad": false
   },
   {
     "id": 63,
@@ -1895,25 +2087,26 @@ window.HAKI_PRODUCTOS = [
     "nombre": "BERSERK MANGA CORTA",
     "precio": 18,
     "categoria": "Camisetas",
-    "novedad": false,
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
+    "imagen": "images/1790041590987-6a2cdb16-5.webp",
+    "descripcion": "Calidad G5\n90% polyester 10% Elastano",
+    "colores": [],
     "colecciones": [
       "collection-1"
     ],
-    "colores": [],
-    "imagen": "images/1790041590987-6a2cdb16-5.webp",
-    "imagenRespaldo": "images/producto.svg",
-    "imagen2": "",
-    "guiaTallas": "",
+    "borrador": false,
     "tallas": {
       "S": false,
       "M": false,
       "L": false,
-      "XL": true
+      "XL": false
     },
-    "borrador": false,
-    "recuperado": true
+    "imagenRespaldo": "images/producto.svg",
+    "colorDe": "BSKC-01",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "guiaTallas": "",
+    "masVendido": false,
+    "novedad": false,
+    "descuento": 10
   },
   {
     "id": 64,
@@ -1921,25 +2114,24 @@ window.HAKI_PRODUCTOS = [
     "nombre": "BREATHE JACKET",
     "precio": 22,
     "categoria": "Camisetas",
-    "novedad": false,
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
+    "imagen": "images/1790041737624-2ba7f01e-images-7-.webp",
+    "descripcion": "Calidad G5\n90% polyester 10% Elastano",
+    "colores": [],
     "colecciones": [
       "collection-2"
     ],
-    "colores": [],
-    "imagen": "images/1790041737624-2ba7f01e-images-7-.webp",
-    "imagenRespaldo": "images/producto.svg",
-    "imagen2": "",
-    "guiaTallas": "",
+    "borrador": false,
     "tallas": {
       "S": false,
-      "M": true,
+      "M": false,
       "L": false,
       "XL": false
     },
-    "borrador": false,
-    "recuperado": true
+    "imagenRespaldo": "images/producto.svg",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "guiaTallas": "",
+    "masVendido": false,
+    "novedad": false
   },
   {
     "id": 65,
@@ -1947,25 +2139,24 @@ window.HAKI_PRODUCTOS = [
     "nombre": "SPIDERMAN MANGA LARGA",
     "precio": 20,
     "categoria": "Camisetas",
-    "novedad": false,
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
+    "imagen": "images/1790041878419-d6d88194-s-l1200.webp",
+    "descripcion": "Calidad G5\n90% polyester 10% Elastano",
+    "colores": [],
     "colecciones": [
       "collection-2"
     ],
-    "colores": [],
-    "imagen": "images/1790041878419-d6d88194-s-l1200.webp",
-    "imagenRespaldo": "images/producto.svg",
-    "imagen2": "",
-    "guiaTallas": "",
+    "borrador": false,
     "tallas": {
       "S": false,
-      "M": true,
+      "M": false,
       "L": false,
       "XL": false
     },
-    "borrador": false,
-    "recuperado": true
+    "imagenRespaldo": "images/producto.svg",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "guiaTallas": "",
+    "masVendido": false,
+    "novedad": false
   },
   {
     "id": 66,
@@ -1973,49 +2164,50 @@ window.HAKI_PRODUCTOS = [
     "nombre": "BREATHE MANGA LARGA",
     "precio": 21.99,
     "categoria": "Camisetas",
-    "novedad": false,
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1793395258139-007fa271-BDBL-03__M05__R14.webp",
+    "descripcion": "Calidad G5\n90% polyester 10% Elastano",
+    "colores": [],
     "colecciones": [
       "collection-2"
     ],
-    "colores": [],
-    "imagen": "images/1790044896431-0609e781-9d906be2.webp",
-    "imagenRespaldo": "images/producto.svg",
-    "imagen2": "",
-    "guiaTallas": "",
+    "borrador": false,
     "tallas": {
       "S": false,
       "M": false,
       "L": false,
-      "XL": true
+      "XL": false
     },
-    "borrador": false
+    "imagenRespaldo": "images/producto.svg",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "guiaTallas": "",
+    "masVendido": false,
+    "novedad": false,
+    "descuento": 10
   },
   {
     "id": 67,
     "codigo": "GSC-11",
-    "nombre": "SHARK BEIGE",
+    "nombre": "GYMSHARK BEIGE",
     "precio": 25,
     "categoria": "Camisetas",
-    "novedad": false,
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
+    "imagen": "images/1790045196877-0030b82f-ChatGPT-Image-21-sept-2026-08_46_29-p.m..webp",
+    "descripcion": "Calidad G5\n90% polyester 10% Elastano",
+    "colores": [],
     "colecciones": [
       "collection-1"
     ],
-    "colores": [],
-    "imagen": "images/1790045196877-0030b82f-ChatGPT-Image-21-sept-2026-08_46_29-p.m..webp",
-    "imagenRespaldo": "images/producto.svg",
-    "imagen2": "",
-    "guiaTallas": "",
+    "borrador": false,
     "tallas": {
       "S": true,
       "M": true,
       "L": false,
       "XL": false
     },
-    "borrador": true
+    "imagenRespaldo": "images/producto.svg",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "guiaTallas": "",
+    "masVendido": false,
+    "novedad": false
   },
   {
     "id": 68,
@@ -2023,24 +2215,26 @@ window.HAKI_PRODUCTOS = [
     "nombre": "BREATHE SHORT BLANCO",
     "precio": 22,
     "categoria": "Camisetas",
-    "novedad": false,
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
+    "imagen": "images/1790045992117-95bbd519-399e3a99-1023-4dd1-aa09-83d33eef208d_1.webp",
+    "descripcion": "Calidad G5\n",
+    "colores": [],
     "colecciones": [
       "collection-3"
     ],
-    "colores": [],
-    "imagen": "images/1790045992117-95bbd519-399e3a99-1023-4dd1-aa09-83d33eef208d_1.webp",
-    "imagenRespaldo": "images/producto.svg",
-    "imagen2": "",
-    "guiaTallas": "",
+    "borrador": false,
     "tallas": {
       "S": false,
-      "M": true,
+      "M": false,
       "L": true,
       "XL": false
     },
-    "borrador": false
+    "imagenRespaldo": "images/producto.svg",
+    "colorDe": "BDBS-01",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "guiaTallas": "",
+    "tipoGuiaTallas": "shorts",
+    "masVendido": false,
+    "novedad": false
   },
   {
     "id": 69,
@@ -2048,24 +2242,25 @@ window.HAKI_PRODUCTOS = [
     "nombre": "BREATHE SHORT ROJO",
     "precio": 22,
     "categoria": "Camisetas",
-    "novedad": false,
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
+    "imagen": "images/1790046173918-33191dd2-5c9fee02-ecc6-4f72-be85-91a363c69569.webp",
+    "descripcion": "Calidad G5\n",
+    "colores": [],
     "colecciones": [
       "collection-3"
     ],
-    "colores": [],
-    "imagen": "images/1790046173918-33191dd2-5c9fee02-ecc6-4f72-be85-91a363c69569.webp",
-    "imagenRespaldo": "images/producto.svg",
-    "imagen2": "",
-    "guiaTallas": "",
+    "borrador": false,
     "tallas": {
       "S": true,
       "M": false,
       "L": false,
       "XL": false
     },
-    "borrador": false
+    "imagenRespaldo": "images/producto.svg",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "guiaTallas": "",
+    "tipoGuiaTallas": "shorts",
+    "masVendido": false,
+    "novedad": false
   },
   {
     "id": 70,
@@ -2073,24 +2268,25 @@ window.HAKI_PRODUCTOS = [
     "nombre": "GEAR 5",
     "precio": 15,
     "categoria": "Camisetas",
-    "novedad": false,
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
+    "imagen": "images/1790046240687-003f2e1c-ChatGPT-Image-4-sept-2026-12_26_48-p.m..webp",
+    "descripcion": "Calidad G5\n",
+    "colores": [],
     "colecciones": [
       "collection-3"
     ],
-    "colores": [],
-    "imagen": "images/1790046240687-003f2e1c-ChatGPT-Image-4-sept-2026-12_26_48-p.m..webp",
-    "imagenRespaldo": "images/producto.svg",
-    "imagen2": "",
-    "guiaTallas": "",
+    "borrador": false,
     "tallas": {
-      "S": true,
+      "S": false,
       "M": false,
       "L": false,
       "XL": false
     },
-    "borrador": false
+    "imagenRespaldo": "images/producto.svg",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "guiaTallas": "",
+    "tipoGuiaTallas": "shorts",
+    "masVendido": false,
+    "novedad": false
   },
   {
     "id": 71,
@@ -2098,24 +2294,27 @@ window.HAKI_PRODUCTOS = [
     "nombre": "BERSERK SHORT",
     "precio": 15,
     "categoria": "Camisetas",
-    "novedad": false,
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
+    "imagen": "images/1790046267017-d5ddf7df-ChatGPT-Image-4-sept-2026-12_19_30-p.m..webp",
+    "descripcion": "Calidad G5\n",
+    "colores": [],
     "colecciones": [
       "collection-3"
     ],
-    "colores": [],
-    "imagen": "images/1790046267017-d5ddf7df-ChatGPT-Image-4-sept-2026-12_19_30-p.m..webp",
-    "imagenRespaldo": "images/producto.svg",
-    "imagen2": "",
-    "guiaTallas": "",
+    "borrador": false,
     "tallas": {
       "S": true,
       "M": false,
       "L": false,
       "XL": false
     },
-    "borrador": false
+    "imagenRespaldo": "images/producto.svg",
+    "colorDe": "BRSRK-01",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "guiaTallas": "",
+    "tipoGuiaTallas": "shorts",
+    "masVendido": false,
+    "novedad": false,
+    "descuento": 10
   },
   {
     "id": 72,
@@ -2123,207 +2322,70 @@ window.HAKI_PRODUCTOS = [
     "nombre": "BERSERK SHORT BLANCO",
     "precio": 15,
     "categoria": "Camisetas",
-    "novedad": false,
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
+    "imagen": "images/1790046334067-bf89c657-ChatGPT-Image-4-sept-2026-12_24_27-p.m..webp",
+    "descripcion": "Calidad G5\n",
+    "colores": [],
     "colecciones": [
       "collection-3"
     ],
-    "colores": [],
-    "imagen": "images/1790046334067-bf89c657-ChatGPT-Image-4-sept-2026-12_24_27-p.m..webp",
-    "imagenRespaldo": "images/producto.svg",
-    "imagen2": "",
-    "guiaTallas": "",
+    "borrador": false,
     "tallas": {
-      "S": true,
+      "S": false,
       "M": false,
       "L": false,
       "XL": false
     },
-    "borrador": false
+    "imagenRespaldo": "images/producto.svg",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "guiaTallas": "",
+    "tipoGuiaTallas": "shorts",
+    "masVendido": false,
+    "novedad": false
   },
   {
     "id": 73,
-    "codigo": "HAKI-073",
-    "nombre": "NUEVO PRODUCTO",
+    "codigo": "AOTP-01",
+    "nombre": "EREN PANTS NEGRO",
     "precio": 0,
     "categoria": "Camisetas",
-    "novedad": false,
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
-    "colecciones": [],
+    "imagen": "https://raw.githubusercontent.com/henmario99-art/HAKI/main/images/uploads/1790055109189-d121d769-images-8-.webp",
+    "descripcion": "Calidad G5\n",
     "colores": [],
-    "imagen": "images/producto.svg",
-    "imagenRespaldo": "images/producto.svg",
-    "imagen2": "",
-    "guiaTallas": "",
+    "colecciones": [],
+    "borrador": false,
     "tallas": {
       "S": false,
       "M": false,
       "L": false,
       "XL": false
     },
-    "borrador": true
+    "imagenRespaldo": "images/producto.svg",
+    "etiquetaMasVendido": "MÁS VENDIDO",
+    "guiaTallas": "",
+    "masVendido": false,
+    "novedad": false
   },
   {
     "id": 74,
-    "codigo": "HAKI-074",
-    "nombre": "NUEVO PRODUCTO",
-    "precio": 0,
+    "codigo": "AOTP-03",
+    "nombre": "AOT PANTS ROJO",
+    "precio": 35,
     "categoria": "Camisetas",
-    "novedad": false,
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
-    "colecciones": [],
+    "imagen": "https://uysfqzlihiosebqzvfrl.supabase.co/storage/v1/object/public/haki-public/catalog/1790055135785-fe76b2b5-2128_the-hunters_001_08_20_floor.webp",
+    "descripcion": "Calidad G5\n",
     "colores": [],
-    "imagen": "images/producto.svg",
-    "imagenRespaldo": "images/producto.svg",
-    "imagen2": "",
-    "guiaTallas": "",
+    "colecciones": [],
+    "borrador": false,
     "tallas": {
       "S": false,
       "M": false,
       "L": false,
       "XL": false
     },
-    "borrador": true
-  },
-  {
-    "id": 75,
-    "codigo": "HAKI-075",
-    "nombre": "NUEVO PRODUCTO",
-    "precio": 0,
-    "categoria": "Camisetas",
-    "novedad": false,
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
-    "colecciones": [],
-    "colores": [],
-    "imagen": "images/producto.svg",
     "imagenRespaldo": "images/producto.svg",
-    "imagen2": "",
-    "guiaTallas": "",
-    "tallas": {
-      "S": false,
-      "M": false,
-      "L": false,
-      "XL": false
-    },
-    "borrador": true
-  },
-  {
-    "id": 76,
-    "codigo": "HAKI-076",
-    "nombre": "NUEVO PRODUCTO",
-    "precio": 0,
-    "categoria": "Camisetas",
-    "novedad": false,
-    "masVendido": false,
     "etiquetaMasVendido": "MÁS VENDIDO",
-    "colecciones": [],
-    "colores": [],
-    "imagen": "images/producto.svg",
-    "imagenRespaldo": "images/producto.svg",
-    "imagen2": "",
     "guiaTallas": "",
-    "tallas": {
-      "S": false,
-      "M": false,
-      "L": false,
-      "XL": false
-    },
-    "borrador": true
-  },
-  {
-    "id": 77,
-    "codigo": "HAKI-077",
-    "nombre": "NUEVO PRODUCTO",
-    "precio": 0,
-    "categoria": "Camisetas",
-    "novedad": false,
     "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
-    "colecciones": [],
-    "colores": [],
-    "imagen": "images/producto.svg",
-    "imagenRespaldo": "images/producto.svg",
-    "imagen2": "",
-    "guiaTallas": "",
-    "tallas": {
-      "S": false,
-      "M": false,
-      "L": false,
-      "XL": false
-    },
-    "borrador": true
-  },
-  {
-    "id": 78,
-    "codigo": "HAKI-078",
-    "nombre": "NUEVO PRODUCTO",
-    "precio": 0,
-    "categoria": "Camisetas",
-    "novedad": false,
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
-    "colecciones": [],
-    "colores": [],
-    "imagen": "images/producto.svg",
-    "imagenRespaldo": "images/producto.svg",
-    "imagen2": "",
-    "guiaTallas": "",
-    "tallas": {
-      "S": false,
-      "M": false,
-      "L": false,
-      "XL": false
-    },
-    "borrador": true
-  },
-  {
-    "id": 79,
-    "codigo": "HAKI-079",
-    "nombre": "NUEVO PRODUCTO",
-    "precio": 0,
-    "categoria": "Camisetas",
-    "novedad": false,
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
-    "colecciones": [],
-    "colores": [],
-    "imagen": "images/producto.svg",
-    "imagenRespaldo": "images/producto.svg",
-    "imagen2": "",
-    "guiaTallas": "",
-    "tallas": {
-      "S": false,
-      "M": false,
-      "L": false,
-      "XL": false
-    },
-    "borrador": true
-  },
-  {
-    "id": 80,
-    "codigo": "HAKI-080",
-    "nombre": "NUEVO PRODUCTO",
-    "precio": 0,
-    "categoria": "Camisetas",
-    "novedad": false,
-    "masVendido": false,
-    "etiquetaMasVendido": "MÁS VENDIDO",
-    "colecciones": [],
-    "colores": [],
-    "imagen": "images/producto.svg",
-    "imagenRespaldo": "images/producto.svg",
-    "imagen2": "",
-    "guiaTallas": "",
-    "tallas": {
-      "S": false,
-      "M": false,
-      "L": false,
-      "XL": false
-    },
-    "borrador": true
+    "novedad": false
   }
 ];

@@ -92,7 +92,8 @@
   }
 
   function money(n) {
-    return `${CONFIG.moneda || '$'}${Number(n).toFixed(2)}`;
+    const symbol = String(CONFIG.moneda || '').trim();
+    return `${/^[\p{Sc}\p{L}.]{1,5}$/u.test(symbol) ? symbol : '$'}${Number(n).toFixed(2)}`;
   }
 
   // Price with the store discount: the new price, then the old one struck
@@ -1341,7 +1342,7 @@ ${settings().totalTexto}: ${money(totals.total)}${window.HAKI_QUOTE_PRIVACY?.pro
 
     window.open(
       `https://wa.me/${
-        CONFIG.whatsapp
+        String(CONFIG.whatsapp || '').replace(/\D/g, '')
       }?text=${encodeURIComponent(
         quoteText()
       )}`,

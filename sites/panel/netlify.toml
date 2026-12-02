@@ -1,0 +1,56 @@
+# HAKI Admin en su propio dominio (segundo sitio de Netlify, mismo repositorio).
+# Base directory: vacío · Package directory: sites/panel
+[build]
+  command = "HAKI_SITE=panel node scripts/build-site.mjs"
+  publish = "dist"
+  functions = "sites/panel/functions"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+[images]
+  remote_images = ['https://pedidosexpress\.com\.sv/uploads/cobertura/.*']
+
+# HAKI Admin: solo su propio código, sin marcos y sin enviar la dirección.
+[[headers]]
+  for = "/admin-nuevo/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://haki-sv.netlify.app https://uysfqzlihiosebqzvfrl.supabase.co https://pedidosexpress.com.sv; font-src 'self' data:; connect-src 'self' https://uysfqzlihiosebqzvfrl.supabase.co/functions/v1/haki-agencias; media-src 'self' blob:; manifest-src 'self'; worker-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "no-referrer"
+    X-Content-Type-Options = "nosniff"
+    Permissions-Policy = "camera=(self), microphone=(), geolocation=(), payment=(), usb=()"
+    Cross-Origin-Opener-Policy = "same-origin"
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/admin-nuevo/"
+  [headers.values]
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/admin/*"
+  [headers.values]
+    Cache-Control = "no-store, no-cache, must-revalidate"
+    Content-Security-Policy = "default-src 'none'; frame-ancestors 'none'"
+    X-Robots-Tag = "noindex, nofollow"
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+
+# Las funciones ya responden con sus cabeceras; esto cubre los errores de Netlify.
+[[headers]]
+  for = "/.netlify/functions/*"
+  [headers.values]
+    Cache-Control = "no-store"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+    X-Frame-Options = "DENY"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "no-referrer"
