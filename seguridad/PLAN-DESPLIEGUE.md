@@ -10,7 +10,33 @@ aislado (Postgres 17 y Deno locales, datos ficticios) con `pruebas/`.
   la base de prueba (huella md5 de su definición, 53 de 53), y las 7 funciones existentes de las
   que dependen también. Ventas, historial e inventario quedaron idénticos (mismo recuento y
   huella); el panel actual, sus sesiones, la tienda y el catálogo público siguen funcionando.
-- Pendiente: secretos (paso 2), migración del programador, funciones (paso 3) y lo que sigue.
+- 02/12/2026: secretos puestos por el dueño en Supabase, Vault y Netlify; comprobados sin verlos
+  (cada función responde lo esperado con el valor correcto). GitHub Pages desactivado (paso 0).
+- 02/12/2026 04:54 UTC: migración `20261202045452_haki_agencias_programador` (con la espera de
+  30 s que ya tenía el trabajo diario). `haki-auth` y `haki-agencias` desplegadas; el programador
+  envía `x-haki-cron-secret` y la función responde 200.
+- 02/12/2026: `HAKI_PROXY_SECRET` de Netlify comprobado en el Deploy Preview (la primera vez no
+  coincidía; corregido). Desplegadas `haki-operations` (v18) y `haki-admin-v2` (v14). El catálogo
+  público sigue con 75 productos y las mismas 83 claves de ajustes; la disponibilidad pasó de 162
+  a 150 entradas porque ya no incluye borradores. PR #14 fusionado (97b6455).
+- Comprobado en producción: `/admin-nuevo/` sirve el panel nuevo con CSP, `X-Frame-Options: DENY`,
+  `noindex` y `no-store`; `/admin/` redirige al panel nuevo; `package.json`, `netlify.toml`,
+  `supabase/`, `panel/`, `README.md` y `seguridad/` dan 404; la tienda carga con fotos, precios y
+  tallas y conserva su `noindex`; `/app/` responde; un código de descuento real es válido y uno
+  inventado no; agencias responde; el acceso del panel rechaza otro origen (403).
+- 02/12/2026 05:27 UTC: cuenta de propietario creada con invitación de 24 h (paso 4). La primera
+  prueba falló porque `HAKI_MFA_KEY` de Supabase no coincidía con la generada; el dueño la corrigió
+  y la invitación se acepta por el sitio (sin gastarla).
+- 02/12/2026: el dueño entró con la invitación (cuenta activa con MFA) (paso 6).
+- 02/12/2026 05:50 UTC: con su aprobación expresa, aplicado el cierre (paso 7) como migración
+  `20261202055013_haki_cierre_acceso_anterior` (mismo contenido que
+  `supabase/pendientes/cierre_acceso_anterior.sql`). Se cerraron las 5 sesiones vivas del acceso
+  anterior; la sesión del panel nuevo siguió abierta. Ventas, gastos, inventario y catálogo
+  quedaron idénticos (misma huella md5). service_role ya no puede insertar ventas, escribir en
+  `haki_meta`/inventario/gastos ni llamar a las funciones viejas de escritura; las funciones
+  nuevas y `haki_agencies` siguen funcionando. Tienda, descuentos, catálogo y agencias responden igual.
+- Pendiente del dueño: borrar `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET` y `GITHUB_TOKEN` de Netlify,
+  guardar los secretos en su gestor y borrar el archivo local. Opcionales: pasos 8 y 9.
 
 ## 1. Estado de los 13 hallazgos
 
@@ -24,7 +50,7 @@ en el entorno aislado. "Preparado" = listo, pero depende de un ajuste de cuenta 
 | 3 | Cuentas individuales, MFA, intentos, permisos, registro | **Verificado** con TOTP + códigos de recuperación (no passkeys), límite por cuenta y dirección, permisos por función, registro por operador, verificación reciente (5 min) para exportar, invitar, fotos y borrado definitivo. | 10-base, 20-backends, 50-panel |
 | 4 | Protección de `main` | **Preparado:** `.github/rulesets/main.json`, `.github/CODEOWNERS`, CI `revisar.yml`. Aplicarlo es un ajuste de GitHub (§4 paso 9). | — |
 | 5 | Respaldo estático con borradores | **Verificado:** `productos.js` se genera solo con publicados (75, 0 borradores) con `scripts/catalogo-estatico.mjs`; la API pública no muestra borradores. Copias históricas en §5. | 30-sitio «HALLAZGO 5», 20-backends «HALLAZGO 5 y 7» |
-| 6 | CSP, anti-marco, Referrer-Policy | **Verificado** en el entorno de prueba para páginas del panel, redirección `/admin/` y funciones; el panel funciona con la CSP sin violaciones. Falta ver las cabeceras en el Deploy Preview de Netlify. | 50-panel «HALLAZGO 6», 30-sitio «cabeceras» |
+| 6 | CSP, anti-marco, Referrer-Policy | **Verificado** en el entorno de prueba para páginas del panel, redirección `/admin/` y funciones; el panel funciona con la CSP sin violaciones. Cabeceras comprobadas también en producción (02/12/2026). | 50-panel «HALLAZGO 6», 30-sitio «cabeceras» |
 | 7 | Campos públicos y cantidades | **Verificado:** la tienda recibe disponibilidad por talla y «última unidad», nunca cantidades ni campos internos. | 20-backends «HALLAZGO 7» |
 | 8 | Límites de petición, tamaño y tiempo | **Verificado** en login, catálogo, descuentos e imágenes; las llamadas directas a Supabase sin el secreto del sitio se rechazan. Los límites públicos viven en memoria por instancia (ver riesgos). | 20-backends «HALLAZGO 8», 30-sitio |
 | 9 | Fotos privadas, subidas, respaldos y borrado | **Verificado:** foto ligada a su pedido, enlace de 2 min, el servidor elige el destino, exportar y borrar definitivo por rol con MFA reciente y registro. | 20-backends «HALLAZGO 9…» |

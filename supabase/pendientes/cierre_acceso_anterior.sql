@@ -1,4 +1,5 @@
 -- HAKI · Seguridad 4/4: CIERRE. Se aplica al final, con el panel nuevo ya en uso.
+-- Aplicado en producción el 02/12/2026 (migración 20261202055013_haki_cierre_acceso_anterior).
 -- Cierra todas las sesiones del acceso anterior (invalidación de sesiones
 -- activas) y quita a service_role las escrituras sin sesión ni versión.
 -- Está fuera de migrations/ para que no se aplique por accidente antes de tiempo.
