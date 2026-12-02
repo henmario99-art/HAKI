@@ -10,12 +10,12 @@ const root = path.join(import.meta.dirname, '..');
 const out = path.join(root, 'admin-nuevo');
 const mark = path.join(root, 'panel', 'publicado.json');
 const list = dir => fs.readdirSync(dir, { recursive: true, withFileTypes: true }).filter(e => e.isFile()).map(e => path.relative(dir, path.join(e.parentPath, e.name)).replaceAll(path.sep, '/')).sort();
-const text = /\.(tsx?|mts|jsx?|json|html|css|svg|md)$/;
+// Text (no NUL byte) is compared without CRLF, so Windows and Linux agree.
 const digest = (dir, files) => {
   const h = crypto.createHash('sha256');
   for (const f of files) {
     const bytes = fs.readFileSync(path.join(dir, f));
-    h.update(f).update('\0').update(text.test(f) ? bytes.toString('utf8').replaceAll('\r\n', '\n') : bytes).update('\0');
+    h.update(f).update('\0').update(bytes.includes(0) ? bytes : bytes.toString('utf8').replaceAll('\r\n', '\n')).update('\0');
   }
   return h.digest('hex');
 };
