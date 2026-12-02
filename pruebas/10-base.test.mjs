@@ -385,8 +385,8 @@ test('cierre: sin sesión no queda ninguna escritura y el panel nuevo sigue func
 
 test('reversa: vuelve a las funciones anteriores sin perder ventas, y se puede reaplicar', async () => {
   const antes = (await db.q('select count(*) n from haki_sales'))[0].n;
-  await db.q(leer('supabase/rollback/20261201000200.sql'));
-  await db.q(leer('supabase/rollback/20261201000100.sql'));
+  await db.q(leer('supabase/rollback/20261202001405.sql'));
+  await db.q(leer('supabase/rollback/20261202001048.sql'));
   assert.equal((await db.q('select count(*) n from haki_sales'))[0].n, antes);
   const quedan = await db.q(`select proname from pg_proc p join pg_namespace n on n.oid=pronamespace where nspname='public' and proname like 'haki%'`);
   assert.equal(quedan.length, 12);

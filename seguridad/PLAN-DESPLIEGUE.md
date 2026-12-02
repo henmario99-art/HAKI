@@ -1,9 +1,16 @@
 # HAKI · Plan de despliegue de la auditoría de seguridad
 
-Rama: `seguridad/auditoria-2026-12` (parte de `main` 6278d9a). Nada de esto se ha aplicado
-en producción: las migraciones, los secretos, las funciones, el cambio de dominio y el cierre
-de sesiones esperan tu aprobación. Todo se probó en un entorno aislado (Postgres 17 y Deno
-locales, datos ficticios) con `pruebas/`.
+Rama: `seguridad/auditoria-2026-12` (parte de `main` 6278d9a). Todo se probó en un entorno
+aislado (Postgres 17 y Deno locales, datos ficticios) con `pruebas/`.
+
+**Avance en producción**
+
+- 02/12/2026 00:10–00:14 UTC: aplicadas las migraciones `20261202001048_haki_cuentas_sesiones`
+  y `20261202001405_haki_operaciones_seguras` (paso 1). Cada función y tabla nueva coincide con
+  la base de prueba (huella md5 de su definición, 53 de 53), y las 7 funciones existentes de las
+  que dependen también. Ventas, historial e inventario quedaron idénticos (mismo recuento y
+  huella); el panel actual, sus sesiones, la tienda y el catálogo público siguen funcionando.
+- Pendiente: secretos (paso 2), migración del programador, funciones (paso 3) y lo que sigue.
 
 ## 1. Estado de los 13 hallazgos
 
@@ -61,7 +68,8 @@ de la tienda fallan durante unos minutos.
    Hoy https://henmario99-art.github.io/HAKI/ publica `productos.js` con 9 borradores, el panel sin
    cabeceras y el código de `supabase/`. No afecta a Netlify.
 1. **Migraciones** (aditivas, no cambian datos): SQL Editor, en orden, o `supabase db push`:
-   `20261201000100_haki_cuentas_sesiones.sql`, `…200_haki_operaciones_seguras.sql`.
+   `20261202001048_haki_cuentas_sesiones.sql`, `20261202001405_haki_operaciones_seguras.sql`
+   (**hecho**; los archivos llevan la versión con que quedaron registradas en Supabase).
    Antes de la `…300` crea el secreto de Vault (§3); si `pg_cron` no está activo la 300 no programa nada
    y el refresco de agencias queda para activarlo después.
 2. **Secretos** de Supabase (§3).
@@ -110,7 +118,7 @@ de la tienda fallan durante unos minutos.
 - **Funciones:** volver a desplegar la versión anterior (el código desplegado hoy está guardado
   fuera del repositorio; pídemelo si hace falta).
 - **Base:** `supabase/rollback/` en orden inverso: `cierre_acceso_anterior.sql` (si se aplicó),
-  `20261201000300.sql`, `…200.sql`, `…100.sql`. No borran ventas ni gastos (probado:
+  `20261201000300.sql`, `20261202001405.sql`, `20261202001048.sql`. No borran ventas ni gastos (probado:
   «reversa: vuelve a las funciones anteriores sin perder ventas»).
 - **Secretos:** quitar los nuevos; los antiguos siguen funcionando hasta el paso 7.
 

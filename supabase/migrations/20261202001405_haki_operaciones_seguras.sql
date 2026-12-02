@@ -1,7 +1,7 @@
 -- HAKI · Seguridad 2/4: cada escritura comprueba sesión y permiso, la versión
 -- y los importes dentro de la MISMA transacción que guarda. Solo AÑADE objetos
 -- (y dos columnas al historial): las funciones anteriores siguen intactas.
--- Reversa: supabase/rollback/20261201000200.sql
+-- Reversa: supabase/rollback/20261202001405.sql
 
 alter table public.haki_sales_history add column if not exists actor_id uuid, add column if not exists actor_name text;
 

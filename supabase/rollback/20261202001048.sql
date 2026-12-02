@@ -1,4 +1,4 @@
--- Reversa de 20261201000100. Aplicar DESPUÉS de la reversa 200.
+-- Reversa de 20261202001048. Aplicar DESPUÉS de la reversa 200.
 -- Borra cuentas, sesiones nuevas y registro: exportar antes haki_audit_log si se necesita.
 do $$ begin
   if exists (select 1 from pg_extension where extname = 'pg_cron') then perform cron.unschedule('haki-limpieza-seguridad'); end if;

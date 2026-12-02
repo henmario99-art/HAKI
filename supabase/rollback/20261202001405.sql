@@ -1,4 +1,4 @@
--- Reversa de 20261201000200. Aplicar DESPUÉS de volver a las funciones de
+-- Reversa de 20261202001405. Aplicar DESPUÉS de volver a las funciones de
 -- Supabase anteriores. No borra ventas; conserva el historial (solo pierde quién).
 do $$ declare f regprocedure; begin
   for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace

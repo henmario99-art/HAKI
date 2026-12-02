@@ -1,7 +1,7 @@
 -- HAKI · Seguridad 1/4: cuentas individuales, sesiones revocables, límites de
 -- intentos y registro de acciones. Solo AÑADE objetos: el panel actual sigue
 -- funcionando sin cambios mientras esta migración está aplicada.
--- Reversa: supabase/rollback/20261201000100.sql
+-- Reversa: supabase/rollback/20261202001048.sql
 
 create table public.haki_accounts (
   id uuid primary key default gen_random_uuid(),
