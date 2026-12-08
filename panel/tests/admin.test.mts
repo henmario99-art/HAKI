@@ -1956,12 +1956,18 @@ test("acceso: ningún token en el dispositivo; cookie del sitio, código y cierr
     assert.equal(await api.hasSession(), false);
     assert.equal(stored.size, 0); // the old token is erased as it opens
     await assert.rejects(api.snapshot(), SessionError);
-    // Two steps; a wrong password is not "your session ended".
+    // A wrong password is not "your session ended".
     answer = () => [401, { error: "Correo o contraseña incorrectos." }];
     await assert.rejects(api.login("a@b.test", "x"), /incorrectos/);
     const session = { accountId: "1", name: "Ana", email: "a@b.test", role: "propietario", permissions: [] };
+    // Email and password open the session.
+    answer = () => [200, { ok: true, session }];
+    assert.equal(await api.login("a@b.test", "clave"), null);
+    assert.equal(api.session?.name, "Ana");
+    // A server that still asks for the code: two steps.
+    api.session = null;
     answer = (url) => (url.includes("login") ? [200, { challenge: "reto" }] : [200, { session }]);
-    await api.verify(await api.login("a@b.test", "clave"), "123456");
+    await api.verify((await api.login("a@b.test", "clave"))!, "123456");
     assert.equal(api.session?.name, "Ana");
     // A delicate action: the code is asked once and the action repeated.
     let asked = 0;

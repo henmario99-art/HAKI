@@ -34,20 +34,35 @@ test('alta: contraseña + MFA obligatorios, códigos de recuperación y un solo 
   assert.ok(!JSON.stringify(await s.db.q('select * from haki_admin_sessions')).includes(ok.data.token));
 });
 
-test('inicio de sesión: la contraseña sola no basta, y el mensaje no revela si la cuenta existe', async () => {
+test('inicio de sesión: correo y contraseña abren la sesión, y el mensaje no revela si la cuenta existe', async () => {
   await limpiarLimites();
   const a = await auth('login', { body: { email: 'duena@ejemplo.test', password: 'incorrecta-larga' } });
   const b = await auth('login', { body: { email: 'nadie@ejemplo.test', password: 'incorrecta-larga' } });
   assert.deepEqual([a.status, a.data], [b.status, b.data]);
+  assert.equal(a.status, 401);
   const l = await auth('login', { body: { email: 'duena@ejemplo.test', password: CLAVE_PRUEBA } });
-  assert.deepEqual(Object.keys(l.data).sort(), ['challenge', 'mfa']);
-  assert.equal((await admin('snapshot', { token: l.data.challenge })).status, 401, 'el reto no es una sesión');
-  assert.equal((await auth('mfa', { body: { challenge: l.data.challenge, code: '123456' } })).status, 401);
-  const r = await auth('mfa', { body: { challenge: l.data.challenge, code: duena.recoveryCodes[0] } });
-  assert.equal(r.status, 200, r.text);
-  assert.equal(r.data.session.recoveryLeft, 7);
-  const l2 = await auth('login', { body: { email: 'duena@ejemplo.test', password: CLAVE_PRUEBA } });
-  assert.equal((await auth('mfa', { body: { challenge: l2.data.challenge, code: duena.recoveryCodes[0] } })).status, 401, 'código de recuperación ya usado');
+  assert.equal(l.status, 200, l.text);
+  assert.deepEqual(Object.keys(l.data).sort(), ['ok', 'session', 'token']);
+  assert.match(l.data.token, /^[A-Za-z0-9_-]{43}$/);
+  assert.equal(l.data.session.role, 'propietario');
+  assert.equal((await admin('snapshot', { token: l.data.token })).status, 200);
+  assert.equal((await auth('mfa', { body: { challenge: 'x'.repeat(43), code: '123456' } })).status, 401, 'ya no hay segundo paso público');
+  assert.ok(!JSON.stringify(await s.db.q('select * from haki_admin_sessions')).includes(l.data.token));
+});
+
+test('la contraseña sola no autoriza acciones delicadas: piden el código, y no se reutiliza', async () => {
+  await limpiarLimites();
+  await olvidarPaso(s, duena.email);
+  const { token } = await entrar(s, duena);
+  const exportar = () => auth('export', { token, body: { kind: 'ventas-semana' } });
+  const sin = await exportar();
+  assert.deepEqual([sin.status, sin.data.code], [403, 'reauth'], 'recién entrado no cuenta como verificado');
+  assert.equal((await auth('reauth', { token, body: { code: '000000' } })).status, 400);
+  const code = totp(duena.secret);
+  assert.equal((await auth('reauth', { token, body: { code } })).status, 200);
+  assert.equal((await exportar()).status, 200);
+  const otra = await auth('login', { body: { email: duena.email, password: CLAVE_PRUEBA } });
+  assert.equal((await auth('reauth', { token: otra.data.token, body: { code } })).status, 400, 'mismo código dos veces');
 });
 
 test('intentos: 429 por cuenta y dirección; otra dirección no queda bloqueada', async () => {
@@ -56,21 +71,7 @@ test('intentos: 429 por cuenta y dirección; otra dirección no queda bloqueada'
   for (let i = 0; i < 7; i++) r.push((await auth('login', { ip: '198.51.100.9', body: { email: 'duena@ejemplo.test', password: 'mala-mala-mala' } })).status);
   assert.deepEqual(r, [401, 401, 401, 401, 401, 429, 429]);
   assert.equal((await auth('login', { ip: '198.51.100.10', body: { email: 'duena@ejemplo.test', password: CLAVE_PRUEBA } })).status, 200);
-  const l = await auth('login', { ip: '198.51.100.11', body: { email: 'duena@ejemplo.test', password: CLAVE_PRUEBA } });
-  const m = [];
-  for (let i = 0; i < 7; i++) m.push((await auth('mfa', { body: { challenge: l.data.challenge, code: '000000' } })).data.error);
-  assert.match(m.at(-1), /expiró/);
   await limpiarLimites();
-});
-
-test('código TOTP: no se puede usar dos veces', async () => {
-  await limpiarLimites();
-  await olvidarPaso(s, duena.email);
-  const code = totp(duena.secret);
-  const a = await auth('login', { body: { email: duena.email, password: CLAVE_PRUEBA } });
-  assert.equal((await auth('mfa', { body: { challenge: a.data.challenge, code } })).status, 200);
-  const b = await auth('login', { body: { email: duena.email, password: CLAVE_PRUEBA } });
-  assert.equal((await auth('mfa', { body: { challenge: b.data.challenge, code } })).status, 401);
 });
 
 test('acceso directo a Supabase: sin el secreto del sitio no se entra ni con sesión válida', async () => {
@@ -91,10 +92,17 @@ test('HALLAZGO 1: cerrar sesión, desactivar la cuenta y rotar el secreto cortan
   assert.equal((await auth('logout', { token: uno.token })).status, 200);
   assert.deepEqual(await ambos(uno.token), [401, 401, 401], 'tras cerrar sesión');
 
-  const c = await auth('account-create', { token: (await entrar(s, duena)).token, body: { email: 'temp@ejemplo.test', name: 'Temporal', role: 'operaciones' } });
+  // Gestionar cuentas pide el código, aunque se haya entrado con la contraseña.
+  const verificada = async () => {
+    const { token } = await entrar(s, duena);
+    assert.equal((await auth('reauth', { token, body: { code: totp(duena.secret) } })).status, 200);
+    return token;
+  };
+  const c = await auth('account-create', { token: await verificada(), body: { email: 'temp@ejemplo.test', name: 'Temporal', role: 'operaciones' } });
+  assert.equal(c.status, 201, c.text);
   const temp = await alta(s, c.data.invite);
   assert.deepEqual(await ambos(temp.token), [200, 200, 200]);
-  const otra = await entrar(s, duena);
+  const otra = { token: await verificada() };
   assert.equal((await auth('account-update', { token: otra.token, body: { id: c.data.id, name: 'Temporal', role: 'operaciones', permissions: [], active: false } })).status, 200);
   assert.deepEqual(await ambos(temp.token), [401, 401, 401], 'cuenta desactivada');
   assert.equal((await entrar(s, temp)).status, 401, 'y no puede volver a entrar');
@@ -109,7 +117,8 @@ test('HALLAZGO 1: cerrar sesión, desactivar la cuenta y rotar el secreto cortan
   const yo = (await s.sitio('haki-auth', 'session', { token: cuarta.token })).data.session.accountId;
   await auth('sessions-close', { token: cuarta.token, body: { id: yo } });
   assert.deepEqual(await ambos(quinta.token), [401, 401, 401], 'cerrar en todos los dispositivos');
-  duena.token = (await entrar(s, duena)).token;
+  // Las pruebas siguientes invitan y gestionan cuentas: sesión con el código confirmado.
+  duena.token = await verificada();
 });
 
 test('falla cerrado: sin secretos configurados no hay acceso', async () => {

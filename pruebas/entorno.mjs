@@ -10,7 +10,7 @@ import pg from 'pg';
 pg.types.setTypeParser(20, Number);
 const root = path.join(import.meta.dirname, '..');
 export const leer = file => fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n');
-export const MIGRACIONES = ['supabase/migrations/20261202001048_haki_cuentas_sesiones.sql', 'supabase/migrations/20261202001405_haki_operaciones_seguras.sql'];
+export const MIGRACIONES = ['supabase/migrations/20261202001048_haki_cuentas_sesiones.sql', 'supabase/migrations/20261202001405_haki_operaciones_seguras.sql', 'supabase/migrations/20261208000000_haki_acceso_sin_codigo.sql'];
 export const sha = value => crypto.createHash('sha256').update(value).digest('hex');
 export const uuid = () => crypto.randomUUID();
 

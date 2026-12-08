@@ -1,8 +1,9 @@
-// HAKI accounts: individual login with a second factor, central sessions and
+// HAKI accounts: individual login (email and password; the second factor guards the
+// delicate actions), central sessions and
 // account management. Only HAKI's site calls it (x-haki-proxy); the session
 // token it returns goes to an HttpOnly cookie there and never to the browser's JS.
 import { Fail, ipKey, json, limit, newToken, readJson, requireProxy, requireSession, rpc, serve, sessionHash, sha256, TOKEN } from '../_shared/core.ts';
-import { checkPassword, hashPassword, inviteHash, newCode, newTotpSecret, normalCode, passwordProblem, recoveryHash, seal, totpStep, unseal } from '../_shared/credenciales.ts';
+import { checkPassword, hashPassword, inviteHash, newCode, newTotpSecret, passwordProblem, recoveryHash, seal, totpStep, unseal } from '../_shared/credenciales.ts';
 
 const WRONG = 'Los datos no son correctos.';
 const text = (value: unknown, max: number) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
@@ -32,31 +33,10 @@ async function login(request: Request, body: any) {
   await limit(`login-cuenta:${account}`, 60, 3600);
   const found = await rpc('haki_login_lookup', { p_email: email });
   if (!(await checkPassword(password, found?.passwordHash))) throw new Fail(401, 'Correo o contraseña incorrectos.');
-  const challenge = newToken();
-  await rpc('haki_challenge_open', { p_id_hash: await sha256(`challenge:${challenge}`), p_account: found.id, p_kind: 'mfa', p_secret: null });
-  return json({ mfa: true, challenge });
-}
-
-async function mfa(request: Request, body: any) {
-  await limit(`mfa-ip:${await ipKey(request)}`, 30, 900);
-  const id = await challengeHash(body.challenge);
-  const data = await rpc('haki_challenge_try', { p_id_hash: id, p_kind: 'mfa' });
-  if (!data) throw new Fail(401, 'El acceso expiró. Empieza de nuevo.', 'restart');
-  await limit(`mfa-cuenta:${data.accountId}`, 20, 3600);
+  // Decisión del dueño (07/12/2026): la contraseña abre la sesión. Las acciones delicadas
+  // siguen pidiendo el código de la app de verificación (reauth).
   const { token, hash } = await opened();
-  const code = text(body.code, 40).replace(/\s/g, '');
-  let ok = false;
-  if (/^\d{6}$/.test(code)) {
-    const step = await totpStep(await unseal(data.secret, data.accountId), code);
-    if (!step) throw new Fail(401, 'El código no es correcto.');
-    ok = await rpc('haki_mfa_accept', { p_id_hash: id, p_step: step, p_session: hash });
-    if (!ok) throw new Fail(401, 'Ese código ya se usó. Espera el siguiente y empieza de nuevo.', 'restart');
-  } else if (normalCode(code).length >= 12) {
-    const codeHash = await recoveryHash(code, data.accountId);
-    if (!(data.recovery || []).includes(codeHash)) throw new Fail(401, 'El código no es correcto.');
-    ok = await rpc('haki_recovery_accept', { p_id_hash: id, p_code_hash: codeHash, p_session: hash });
-  }
-  if (!ok) throw new Fail(401, 'El código no es correcto.');
+  if (!(await rpc('haki_login_open', { p_account: found.id, p_session: hash }))) throw new Fail(401, 'Correo o contraseña incorrectos.');
   return json({ ok: true, token, session: await rpc('haki_session_info', { p_session: hash }) });
 }
 
@@ -114,7 +94,6 @@ serve('haki-auth', async request => {
   }
   const body = await readJson(request, 8 * 1024);
   if (action === 'login') return login(request, body);
-  if (action === 'mfa') return mfa(request, body);
   if (action === 'alta') return enrollStart(request, body);
   if (action === 'alta-confirmar') return enrollConfirm(request, body);
   if (action === 'logout') {

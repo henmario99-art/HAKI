@@ -385,6 +385,7 @@ test('cierre: sin sesión no queda ninguna escritura y el panel nuevo sigue func
 
 test('reversa: vuelve a las funciones anteriores sin perder ventas, y se puede reaplicar', async () => {
   const antes = (await db.q('select count(*) n from haki_sales'))[0].n;
+  await db.q(leer('supabase/rollback/20261208000000.sql'));
   await db.q(leer('supabase/rollback/20261202001405.sql'));
   await db.q(leer('supabase/rollback/20261202001048.sql'));
   assert.equal((await db.q('select count(*) n from haki_sales'))[0].n, antes);

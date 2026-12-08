@@ -1,64 +1,144 @@
 import { useRef, useState, type ReactNode, type RefObject } from "react";
-import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, Text, TextInput, View, type TextInputProps } from "react-native";
+import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, Text, TextInput, useColorScheme, View, type TextInputProps } from "react-native";
+import { Eye, EyeOff } from "./icons";
 import type { Enrollment, HttpApi } from "./remote-api";
 
-const dark = { bg: "#0B0D0C", field: "#1C1F1D", ink: "#F1F3F0", muted: "#ABB4AE", hint: "#5B625D", error: "#F3A59C" };
+/** Plain colours: it shows before the data (and its palette) are loaded. It follows
+ * the phone's light or dark mode. */
+const light = { bg: "#FFFFFF", field: "#F4F5F3", line: "#E2E5E1", focus: "#0B0D0C", ink: "#0B0D0C", muted: "#6B716D", hint: "#A3A9A5", error: "#C2412D", button: "#0B0D0C", buttonInk: "#FFFFFF" };
+const dark = { bg: "#0B0D0C", field: "#171A18", line: "#2A2E2B", focus: "#F1F3F0", ink: "#F1F3F0", muted: "#9AA39D", hint: "#5B625D", error: "#F3A59C", button: "#F1F3F0", buttonInk: "#0B0D0C" };
+type Colors = typeof light;
+const font = { fontFamily: "DM Sans" } as const;
 
-/** Plain styles: it shows before the data (and its palette) are loaded. */
-function Frame({ title = "HAKI Admin", notice, error, children }: { title?: string; notice: string; error: string; children: ReactNode }) {
+function useColors(): Colors {
+  return useColorScheme() === "dark" ? dark : light;
+}
+
+function Frame({ title, notice, error, children }: { title: string; notice?: string; error: string; children: ReactNode }) {
+  const c = useColors();
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: dark.bg }}
-      contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: 30 }}
+      style={{ flex: 1, backgroundColor: c.bg }}
+      contentContainerStyle={{ flexGrow: 1, justifyContent: "center", paddingHorizontal: 28, paddingVertical: 48 }}
       keyboardShouldPersistTaps="handled"
     >
-      <View style={{ gap: 18, width: "100%", maxWidth: 460, alignSelf: "center" }}>
-        <Text style={{ fontSize: 32, fontWeight: "700", color: dark.ink }}>{title}</Text>
-        <Text style={{ color: dark.muted }}>{notice}</Text>
+      <View style={{ gap: 22, width: "100%", maxWidth: 400, alignSelf: "center" }}>
+        <View style={{ alignItems: "center", gap: 8, marginBottom: 10 }}>
+          <Text accessibilityRole="header" style={[font, { fontSize: 30, fontWeight: "700", letterSpacing: -0.7, color: c.ink, textAlign: "center" }]}>
+            {title}
+          </Text>
+          {notice ? <Text style={[font, { fontSize: 15, lineHeight: 21, color: c.muted, textAlign: "center" }]}>{notice}</Text> : null}
+        </View>
         {children}
-        {error ? <Text accessibilityRole="alert" style={{ color: dark.error }}>{error}</Text> : null}
+        {error ? (
+          <Text accessibilityRole="alert" style={[font, { fontSize: 14, lineHeight: 20, color: c.error, textAlign: "center" }]}>
+            {error}
+          </Text>
+        ) : null}
       </View>
     </ScrollView>
   );
 }
-function Input(props: TextInputProps & { label: string }) {
-  const { label, ...rest } = props;
+/** A labelled field. With `revealable`, an eye button shows or hides the password. */
+function Input(props: TextInputProps & { label: string; revealable?: boolean }) {
+  const { label, revealable, secureTextEntry, onFocus, onBlur, ...rest } = props;
+  const c = useColors();
+  const [focused, setFocused] = useState(false);
+  const [shown, setShown] = useState(false);
+  const EyeIcon = shown ? EyeOff : Eye;
   return (
-    <TextInput
-      accessibilityLabel={label}
-      placeholder={label}
-      placeholderTextColor={dark.hint}
-      autoCapitalize="none"
-      autoCorrect={false}
-      {...rest}
-      style={{ height: 52, borderRadius: 12, paddingHorizontal: 16, backgroundColor: dark.field, color: dark.ink, fontSize: 16 }}
-    />
+    <View style={{ gap: 8 }}>
+      <Text style={[font, { fontSize: 13, fontWeight: "600", color: c.muted, marginLeft: 4 }]}>{label}</Text>
+      <View style={{ justifyContent: "center" }}>
+        <TextInput
+          accessibilityLabel={label}
+          placeholderTextColor={c.hint}
+          autoCapitalize="none"
+          autoCorrect={false}
+          {...rest}
+          secureTextEntry={secureTextEntry && !shown}
+          onFocus={(e) => {
+            setFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            onBlur?.(e);
+          }}
+          style={[
+            font,
+            {
+              height: 54,
+              borderRadius: 14,
+              borderCurve: "continuous",
+              paddingLeft: 16,
+              paddingRight: revealable ? 54 : 16,
+              backgroundColor: c.field,
+              borderWidth: 1,
+              borderColor: focused ? c.focus : c.line,
+              color: c.ink,
+              fontSize: 17,
+            },
+            web ? ({ outlineStyle: "none" } as object) : null,
+          ]}
+        />
+        {revealable ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={shown ? "Ocultar contraseña" : "Mostrar contraseña"}
+            onPress={() => setShown((s) => !s)}
+            hitSlop={6}
+            style={({ pressed }) => ({ position: "absolute", right: 6, width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}
+          >
+            <EyeIcon size={21} color={c.muted} strokeWidth={2} />
+          </Pressable>
+        ) : null}
+      </View>
+    </View>
   );
 }
 function Primary({ title, busy, disabled, onPress }: { title: string; busy: boolean; disabled: boolean; onPress: () => void }) {
+  const c = useColors();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={title}
       onPress={onPress}
       disabled={disabled || busy}
-      style={{ height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", backgroundColor: dark.ink, opacity: disabled ? 0.5 : 1 }}
+      style={({ pressed }) => ({
+        height: 54,
+        marginTop: 6,
+        borderRadius: 27,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: c.button,
+        opacity: disabled ? 0.35 : pressed ? 0.8 : 1,
+        transform: [{ scale: pressed && !disabled ? 0.98 : 1 }],
+      })}
     >
-      {busy ? <ActivityIndicator color={dark.bg} /> : <Text style={{ color: dark.bg, fontWeight: "700", fontSize: 16 }}>{title}</Text>}
+      {busy ? <ActivityIndicator color={c.buttonInk} /> : <Text style={[font, { color: c.buttonInk, fontWeight: "700", fontSize: 17 }]}>{title}</Text>}
     </Pressable>
   );
 }
 function Quiet({ title, onPress }: { title: string; onPress: () => void }) {
+  const c = useColors();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={{ minHeight: 44, alignItems: "center", justifyContent: "center" }}>
-      <Text style={{ color: dark.muted, fontSize: 15 }}>{title}</Text>
+      <Text style={[font, { color: c.muted, fontSize: 15, fontWeight: "600" }]}>{title}</Text>
     </Pressable>
   );
 }
+function Note({ children }: { children: string }) {
+  const c = useColors();
+  return <Text style={[font, { color: c.muted, fontSize: 15, lineHeight: 21 }]}>{children}</Text>;
+}
 function Secret({ children }: { children: string }) {
+  const c = useColors();
   return (
-    <View style={{ borderRadius: 12, padding: 16, backgroundColor: dark.field }}>
-      <Text selectable style={{ color: dark.ink, fontSize: 16, lineHeight: 26, letterSpacing: 1, fontVariant: ["tabular-nums"] }}>{children}</Text>
+    <View style={{ borderRadius: 14, borderCurve: "continuous", padding: 16, backgroundColor: c.field, borderWidth: 1, borderColor: c.line }}>
+      <Text selectable style={{ color: c.ink, fontSize: 16, lineHeight: 26, letterSpacing: 1, fontVariant: ["tabular-nums"] }}>
+        {children}
+      </Text>
     </View>
   );
 }
@@ -96,8 +176,9 @@ function LoginForm({ formRef, onSubmit, children }: { formRef: RefObject<HTMLFor
 
 type Step = "login" | "code" | "invite" | "setup" | "recovery";
 
-/** Sign in with one's own account: email and password, then a second factor.
- * A new account starts with the invitation its owner gave. */
+/** Sign in with one's own account: email and password. (A server that still asks
+ * for the code of the verification app leads to that step.) A new account starts
+ * with the invitation its owner gave. */
 export function LoginScreen({ api, onDone, notice }: { api: HttpApi; onDone: () => void; notice?: string }) {
   const [step, setStep] = useState<Step>("login");
   const [email, setEmail] = useState("");
@@ -131,7 +212,9 @@ export function LoginScreen({ api, onDone, notice }: { api: HttpApi; onDone: () 
   };
   const signIn = () =>
     void run(async () => {
-      setChallenge(await api.login(email.trim(), password));
+      const next = await api.login(email.trim(), password);
+      if (next === null) return onDone();
+      setChallenge(next);
       setPassword("");
       go("code");
     });
@@ -162,7 +245,7 @@ export function LoginScreen({ api, onDone, notice }: { api: HttpApi; onDone: () 
 
   if (step === "code")
     return (
-      <Frame notice="Escribe el código de 6 números de tu app de verificación. Si perdiste el teléfono, usa un código de recuperación." error={error}>
+      <Frame title="Bienvenido de nuevo" notice="Escribe el código de 6 números de tu app de verificación." error={error}>
         <Input label="Código" value={code} onChangeText={setCode} onSubmitEditing={verify} autoFocus autoComplete="one-time-code" maxLength={24} />
         <Primary title="Entrar" busy={busy} disabled={code.trim().length < 6} onPress={verify} />
         <Quiet title="Volver" onPress={() => go("login")} />
@@ -181,8 +264,8 @@ export function LoginScreen({ api, onDone, notice }: { api: HttpApi; onDone: () 
       <Frame title={`Hola, ${setup.name}`} notice={`1. En tu app de verificación (Google Authenticator, Contraseñas de Apple…) añade esta clave para ${setup.email}:`} error={error}>
         <Secret>{setup.secret.match(/.{1,4}/g)!.join(" ")}</Secret>
         <Quiet title="Abrir en mi app de verificación" onPress={() => void Linking.openURL(setup.otpauth).catch(() => setError("No se pudo abrir. Copia la clave a mano."))} />
-        <Text style={{ color: dark.muted }}>2. Crea tu contraseña (12 caracteres o más) y escribe el código que muestra la app.</Text>
-        <Input label="Contraseña nueva" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" maxLength={200} />
+        <Note>2. Crea tu contraseña (12 caracteres o más) y escribe el código que muestra la app. Ese código se pide de nuevo antes de las acciones delicadas.</Note>
+        <Input label="Contraseña nueva" value={password} onChangeText={setPassword} secureTextEntry revealable autoComplete="new-password" maxLength={200} />
         <Input label="Código de 6 números" value={code} onChangeText={setCode} onSubmitEditing={enroll} keyboardType="number-pad" maxLength={7} />
         <Primary title="Crear mi cuenta" busy={busy} disabled={password.length < 12 || code.trim().length < 6} onPress={enroll} />
         <Quiet title="Volver" onPress={() => go("login")} />
@@ -190,18 +273,40 @@ export function LoginScreen({ api, onDone, notice }: { api: HttpApi; onDone: () 
     );
   if (step === "recovery")
     return (
-      <Frame title="Códigos de recuperación" notice="Guárdalos en un lugar privado: no se vuelven a mostrar. Cada uno sirve una vez para entrar si pierdes el teléfono." error={error}>
+      <Frame title="Códigos de recuperación" notice="Guárdalos en un lugar privado: no se vuelven a mostrar." error={error}>
         <Secret>{recovery.join("\n")}</Secret>
         <Primary title="Ya los guardé" busy={false} disabled={false} onPress={onDone} />
       </Frame>
     );
   return (
-    <Frame notice={notice || "Entra con tu cuenta."} error={error}>
+    <Frame title="Bienvenido de nuevo" notice={notice} error={error}>
       <LoginForm formRef={formRef} onSubmit={() => canSignIn && signIn()}>
-        <Input label="Correo" nativeID="haki-email" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="username" inputMode="email" maxLength={160} autoFocus />
+        <Input
+          label="Correo"
+          nativeID="haki-email"
+          placeholder="tucorreo@ejemplo.com"
+          value={email}
+          onChangeText={setEmail}
+          keyboardType="email-address"
+          autoComplete="username"
+          inputMode="email"
+          maxLength={160}
+          autoFocus
+        />
         {/* On the web Enter sends the form, so onSubmitEditing would sign in twice. */}
-        <Input label="Contraseña" nativeID="haki-password" value={password} onChangeText={setPassword} onSubmitEditing={web ? undefined : signIn} secureTextEntry autoComplete="current-password" maxLength={200} />
-        <Primary title="Continuar" busy={busy} disabled={!canSignIn} onPress={submitLogin} />
+        <Input
+          label="Contraseña"
+          nativeID="haki-password"
+          placeholder="Tu contraseña"
+          value={password}
+          onChangeText={setPassword}
+          onSubmitEditing={web ? undefined : signIn}
+          secureTextEntry
+          revealable
+          autoComplete="current-password"
+          maxLength={200}
+        />
+        <Primary title="Entrar" busy={busy} disabled={!canSignIn} onPress={submitLogin} />
       </LoginForm>
       <Quiet title="Tengo una invitación" onPress={() => go("invite")} />
     </Frame>
@@ -210,6 +315,7 @@ export function LoginScreen({ api, onDone, notice }: { api: HttpApi; onDone: () 
 
 /** Asked right before a delicate action (export, delete for good, accounts). */
 export function CodePrompt({ onConfirm, onCancel }: { onConfirm: (code: string) => Promise<void>; onCancel: () => void }) {
+  const c = useColors();
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -228,13 +334,13 @@ export function CodePrompt({ onConfirm, onCancel }: { onConfirm: (code: string) 
       accessibilityViewIsModal
       role="dialog"
       aria-modal
-      style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 1000, justifyContent: "center", padding: 24, backgroundColor: "rgba(0,0,0,0.6)" }}
+      style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 1000, justifyContent: "center", padding: 24, backgroundColor: "rgba(0,0,0,0.5)" }}
     >
-      <View style={{ gap: 16, width: "100%", maxWidth: 420, alignSelf: "center", borderRadius: 22, padding: 22, backgroundColor: dark.bg }}>
-        <Text style={{ fontSize: 20, fontWeight: "700", color: dark.ink }}>Confirma que eres tú</Text>
-        <Text style={{ color: dark.muted }}>Escribe el código de 6 números de tu app de verificación.</Text>
+      <View style={{ gap: 16, width: "100%", maxWidth: 400, alignSelf: "center", borderRadius: 24, borderCurve: "continuous", padding: 24, backgroundColor: c.bg }}>
+        <Text style={[font, { fontSize: 21, fontWeight: "700", letterSpacing: -0.3, color: c.ink }]}>Confirma que eres tú</Text>
+        <Note>Escribe el código de 6 números de tu app de verificación.</Note>
         <Input label="Código de verificación" value={code} onChangeText={setCode} onSubmitEditing={confirm} autoFocus keyboardType="number-pad" autoComplete="one-time-code" maxLength={7} />
-        {error ? <Text accessibilityRole="alert" style={{ color: dark.error }}>{error}</Text> : null}
+        {error ? <Text accessibilityRole="alert" style={[font, { fontSize: 14, color: c.error }]}>{error}</Text> : null}
         <Primary title="Confirmar" busy={busy} disabled={code.trim().length < 6} onPress={confirm} />
         <Quiet title="Cancelar" onPress={onCancel} />
       </View>

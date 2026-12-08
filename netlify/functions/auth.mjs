@@ -2,6 +2,7 @@ import { clearSession, edge, Fail, handle, json, readJson, requirePanel, session
 
 // Acceso de HAKI Admin. El token de sesión vive solo en la cookie HttpOnly:
 // nunca llega al JavaScript de la página.
+// 'mfa' queda mientras haya un haki-auth anterior que todavía pida el código al entrar.
 const PUBLIC = new Set(['login', 'mfa', 'alta', 'alta-confirmar']);
 const PRIVATE = new Set(['reauth', 'password', 'accounts', 'account-create', 'account-update', 'account-invite', 'sessions-close', 'audit', 'export']);
 

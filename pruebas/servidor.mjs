@@ -143,7 +143,5 @@ export async function entrar(s, persona) {
   await s.db.q('delete from haki_rate_limits');
   await olvidarPaso(s, persona.email);
   const l = await s.sitio('haki-auth', 'login', { method: 'POST', body: { email: persona.email, password: CLAVE_PRUEBA } });
-  if (l.status !== 200) return l;
-  const m = await s.sitio('haki-auth', 'mfa', { method: 'POST', body: { challenge: l.data.challenge, code: totp(persona.secret) } });
-  return { ...m, token: m.data.token };
+  return { ...l, token: l.data?.token };
 }

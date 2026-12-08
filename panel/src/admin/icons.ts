@@ -7,6 +7,8 @@ export { default as Camera } from "lucide-react-native/icons/camera";
 export { default as ChartColumn } from "lucide-react-native/icons/chart-column";
 export { default as Check } from "lucide-react-native/icons/check";
 export { default as Ellipsis } from "lucide-react-native/icons/ellipsis";
+export { default as Eye } from "lucide-react-native/icons/eye";
+export { default as EyeOff } from "lucide-react-native/icons/eye-off";
 export { default as ChevronDown } from "lucide-react-native/icons/chevron-down";
 export { default as ChevronLeft } from "lucide-react-native/icons/chevron-left";
 export { default as ChevronRight } from "lucide-react-native/icons/chevron-right";

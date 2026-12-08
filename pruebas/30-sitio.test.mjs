@@ -26,8 +26,7 @@ const llamar = async (name, query, { method = 'POST', body, cookie, headers = {}
 const entrar = async () => {
   await s.db.q('delete from haki_rate_limits');
   await olvidarPaso(s, duena.email);
-  const l = await llamar('auth', '?mode=login', { body: { email: duena.email, password: CLAVE_PRUEBA } });
-  return llamar('auth', '?mode=mfa', { body: { challenge: l.data.challenge, code: totp(duena.secret) } });
+  return llamar('auth', '?mode=login', { body: { email: duena.email, password: CLAVE_PRUEBA } });
 };
 
 test('HALLAZGO 1: el token vive solo en una cookie __Host- HttpOnly Secure SameSite=Strict', async () => {

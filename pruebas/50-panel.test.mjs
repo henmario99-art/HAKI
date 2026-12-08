@@ -76,7 +76,7 @@ test('HALLAZGO 6: cabeceras efectivas del panel y de la redirección', async () 
 test('HALLAZGO 3: alta con invitación, contraseña propia y verificación', async () => {
   await page.evaluateOnNewDocument(() => { try { if (!sessionStorage.x) { localStorage.setItem('@haki/admin/session/v1', 'token-viejo'); sessionStorage.x = 1; } } catch {} });
   await ir('/');
-  await ver('Entra con tu cuenta.');
+  await ver('Bienvenido de nuevo');
   await hasta(async () => !(await guardado()).includes('token-viejo'), 'borrado del token viejo');
   await tocar('Tengo una invitación');
   await escribir('Código de invitación', codigo);
@@ -145,29 +145,30 @@ test('HALLAZGO 1: cerrar sesión vuelve al acceso y la cookie copiada ya no sirv
   const c = (await page.cookies()).find(x => x.name === '__Host-haki_admin');
   await ir('/perfil/acceso');
   await tocar('Cerrar sesión');
-  await ver('Entra con tu cuenta.');
+  await ver('Bienvenido de nuevo');
   assert.ok(!(await page.cookies()).some(x => x.name === '__Host-haki_admin'));
   const r = await fetch(`${sitio.url}/.netlify/functions/panel?mode=snapshot`, { headers: { cookie: `__Host-haki_admin=${c.value}`, 'x-haki-panel': '1', 'sec-fetch-site': 'same-origin' } });
   assert.equal(r.status, 401);
   assert.deepEqual(dialogos, []);
 });
 
-test('volver a entrar: contraseña y código', async () => {
-  await olvidarPaso(s, correo);
+test('volver a entrar: correo y contraseña, en un formulario que el navegador puede guardar', async () => {
+  const form = await page.evaluate(() => {
+    const f = document.querySelector('form');
+    return f && [...f.querySelectorAll('input')].map(i => i.autocomplete);
+  });
+  assert.deepEqual(form, ['username', 'current-password']);
   await escribir('Correo', correo);
   await escribir('Contraseña', 'contraseña-equivocada');
-  await tocar('Continuar');
+  await tocar('Entrar');
   await ver('Correo o contraseña incorrectos.');
   await escribir('Contraseña', CLAVE_PRUEBA);
-  await tocar('Continuar');
-  await ver('app de verificación');
-  await escribir('Código', totp(secreto));
-  await tocar('Entrar');
+  await page.keyboard.press('Enter');
   await ver('Ventas');
 });
 
 test('cuenta desactivada con el panel abierto: se cierra en la siguiente acción', async () => {
   await s.db.q(`update haki_accounts set status='desactivada' where email=$1`, [correo]);
   await ir('/equipo');
-  await ver('Entra con tu cuenta.');
+  await ver('Bienvenido de nuevo');
 });

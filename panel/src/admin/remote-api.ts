@@ -152,9 +152,16 @@ export class HttpApi implements RemoteApi {
     this.session = (info.authenticated && info.session) || null;
     return Boolean(this.session);
   }
-  /** Email and password: gives a challenge for the second step, not a session. */
-  async login(email: string, password: string) {
-    return (await this.request<{ challenge: string }>("auth?mode=login", "POST", { email, password })).challenge;
+  /** Email and password open the session (null). A server that still asks for the
+   * code gives a challenge for that second step instead. */
+  async login(email: string, password: string): Promise<string | null> {
+    const done = await this.request<{ session?: Session; challenge?: string }>("auth?mode=login", "POST", { email, password });
+    if (done.session) {
+      this.session = done.session;
+      return null;
+    }
+    if (!done.challenge) throw new Error("No se pudo iniciar sesión. Inténtalo de nuevo.");
+    return done.challenge;
   }
   async verify(challenge: string, code: string) {
     this.session = (await this.request<{ session: Session }>("auth?mode=mfa", "POST", { challenge, code })).session;
