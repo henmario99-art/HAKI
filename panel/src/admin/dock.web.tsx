@@ -9,7 +9,7 @@ import {
 import { useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ProfileImage } from "./avatar";
-import { GLASS_MARGIN, glassTint } from "./dock-glass";
+import { GLASS_MARGIN, glassTint, SATURATION } from "./dock-glass";
 import { DockIcon, type DockIconName } from "./dock-icons";
 import {
   BAR,
@@ -56,7 +56,7 @@ const CSS = `
 [aria-current="page"] .haki-dock-plain { visibility: hidden; }
 [data-held] .haki-dock-filled { visibility: hidden; }
 [data-held] .haki-dock-plain { visibility: visible; }
-.haki-dock-glass { -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5); }
+.haki-dock-glass { -webkit-backdrop-filter: blur(.8px) saturate(${SATURATION}); backdrop-filter: blur(.8px) saturate(${SATURATION}); }
 @media (prefers-reduced-transparency: reduce) { .haki-dock-glass { background: var(--haki-dock-solid) !important; } }
 `;
 
@@ -181,8 +181,8 @@ export function Dock() {
       ? `rgba(26,28,27,${glassTint(true)})`
       : `rgba(255,255,255,${glassTint(false)})`,
     boxShadow: c.dark
-      ? "0 0 0 .5px rgba(255,255,255,.16), inset .6px .9px .7px rgba(255,255,255,.3), inset -.5px -.8px .6px rgba(255,255,255,.14), 0 5px 18px rgba(0,0,0,.28)"
-      : "0 0 0 .33px rgba(0,0,0,.14), inset .7px 1px .7px rgba(255,255,255,.95), inset -.6px -.9px .6px rgba(255,255,255,.75), 0 .5px .4px rgba(0,0,0,.16), 0 6px 20px rgba(0,0,0,.03)",
+      ? "0 0 0 .5px rgba(255,255,255,.16), 0 6px 22px rgba(0,0,0,.35)"
+      : "0 0 0 .33px rgba(0,0,0,.14), 0 .5px .4px rgba(0,0,0,.16), 0 6px 20px rgba(0,0,0,.03)",
   } as CSSProperties;
 
   const iconBox: CSSProperties = {

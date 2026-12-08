@@ -15,6 +15,8 @@ type GlassPose = {
   height: number;
   /** 0 = resting capsule (drawn by the page), 1 = all glass. */
   lift: number;
+  /** The bar's own refracting rim, at rest too: 0 = only the page's glass. */
+  rim: number;
   /** How much it enlarges the tab under it. */
   zoom: number;
   /** -1…1: where the capsule is heading and how fast. */
@@ -32,7 +34,9 @@ type GlassPose = {
 };
 
 /** How opaque the bar's glass is; dock.web.tsx paints its middle. */
-export const glassTint = (dark: boolean) => (dark ? 0.74 : 0.78);
+export const glassTint = (dark: boolean) => (dark ? 0.66 : 0.62);
+/** How much it strengthens the colours behind, there and here. */
+export const SATURATION = 1.3;
 
 const VERTEX = `attribute vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }`;
 
@@ -40,7 +44,7 @@ const FRAGMENT = `
 precision highp float;
 uniform sampler2D uPage, uBlur, uInk;
 uniform vec2 uRegion, uBar, uCenter, uHalf, uView;
-uniform float uScale, uMargin, uLift, uMotion, uDark, uReach, uScroll, uZoom, uTint, uSeen;
+uniform float uScale, uMargin, uLift, uRim, uMotion, uDark, uReach, uScroll, uZoom, uTint, uSeen;
 uniform vec3 uGround;
 // Centre, left and right of each tab.
 uniform vec3 uTabs[8];
@@ -73,15 +77,22 @@ vec2 pageAt(vec2 p) {
   return clamp(q / vec2(uRegion.x, uRegion.y + 2. * uReach), 0., 1.);
 }
 
-// The bar's own glass: as soft as the page's live one, so nothing jumps when
-// the lens comes and goes. Its edge bends the page inwards a little.
+// The bar's own glass: nearly clear, and its edge squeezes the page in
+// towards the rim like a thick drop. Never so hard that it folds over: that
+// would show what is under the bar again, upside down and readable.
 vec3 glass(vec2 p, float d, vec2 n) {
   float s = uBar.y / 62.;
-  float bend = bezel(clamp(1. + d / (13. * s), 0., 1.));
-  vec2 uv = pageAt(p - n * bend * 4. * s);
-  vec3 color = blurAt3(uv);
-  float rim = exp(d / 9.);
-  return mix(color, material(), mix(uTint, .86, rim * .55));
+  float t = clamp(1. + d / (13. * s), 0., 1.);
+  // Its slope stays under one, so every point of the rim shows a different
+  // point of the page, in order.
+  vec2 uv = pageAt(p - n * t * t * 6.2 * s);
+  // Squeezed, the page also smears: softer the nearer the rim.
+  vec3 color = mix(pageAt3(uv), blurAt3(uv), .28 + .5 * t);
+  // The middle of the bar is the browser's: the same colours, so that the
+  // two meet without a seam.
+  color = clamp(mix(vec3(dot(color, vec3(.213, .715, .072))), color, ${SATURATION.toFixed(2)}), 0., 1.);
+  float rim = exp(d / 9.) * smoothstep(-8.4, -.5, d / s);
+  return mix(color, material(), mix(uTint, .78, rim * .55));
 }
 
 // Page and bar at one point, without the tabs.
@@ -123,8 +134,11 @@ void main() {
   if (bd < 1. && bd > -14.) {
     vec2 bn = normalOf(bq, uBar * .5, br);
     // Never as deep as the tabs, which are under it.
-    float mask = smoothstep(-10.4, -8.4, bd * 62. / uBar.y) * (1. - smoothstep(-.6, .6, bd)) * uLift;
+    float mask = smoothstep(-10.4, -8.4, bd * 62. / uBar.y) * (1. - smoothstep(-.6, .6, bd)) * max(uLift, uRim);
     vec3 color = glass(p, bd, bn);
+    // The resting capsule, drawn by the page, reaches under this rim.
+    float tab = box(p - uCenter, uHalf, uHalf.y);
+    color = mix(color, vec3(uDark), (1. - smoothstep(-.5, .5, tab)) * mix(.09, .15, uDark) * step(uLift, .001));
     // Light on the very edge.
     float lit = pow(abs(dot(bn, normalize(vec2(-.5, -.87)))), 2.);
     float edge = smoothstep(-1.2, -.5, bd);
@@ -138,37 +152,38 @@ void main() {
     float d = box(q, uHalf, radius);
     // Soft shadow, dropped below the lens.
     float below = box(q - vec2(0., 10.), uHalf - 6., radius);
-    float shade = uLift * mix(.045, .26, uDark) * (1. - smoothstep(-3., 14., below));
+    float shade = uLift * mix(.07, .3, uDark) * (1. - smoothstep(-3., 14., below));
     float body = 1. - smoothstep(-.5, .5, d);
     if (d < 26.) {
       vec4 over = vec4(0., 0., 0., shade * (1. - body));
       if (body > 0.) {
         vec2 n = normalOf(q, uHalf, radius);
-        // The tabs bend inwards, only just: their strokes keep their shape.
+        // The tabs bend inwards: strokes stretch out to the edge.
         float t = clamp(1. + d / 15., 0., 1.);
-        // A lower lens has a thinner edge, below most of all.
+        // A lower lens has a thinner edge, below most of all: the labels stay
+        // readable while the icons run into the edge above.
         float low = min(1., uHalf.y / 38.5);
         float thin = mix(sqrt(low), max(.3, 2. * low - 1.), max(0., n.y));
-        float bend = pow(clamp(1. + d / (12. * thin), 0., 1.), 1.35) * .8 * thin;
+        float bend = pow(clamp(1. + d / (12. * thin), 0., 1.), 1.35) * 12.5 * thin;
         // What is below bends outwards, except at the very edge.
         float depth = max(0., -d);
         vec3 color;
         // Soft shade inside, above and on the sides; white on the very edge.
-        float ring = exp(-pow((depth - 10.5) / 5., 2.)) * mix(.045, .1, uDark) * smoothstep(.55, -.4, n.y) * uLift;
+        float ring = exp(-pow((depth - 10.5) / 5., 2.)) * mix(.085, .12, uDark) * smoothstep(.55, -.4, n.y) * uLift;
         float wash = smoothstep(-5., -.5, d) * mix(.28, .12, uDark) * (.4 + .6 * abs(n.y)) * uLift;
         if (depth > 20.) {
           vec4 ink = strokes(p);
           color = mix(ground(p), vec3(.2 * uDark), ring) * (1. - ink.a) + ink.rgb;
         } else {
-          // The faintest spectrum: each colour bends a little differently.
+          // A small spectrum: each colour bends a little differently.
           vec3 sum = vec3(0.), weight = vec3(0.);
-          for (int i = 0; i < 3; i++) {
-            float k = float(i) / 2.;
+          for (int i = 0; i < 9; i++) {
+            float k = float(i) / 8.;
             vec3 w = max(vec3(0.), 1. - abs(vec3(k) - vec3(.1, .5, .9)) * 1.9);
             float turn = (k - .5) * 2.;
-            vec2 skew = n.yx * turn * t * t * t * .5 * thin;
+            vec2 skew = n.yx * turn * t * t * t * 4. * thin;
             vec4 ink = strokes(p - (n * bend + skew) * uLift);
-            float out_ = 3. * sin(3.1416 * clamp(depth / 20., 0., 1.)) - 3. * exp(-depth / 1.2);
+            float out_ = 5. * sin(3.1416 * clamp(depth / 20., 0., 1.)) - 5. * exp(-depth / 1.2);
             vec3 c = ground(p + (n * out_ - skew) * uLift);
             c = mix(mix(c, vec3(.2 * uDark), ring), vec3(1.), wash);
             sum += (c * (1. - ink.a) + ink.rgb) * w;
@@ -182,7 +197,7 @@ void main() {
         // Faint iridescence all along the rim.
         vec3 rainbow = .5 + .5 * cos(6.2832 * (d * .11 + n.x * .22 + n.y * .3 + vec3(0., .33, .67)));
         float film = smoothstep(-9., -5., d) * (1. - smoothstep(-2., -.6, d));
-        color = mix(color, color * (.8 + .4 * rainbow), film * (.03 + .05 * abs(uMotion)) * uLift);
+        color = mix(color, color * (.8 + .4 * rainbow), film * (.1 + .2 * abs(uMotion)) * uLift);
         // Hairline outline.
         float line = smoothstep(-.9, -.4, d);
         color = mix(color, vec3(.5), line * uLift * (.34 + .14 * n.y));
@@ -206,6 +221,7 @@ const UNIFORMS = [
   "uScale",
   "uMargin",
   "uLift",
+  "uRim",
   "uMotion",
   "uDark",
   "uReach",
@@ -419,6 +435,7 @@ export class DockGlass {
     gl.uniform1f(this.at("uScale"), this.scale);
     gl.uniform1f(this.at("uMargin"), GLASS_MARGIN);
     gl.uniform1f(this.at("uLift"), this.hasInk ? pose.lift : 0);
+    gl.uniform1f(this.at("uRim"), pose.rim);
     gl.uniform1f(this.at("uMotion"), pose.motion);
     gl.uniform1f(this.at("uDark"), this.dark ? 1 : 0);
     gl.uniform1f(this.at("uReach"), REACH);
