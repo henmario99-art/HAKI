@@ -15,7 +15,8 @@ export default handle('auth', async (request, context) => {
     const panel = request.headers.get('x-haki-panel') === '1';
     if (!session) return json({ authenticated: false });
     const { status, data } = await call('session', { session });
-    if (status === 200) return json({ authenticated: true, ...(panel ? { session: data.session } : {}) });
+    // Al abrir el panel la cookie se renueva otros 90 días.
+    if (status === 200) return json({ authenticated: true, ...(panel ? { session: data.session } : {}) }, 200, panel ? { 'set-cookie': setSession(session) } : {});
     if (status === 401) return json({ authenticated: false }, 200, { 'set-cookie': clearSession() });
     throw new Fail(503, 'No se pudo revisar la sesión.');
   }

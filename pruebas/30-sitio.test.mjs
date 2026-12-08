@@ -33,11 +33,13 @@ test('HALLAZGO 1: el token vive solo en una cookie __Host- HttpOnly Secure SameS
   const r = await entrar();
   assert.equal(r.status, 200, r.text);
   assert.equal(r.cookies.length, 1);
-  assert.match(r.cookies[0], /^__Host-haki_admin=[\w-]{43}; Path=\/; HttpOnly; Secure; SameSite=Strict; Max-Age=43200$/);
+  assert.match(r.cookies[0], /^__Host-haki_admin=[\w-]{43}; Path=\/; HttpOnly; Secure; SameSite=Strict; Max-Age=7776000$/);
   const token = r.cookies[0].split(/[=;]/)[1];
   assert.ok(!r.text.includes(token) && !/"token"/.test(r.text), 'nunca en el cuerpo');
   const cookie = `__Host-haki_admin=${token}`;
-  assert.equal((await llamar('auth', '', { method: 'GET', cookie })).data.session.role, 'propietario');
+  const abierta = await llamar('auth', '', { method: 'GET', cookie });
+  assert.equal(abierta.data.session.role, 'propietario');
+  assert.deepEqual(abierta.cookies, [r.cookies[0]], 'abrir el panel renueva la cookie 90 días');
   assert.equal((await llamar('panel', '?mode=snapshot', { method: 'GET', cookie })).status, 200);
   const sal = await llamar('auth', '?mode=logout', { cookie });
   assert.equal(sal.status, 200);

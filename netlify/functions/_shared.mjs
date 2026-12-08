@@ -94,8 +94,8 @@ export function sessionToken(request) {
   return '';
 }
 const ATTRIBUTES = 'Path=/; HttpOnly; Secure; SameSite=Strict';
-/** 12 h como máximo; el servidor la cierra antes si pasa 60 min sin uso. */
-export const setSession = token => `${COOKIE}=${token}; ${ATTRIBUTES}; Max-Age=43200`;
+/** 90 días, renovada cada vez que se abre el panel (como la sesión en el servidor). */
+export const setSession = token => `${COOKIE}=${token}; ${ATTRIBUTES}; Max-Age=7776000`;
 /** Borra también la cookie del acceso anterior. */
 export const clearSession = () => [`${COOKIE}=; ${ATTRIBUTES}; Max-Age=0`, `haki_admin=; ${ATTRIBUTES}; Max-Age=0`];
 

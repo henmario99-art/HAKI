@@ -48,6 +48,12 @@ test('inicio de sesión: correo y contraseña abren la sesión, y el mensaje no 
   assert.equal((await admin('snapshot', { token: l.data.token })).status, 200);
   assert.equal((await auth('mfa', { body: { challenge: 'x'.repeat(43), code: '123456' } })).status, 401, 'ya no hay segundo paso público');
   assert.ok(!JSON.stringify(await s.db.q('select * from haki_admin_sessions')).includes(l.data.token));
+  // La sesión queda guardada 90 días, y cada uso la renueva.
+  const vence = async () => (await s.db.q(`select extract(epoch from max(expires_at) - now())/86400 as dias from haki_admin_sessions`))[0].dias;
+  assert.ok((await vence()) > 89.9, 'sesión de 90 días');
+  await s.db.q(`update haki_admin_sessions set expires_at = now() + interval '1 day', last_used_at = now() - interval '30 days'`);
+  assert.equal((await admin('snapshot', { token: l.data.token })).status, 200, '30 días sin uso: sigue abierta');
+  assert.ok((await vence()) > 89.9, 'el uso la renueva');
 });
 
 test('la contraseña sola no autoriza acciones delicadas: piden el código, y no se reutiliza', async () => {

@@ -34,7 +34,7 @@ test('sesión: sin sesión, vencida, inactiva, revocada y cuenta desactivada →
   await falla(info(sha('nadie')), 'HK401');
   assert.equal((await info(dueno.sesion)).role, 'propietario');
   const s1 = await sesion(db, vendedor.id);
-  await db.q(`update haki_admin_sessions set last_used_at=now()-interval '61 minutes' where token_hash=$1`, [s1]);
+  await db.q(`update haki_admin_sessions set last_used_at=now()-interval '91 days' where token_hash=$1`, [s1]);
   await falla(info(s1), 'HK401');
   const s2 = await sesion(db, vendedor.id);
   await db.q(`update haki_admin_sessions set expires_at=now()-interval '1 second' where token_hash=$1`, [s2]);
