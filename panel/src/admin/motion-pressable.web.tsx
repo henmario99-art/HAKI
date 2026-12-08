@@ -60,8 +60,6 @@ export function MotionPressable({
         tint={glassTint}
         backdropBlur={barSide || melts ? 7 : 0}
         topFade={!!barSide}
-        // Only the floating "+" melts into the bar: it is a round lens.
-        lens={melts}
       />
       <View
         pointerEvents="none"

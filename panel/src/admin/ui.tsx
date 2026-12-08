@@ -428,36 +428,19 @@ export function SearchField({
 }) {
   const c = usePalette();
   const muted = plain ? c.muted : "#68716B";
-  // Web, over the page: a glass of its own, so the list passing under it
-  // shows as colour while its magnifier and text stay sharp.
-  const glass =
-    plain && Platform.OS === "web"
-      ? ({
-          backgroundColor: `color-mix(in srgb, ${c.field} 72%, transparent)`,
-          backdropFilter: "blur(16px) saturate(1.6)",
-          WebkitBackdropFilter: "blur(16px) saturate(1.6)",
-          borderWidth: 0,
-          boxShadow: c.dark
-            ? "0 0 0 .5px rgba(255,255,255,.14), inset .5px .8px .6px rgba(255,255,255,.22)"
-            : "0 0 0 .5px rgba(0,0,0,.1), inset .6px .9px .6px rgba(255,255,255,.95), 0 1px 3px rgba(0,0,0,.04)",
-        } as object)
-      : null;
   return (
     <View
-      style={[
-        {
-          height: plain ? 42 : 44,
-          backgroundColor: plain ? c.field : c.dark ? "#EFEFEF" : "#fff",
-          borderWidth: plain ? 1 : 0,
-          borderColor: c.line,
-          borderRadius: 24,
-          flexDirection: "row",
-          alignItems: "center",
-          paddingHorizontal: 14,
-          gap: 9,
-        },
-        glass,
-      ]}
+      style={{
+        height: plain ? 42 : 44,
+        backgroundColor: plain ? c.field : c.dark ? "#EFEFEF" : "#fff",
+        borderWidth: plain ? 1 : 0,
+        borderColor: c.line,
+        borderRadius: 24,
+        flexDirection: "row",
+        alignItems: "center",
+        paddingHorizontal: 14,
+        gap: 9,
+      }}
     >
       <Search color={muted} size={18} />
       <TextInput

@@ -6,16 +6,13 @@ import { paintDom, type Area } from "./dock-paint";
 /** Room around the bar for the grown capsule and its shadow. */
 export const GLASS_MARGIN = 26;
 /** Page pictured above and below that, so scrolling can slide the picture. */
-export const REACH = 260;
+const REACH = 130;
 
 type GlassPose = {
   /** Centre of the capsule, from the left edge of the bar. */
   x: number;
   width: number;
   height: number;
-  /** How much of the bar's resting edge is drawn (0 while the lens is up,
-   * which draws it itself). */
-  edge: number;
   /** 0 = resting capsule (drawn by the page), 1 = all glass. */
   lift: number;
   /** How much it enlarges the tab under it. */
@@ -44,9 +41,6 @@ type GlassPose = {
 export const glassTint = (dark: boolean) => (dark ? 0.5 : 0.36);
 /** The held lens keeps this much of the bar's veil: nearly none. */
 const LENS_CLEAR = 0.25;
-/** The lens's rim: how far outside it the edge reaches, and how deep the band
- * is where things curve (pt). Measured on video 3. */
-const LENS_RIM = { pull: 9, width: 16 };
 /** How much it strengthens the colours behind, there and here. */
 export const SATURATION = 1.3;
 
@@ -54,11 +48,10 @@ const VERTEX = `attribute vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }
 
 const FRAGMENT = `
 #define LENS_CLEAR ${LENS_CLEAR.toFixed(2)}
-#define RIM vec2(${LENS_RIM.pull.toFixed(1)}, ${LENS_RIM.width.toFixed(1)})
 precision highp float;
 uniform sampler2D uPage, uBlur, uInk;
 uniform vec2 uRegion, uBar, uCenter, uHalf, uView, uLight;
-uniform float uEdge, uNeck, uScale, uMargin, uLift, uMotion, uDark, uReach, uScroll, uZoom, uTint, uSeen;
+uniform float uNeck, uScale, uMargin, uLift, uMotion, uDark, uReach, uScroll, uZoom, uTint, uSeen;
 uniform vec3 uGround;
 // Centre, left and right of each tab.
 uniform vec3 uTabs[8];
@@ -118,13 +111,16 @@ vec3 glass(vec2 p, float d, vec2 n) {
   return mix(color, material(), mix(tint, .78, rim * .55));
 }
 
-// What the lens shows of the page: one even, nearly clear glass. The bar's own
-// edge and outline are not seen through it, as in the native one.
-vec3 lensGround(vec2 p) {
-  vec2 uv = pageAt(p);
-  vec3 color = mix(pageAt3(uv), blurAt3(uv), .12);
-  color = clamp(mix(vec3(dot(color, vec3(.213, .715, .072))), color, ${SATURATION.toFixed(2)}), 0., 1.);
-  return mix(color, material(), tint);
+// Page and bar at one point, without the tabs.
+vec3 ground(vec2 p) {
+  vec2 q = p - uMargin - uBar * .5;
+  float r = uBar.y * .5;
+  float d = box(q, uBar * .5, r);
+  vec3 color = pageAt3(pageAt(p));
+  if (d < .6) color = mix(color, glass(p, d, normalOf(q, uBar * .5, r)), 1. - smoothstep(-.6, .6, d));
+  // The bar's outline, stronger below.
+  float line = (1. - smoothstep(.1, .8, abs(d))) * mix(.06, .16, smoothstep(0., r, q.y));
+  return mix(color, vec3(.35 * uDark), line);
 }
 
 // The tabs as the lens shows them: filled, each a little larger.
@@ -155,8 +151,8 @@ void main() {
   if (bd < 1. && bd > -14.) {
     vec2 bn = normalOf(bq, uBar * .5, br);
     // Never as deep as the tabs, which are under it.
-    // With the bubble open, or at rest once the page is pictured.
-    float mask = smoothstep(-10.4, -8.4, bd * 62. / uBar.y) * (1. - smoothstep(-.6, .6, bd)) * max(uLift, uEdge);
+    // Only while the bubble is open: at rest the page under the bar is never bent.
+    float mask = smoothstep(-10.4, -8.4, bd * 62. / uBar.y) * (1. - smoothstep(-.6, .6, bd)) * uLift;
     vec3 color = glass(p, bd, bn);
     // Light on the very edge.
     float lit = pow(abs(dot(bn, lightDir())), 2.);
@@ -182,43 +178,40 @@ void main() {
       vec4 over = vec4(0., 0., 0., shade * (1. - body));
       if (body > 0.) {
         vec2 n = normalOf(q, uHalf, radius);
-        float depth = max(0., -d);
+        // The tabs bend inwards: strokes stretch out to the edge.
+        float t = clamp(1. + d / 15., 0., 1.);
         // A lower lens has a thinner edge, below most of all: the labels stay
-        // readable.
+        // readable while the icons run into the edge above.
         float low = min(1., uHalf.y / 38.5);
         float thin = mix(sqrt(low), max(.3, 2. * low - 1.), max(0., n.y));
-        // The rim, as in the native glass (video 3): what lies just outside
-        // the lens is drawn into its edge, squeezed and curved along it, and
-        // straightens out towards the middle. Its slope never reaches zero, so
-        // nothing folds over.
-        float rim = pow(clamp(1. - depth / RIM.y, 0., 1.), 2.);
-        float pull = RIM.x * thin * rim;
+        float bend = pow(clamp(1. + d / (12. * thin), 0., 1.), 1.35) * 12.5 * thin;
+        // What is below bends outwards, except at the very edge.
+        float depth = max(0., -d);
         // A dome, not a flat pane: it enlarges most in the middle and less and
         // less towards the rim, with no step between the two.
         float dome = 1. - .09 * uLift * sqrt(clamp(depth / max(uHalf.y, 1.), 0., 1.));
         p = uCenter + q * dome;
-        // The neck is thin glass: it barely bends what is under it.
-        float wet = (1. - smoothstep(0., 4., own)) * uLift;
-        // Colours split only while it moves: still, the edge is clean.
-        float split = clamp(abs(uMotion) * 1.6, 0., 1.);
+        float wet = 1. - smoothstep(0., 4., own);
         vec3 color;
-        // A faint light just inside the edge; no shade inside, as the native one.
-        float wash = smoothstep(-4., -.5, d) * mix(.16, .08, uDark) * uLift;
-        if (depth >= RIM.y || split < .02) {
-          vec2 at = p + n * pull * wet;
-          vec4 ink = strokes(at);
-          color = mix(lensGround(at), vec3(1.), wash) * (1. - ink.a) + ink.rgb;
+        // Soft shade inside, above and on the sides; white on the very edge.
+        float ring = exp(-pow((depth - 10.5) / 5., 2.)) * mix(.085, .12, uDark) * smoothstep(.55, -.4, n.y) * uLift;
+        float wash = smoothstep(-5., -.5, d) * mix(.28, .12, uDark) * (.4 + .6 * abs(n.y)) * uLift;
+        if (depth > 20.) {
+          vec4 ink = strokes(p);
+          color = mix(ground(p), vec3(.2 * uDark), ring) * (1. - ink.a) + ink.rgb;
         } else {
           // A small spectrum: each colour bends a little differently.
           vec3 sum = vec3(0.), weight = vec3(0.);
-          for (int i = 0; i < 7; i++) {
-            float k = float(i) / 6.;
+          for (int i = 0; i < 9; i++) {
+            float k = float(i) / 8.;
             vec3 w = max(vec3(0.), 1. - abs(vec3(k) - vec3(.1, .5, .9)) * 1.9);
             float turn = (k - .5) * 2.;
-            vec2 skew = n.yx * turn * rim * rim * 3.5 * thin * split;
-            vec2 at = p + (n * pull + skew) * wet;
-            vec4 ink = strokes(at);
-            vec3 c = mix(lensGround(at), vec3(1.), wash);
+            vec2 skew = n.yx * turn * t * t * t * 4. * thin;
+            // The neck is thin glass: it barely bends what is under it.
+            vec4 ink = strokes(p - (n * bend + skew) * uLift * wet);
+            float out_ = 5. * sin(3.1416 * clamp(depth / 20., 0., 1.)) - 5. * exp(-depth / 1.2);
+            vec3 c = ground(p + (n * out_ - skew) * uLift * wet);
+            c = mix(mix(c, vec3(.2 * uDark), ring), vec3(1.), wash);
             sum += (c * (1. - ink.a) + ink.rgb) * w;
             weight += w;
           }
@@ -230,7 +223,7 @@ void main() {
         // Faint iridescence all along the rim.
         vec3 rainbow = .5 + .5 * cos(6.2832 * (d * .11 + n.x * .22 + n.y * .3 + vec3(0., .33, .67)));
         float film = smoothstep(-9., -5., d) * (1. - smoothstep(-2., -.6, d));
-        color = mix(color, color * (.8 + .4 * rainbow), film * .25 * split * uLift);
+        color = mix(color, color * (.8 + .4 * rainbow), film * (.1 + .2 * abs(uMotion)) * uLift);
         // A glint on the rim facing the light, a fainter one opposite.
         vec2 sun = lightDir();
         float band = smoothstep(-7., -1.6, d) * (1. - smoothstep(-1., -.2, d));
@@ -259,7 +252,6 @@ const UNIFORMS = [
   "uView",
   "uLight",
   "uNeck",
-  "uEdge",
   "uScale",
   "uMargin",
   "uLift",

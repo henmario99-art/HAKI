@@ -15,10 +15,6 @@ export interface GlassSurfaceProps {
   topFade?: boolean;
   /** Web: without a shadow, for what carries its own. */
   flat?: boolean;
-  /** Web, a round floating button: a lens with a sharp rim, clearer at its
-   * edge and more diffuse behind its symbol, so it reads over a photo, a price
-   * or white alike. */
-  lens?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
