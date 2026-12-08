@@ -40,6 +40,8 @@ import { CalendarPicker, IconButton, T } from "./ui";
 const isWeb = Platform.OS === "web";
 /** The chosen day's capsule (letter and number) and where they sit (pt). */
 const DAY = { width: 42, height: 58, top: 5, letterTop: 12, numberTop: 34 };
+/** How much the dragged capsule enlarges the days under it. */
+const DAY_LENS = 0.2;
 /** Flat glass: a faint veil with a fine edge. */
 const capsuleLook = (dark: boolean) =>
   dark
@@ -221,6 +223,29 @@ function Week({
       { scale: 1 + held.get() * 0.06 },
     ],
   }));
+  // While dragged, the capsule is a lens: the days under it are enlarged
+  // inside it, and stay sharp and still outside.
+  const lensBox = useAnimatedStyle(() => ({
+    opacity: Math.min(1, held.get() * 1.6) * shown.get(),
+    transform: [
+      { translateX: (position.get() + 0.5) * cell - DAY.width / 2 },
+      { scale: 1 + held.get() * 0.06 },
+    ],
+  }));
+  const lensRow = useAnimatedStyle(() => {
+    const k = 1 + DAY_LENS * held.get();
+    // Enlarged about the capsule's middle, whatever the row's own origin.
+    const middle = (position.get() + 0.5) * cell;
+    const ox = rowWidth / 2;
+    const oy = -DAY.top + weekRowHeight / 2;
+    return {
+      transform: [
+        { translateX: DAY.width / 2 - ox + k * (ox - middle) },
+        { translateY: (k - 1) * (oy - DAY.height / 2) },
+        { scale: k },
+      ],
+    };
+  });
   return (
     <>
       <GestureDetector gesture={swipe}>
@@ -250,6 +275,77 @@ function Week({
                   circle,
                 ]}
               />
+          )}
+          {cell > 0 && animate && (
+            <Animated.View
+              pointerEvents="none"
+              aria-hidden
+              importantForAccessibility="no-hide-descendants"
+              style={[
+                {
+                  position: "absolute",
+                  left: 0,
+                  top: DAY.top,
+                  width: DAY.width,
+                  height: DAY.height,
+                  borderRadius: DAY.width / 2,
+                  overflow: "hidden",
+                  zIndex: 1,
+                },
+                lensBox,
+              ]}
+            >
+              <Animated.View
+                style={[
+                  {
+                    position: "absolute",
+                    left: 0,
+                    top: -DAY.top,
+                    width: rowWidth,
+                    height: weekRowHeight,
+                    flexDirection: "row",
+                    backgroundColor: c.bg,
+                  },
+                  lensRow,
+                ]}
+              >
+                {days.map((d, i) => (
+                  <View
+                    key={i}
+                    style={{ flex: 1, height: weekRowHeight, alignItems: "center" }}
+                  >
+                    <T
+                      size={11}
+                      weight="500"
+                      style={{ position: "absolute", top: DAY.letterTop }}
+                    >
+                      {["L", "M", "M", "J", "V", "S", "D"][i]}
+                    </T>
+                    <T
+                      size={17}
+                      weight="600"
+                      style={{ position: "absolute", top: DAY.numberTop }}
+                    >
+                      {Number(d.slice(-2))}
+                    </T>
+                  </View>
+                ))}
+              </Animated.View>
+              {/* The capsule's own glass, over what it enlarges. */}
+              <View
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  borderRadius: DAY.width / 2,
+                  borderWidth: 1,
+                  borderColor: look.line,
+                  backgroundColor: look.fill,
+                }}
+              />
+            </Animated.View>
           )}
           {days.map((d, i) => (
             <Day

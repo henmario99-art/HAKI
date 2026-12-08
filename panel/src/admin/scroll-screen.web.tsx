@@ -71,22 +71,48 @@ const dies = (from: number, to: number) =>
     )
     .join(", ");
 
+/** How much of the page's colour veils the list under the header, from just
+ * below the status bar down to where the glass ends (%), and the blur there
+ * (pt): the list keeps its colours and the soft shapes of its photos, and its
+ * letters no longer compete with the header's. */
+const UNDER_HEADER = { veil: [80, 70, 60], blur: 14, tailBlur: 3 };
+
 /** Blurs more towards the top, under a wash of the page's own colour: none of
- * the list shows at the very top, where the page ends under the status bar and
- * anything would be cut in a straight line. */
-function EdgeGlass({ background }: { background: string }) {
+ * the list shows under the status bar (`solid` pt), where the page ends and
+ * anything would be cut in a straight line. Below it the list shows through,
+ * little by little. */
+function EdgeGlass({
+  background,
+  solid,
+}: {
+  background: string;
+  solid: number;
+}) {
   const layer = { position: "absolute", inset: 0 } as const;
   const wash = (amount: number) =>
     `color-mix(in srgb, ${background} ${amount}%, transparent)`;
   const at = (before: number) => `calc(100% - ${before}px)`;
+  const [high, mid, low] = UNDER_HEADER.veil;
   return (
     <>
-      <div style={{ ...layer, ...blur(1.5), ...mask(dies(TAIL - 8, 0)) }} />
-      <div style={{ ...layer, ...blur(6), ...mask(dies(TAIL + 6, 12)) }} />
       <div
         style={{
           ...layer,
-          backgroundImage: `linear-gradient(to bottom, ${background}, ${wash(97)} ${at(TAIL + 30)}, ${wash(88)} ${at(TAIL + 6)}, ${wash(72)} ${at(TAIL - 4)}, ${wash(48)} ${at(TAIL - 13)}, ${wash(24)} ${at(TAIL - 21)}, ${wash(8)} ${at(TAIL - 28)}, ${wash(0)})`,
+          ...blur(UNDER_HEADER.tailBlur),
+          ...mask(dies(TAIL - 8, 0)),
+        }}
+      />
+      <div
+        style={{
+          ...layer,
+          ...blur(UNDER_HEADER.blur),
+          ...mask(dies(TAIL + 6, 12)),
+        }}
+      />
+      <div
+        style={{
+          ...layer,
+          backgroundImage: `linear-gradient(to bottom, ${background}, ${background} ${solid}px, ${wash(high)} ${solid + 16}px, ${wash(mid)} ${at(TAIL + 30)}, ${wash(low)} ${at(TAIL + 6)}, ${wash(50)} ${at(TAIL - 4)}, ${wash(32)} ${at(TAIL - 13)}, ${wash(16)} ${at(TAIL - 21)}, ${wash(5)} ${at(TAIL - 28)}, ${wash(0)})`,
         }}
       />
     </>
@@ -314,7 +340,7 @@ export function ScrollScreen({
           visibility: "hidden",
         }}
       >
-        <EdgeGlass background={background} />
+        <EdgeGlass background={background} solid={topInset} />
       </div>
   );
   const own = (style?: ViewStyle) => (

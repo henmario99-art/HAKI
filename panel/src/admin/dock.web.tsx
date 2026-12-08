@@ -33,6 +33,9 @@ const items: [string, Href, DockIconName][] = [
 const LABELS = [36, 52, 36, 37, 26];
 const ICON = 27;
 const LABEL = { size: 10.5, line: 12.6, gap: 1.9 };
+/** Blur of the bar's glass (pt): colours and shapes behind pass, the letters
+ * of the list no longer compete with the labels. */
+const BAR_BLUR = 3;
 
 /** When the sections are made ready, and the calm they wait for (ms). */
 const PRELOAD = { after: 1500, each: 320 };
@@ -56,7 +59,7 @@ const CSS = `
 [aria-current="page"] .haki-dock-plain { visibility: hidden; }
 [data-held] .haki-dock-filled { visibility: hidden; }
 [data-held] .haki-dock-plain { visibility: visible; }
-.haki-dock-glass { -webkit-backdrop-filter: blur(.8px) saturate(${SATURATION}); backdrop-filter: blur(.8px) saturate(${SATURATION}); }
+.haki-dock-glass { -webkit-backdrop-filter: blur(${BAR_BLUR}px) saturate(${SATURATION}); backdrop-filter: blur(${BAR_BLUR}px) saturate(${SATURATION}); }
 @media (prefers-reduced-transparency: reduce) { .haki-dock-glass { background: var(--haki-dock-solid) !important; } }
 .haki-dock-shine { box-shadow: inset var(--haki-sx, .7px) var(--haki-sy, 1.22px) 1px -.3px rgba(255,255,255,var(--haki-sa)), inset calc(var(--haki-sx, .7px) * -.7) calc(var(--haki-sy, 1.22px) * -.7) 1px -.3px rgba(255,255,255,var(--haki-sb)); }
 `;
@@ -291,6 +294,10 @@ export function Dock() {
               height: REST_HEIGHT * scale,
               borderRadius: 999,
               background: c.dark ? "rgba(255,255,255,.15)" : "rgba(0,0,0,.09)",
+              // At rest it is glass too: a fine lit edge, not a flat grey.
+              boxShadow: c.dark
+                ? "inset 0 0 0 .5px rgba(255,255,255,.12), inset 1px 1.5px 1.5px -1px rgba(255,255,255,.3)"
+                : "inset 0 0 0 .5px rgba(255,255,255,.6), inset 1px 1.5px 1.5px -1px rgba(255,255,255,.95), inset -1px -1.5px 2px -1.5px rgba(0,0,0,.1)",
               pointerEvents: "none",
               willChange: "transform",
             }}

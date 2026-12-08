@@ -1,6 +1,6 @@
 // Web only. Gesture, frame loop and upkeep of the bottom bar (dock.web.tsx).
 // Lives outside React: nothing renders while the capsule moves.
-import { DockGlass } from "./dock-glass";
+import { DockGlass, REACH } from "./dock-glass";
 import { Spring, type Feel } from "./liquid-spring";
 
 // Measured on the native iOS 26 tab bar, for a 390 pt wide bar (a 428 pt
@@ -16,7 +16,7 @@ const CELL = { label: 42, min: 84 };
 const SWELL = 0.036;
 /** Pulled past the first or last tab, the bar gives this much and the lens,
  * whole, goes this much further: it ends up outside the bar. */
-const PULL = { bar: 3, lens: 5 };
+const PULL = { bar: 3, lens: 10 };
 
 type DockLayout = {
   /** Resting width of the capsule on each tab. */
@@ -56,6 +56,12 @@ export function dockLayout(
 /** How long a still finger waits on another tab before the lens comes to it. */
 const HOLD_MS = 90;
 const DRAG_START = 5;
+/** The bar's resting edge bends the page, like the native glass. The page is
+ * pictured only once nothing has moved for `wait` ms, never while it scrolls:
+ * in between the picture slides with the list on the GPU, and where it runs
+ * out (`fade` pt before its end) the edge fades instead of stretching. A
+ * picture that costs more than `most` ms turns the edge off on that phone. */
+const EDGE = { wait: 260, fade: 60, most: 14 };
 /** The page is pictured again at most this often while it scrolls. */
 const REFRESH_MS = 110;
 
@@ -80,8 +86,10 @@ const GROW: Feel = [28, 0.66];
 const SHRINK: Feel = [25, 1];
 // Stretch: it trails the motion and eases back like a liquid, without wobbling.
 const JELLY: Feel = [15, 0.9];
+// Turning back, the old stretch goes at once: no lag on the new way.
+const JELLY_BACK: Feel = [30, 1];
 /** How much longer it gets at full speed (and at most), and how much lower. */
-const STRETCH = { along: 0.3, most: 1.3, across: 0.07 };
+const STRETCH = { along: 0.35, most: 1.3, across: 0.2 };
 /** Tapped, the capsule does not rise out of the bar: it turns to glass and flows
  * to the tab, longer and flatter the further it goes, and fills out as it
  * arrives. Times in seconds, `reach` in points. */
@@ -196,7 +204,7 @@ export class DockMotion {
   private dragged = false;
   private captured = 0;
   private cost = 0;
-  private scroll = { from: null as Element | null, top: 0, by: 0 };
+  private scroll = { from: null as Element | null, top: 0, by: 0, adrift: false };
   private warmUp = 0;
   /** The page has moved since it was pictured. */
   private stale = true;
@@ -204,6 +212,8 @@ export class DockMotion {
   private arrival = 0;
   private later: number[] = [];
   private inkStale = true;
+  private quiet = 0;
+  private watcher: MutationObserver | null = null;
 
   constructor(
     private parts: DockParts,
@@ -238,6 +248,9 @@ export class DockMotion {
     cancelAnimationFrame(this.arrival);
     clearTimeout(this.hold);
     clearTimeout(this.warmUp);
+    clearTimeout(this.quiet);
+    this.watcher?.disconnect();
+    document.removeEventListener("load", this.onChange, true);
     this.later.forEach((id) => clearTimeout(id));
     bar.removeEventListener("pointerdown", this.onDown);
     bar.removeEventListener("pointermove", this.onMove);
@@ -381,6 +394,7 @@ export class DockMotion {
     this.captured = performance.now();
     this.cost = this.captured - start;
     this.scroll.by = 0;
+    this.scroll.adrift = false;
     this.scroll.top = this.scroll.from?.scrollTop ?? 0;
   };
 
@@ -391,7 +405,7 @@ export class DockMotion {
   }
   /** The first picture of a section cannot wait, however long it takes. */
   private arrive = () => {
-    if (!this.old || !this.showing() || !this.visible()) return;
+    if (!this.old || !this.drawn() || !this.visible()) return;
     this.capture();
     if (!this.frame) this.render();
   };
@@ -419,7 +433,7 @@ export class DockMotion {
    * so the page under a still bar is never bent, and no reflection of an
    * earlier order can stay behind. */
   private refresh = () => {
-    if (!this.showing() || !this.visible()) return;
+    if (!this.drawn() || !this.visible()) return;
     // On a slow phone a picture would make the motion stumble: after it.
     if (this.frame && this.cost > 8 && !this.old) {
       this.later.push(window.setTimeout(this.refresh, 80));
@@ -433,9 +447,43 @@ export class DockMotion {
     return this.clear.value > 0;
   }
 
+  /** The resting edge: on unless motion is reduced or pictures are too slow. */
+  private edgeOn() {
+    return (
+      this.settings.animate &&
+      this.cost <= EDGE.most &&
+      !matchMedia("(prefers-reduced-transparency: reduce)").matches
+    );
+  }
+  /** Something is drawn from the picture: the lens, or the resting edge. */
+  private drawn() {
+    return this.showing() || this.edgeOn();
+  }
+  /** Pictured once things are still. */
+  private soon() {
+    clearTimeout(this.quiet);
+    this.quiet = window.setTimeout(this.still, EDGE.wait);
+  }
+  private still = () => {
+    if (!this.edgeOn() || this.showing() || this.pointer || !this.visible()) return;
+    if (this.paint) return this.soon();
+    if (this.stale || this.old) this.capture();
+    if (!this.frame) this.render();
+  };
+  /** The list changed, or a photo arrived: picture it again once calm. */
+  private onChange = (event?: Event | MutationRecord[]) => {
+    if (Array.isArray(event) && event.every((m) => this.parts.frame.contains(m.target))) return;
+    this.stale = true;
+    if (this.edgeOn()) this.soon();
+  };
+
   private prepare = () => {
     if (this.glass || !this.settings.animate) return;
     this.glass = new DockGlass(this.parts.canvas, () => (this.stale = this.inkStale = true));
+    this.watcher = new MutationObserver(this.onChange);
+    this.watcher.observe(this.page(), { childList: true, subtree: true, characterData: true });
+    document.addEventListener("load", this.onChange, true);
+    this.soon();
   };
 
   private onScroll = (event: Event) => {
@@ -445,22 +493,32 @@ export class DockMotion {
         : document.scrollingElement;
     if (!el) return;
     this.stale = true;
-    if (!this.glass || !this.showing()) return;
+    const lens = this.showing();
+    if (!this.glass || (!lens && !this.edgeOn())) return;
     if (el !== this.scroll.from) {
       // A row sliding sideways elsewhere does not move what is under the bar.
       const r = el.getBoundingClientRect();
       const bar = this.parts.frame.getBoundingClientRect();
       if (r.bottom < bar.top || el.scrollHeight <= el.clientHeight) return;
+      // Pictured with another list scrolled: it can no longer slide with this one.
+      if (this.scroll.from) this.scroll.adrift = true;
       this.scroll.from = el;
       this.scroll.top = el.scrollTop;
     }
     this.scroll.by = el.scrollTop - this.scroll.top;
-    // The picture slides with the page; a new one is taken now and then.
+    // At rest no picture is taken while it scrolls: once it stops.
+    if (!lens) this.soon();
+    // The picture slides with the page; under the lens a new one is taken now
+    // and then.
     if (!this.paint)
       this.paint = requestAnimationFrame(() => {
         this.paint = 0;
         // On a slow phone the slide alone must do until it stops.
-        if (this.cost < 10 && performance.now() - this.captured > REFRESH_MS)
+        if (
+          this.showing() &&
+          this.cost < 10 &&
+          performance.now() - this.captured > REFRESH_MS
+        )
           this.capture();
         if (!this.frame) this.render();
       });
@@ -723,7 +781,7 @@ export class DockMotion {
       this.lift.step(lift, ...grow, dt);
       this.clear.step(clear, ...cloud, dt);
       this.swell.step(up ? 1 : 0, ...(up ? GROW : SHRINK), dt);
-      this.jelly.step(stretch, ...bend, dt);
+      this.jelly.step(stretch, ...(flow === null && stretch < this.jelly.value ? JELLY_BACK : bend), dt);
       this.pull.step(past, 20, 0.8, dt);
       this.glow.step(glow, 14, 1, dt);
       this.seen.step(this.old ? 0 : 1, 46, 1, dt);
@@ -794,34 +852,61 @@ export class DockMotion {
     capsule.style.width = `${rest}px`;
     capsule.style.transform = `translate3d(${x - rest / 2}px,0,0)`;
     capsule.style.opacity = lens ? "0" : "1";
-    // Nothing of the picture is seen at rest: the bar is live glass, and only
-    // the icons and the opening bubble bend.
-    canvas.style.opacity = lens ? "1" : "0";
+    // At rest only the bar's edge is drawn from the picture, and only while
+    // the picture still covers what is under the bar.
+    const edge = lens ? 0 : this.edge();
+    canvas.style.opacity = lens || edge > 0 ? "1" : "0";
     const light = this.light();
     this.shine(light);
-    if (!lens) return;
-    // Like a liquid, as in the native bar: it draws out along the way it
-    // goes, a lot in length and only a little in height.
-    const jelly =
-      clamp(this.jelly.value, -1.05, FLOW.most) * Math.min(1, 3 * clear);
-    const along = jelly > 0 ? STRETCH.along * Math.min(jelly, STRETCH.most) : 0.14 * jelly;
-    this.glass?.draw({
+    const common = {
       x,
-      width: rest * (1 + HELD.grow * lift) * (1 + along),
-      height:
-        mix(REST_HEIGHT, HELD.height, lift) * s * (1 - STRETCH.across * jelly),
       light,
-      // Joined to the bar while it rises and sinks, free once it is up.
-      neck: NECK * s * clamp(4 * lift * (1 - lift), 0, 1),
-      lift: clear,
-      zoom: 1 + ZOOM * clear,
-      motion: clamp(this.speed / (800 * s), -1, 1),
       swell,
       shift,
       page: clamp(this.seen.value, 0, 1),
       scroll: this.scroll.by,
       bar: { width: barWidth, height: frame.clientHeight },
       tabs: layout.centres.flatMap((c, i) => [c, ...layout.bounds[i]]),
+    };
+    if (!lens) {
+      if (edge > 0)
+        this.glass?.draw({
+          ...common,
+          width: rest,
+          height: REST_HEIGHT * s,
+          neck: 0,
+          lift: 0,
+          edge,
+          zoom: 1,
+          motion: 0,
+        });
+      return;
+    }
+    // Like a liquid, as in the native bar: it draws out along the way it
+    // goes, a lot in length and only a little in height.
+    const jelly =
+      clamp(this.jelly.value, -1.05, FLOW.most) * Math.min(1, 3 * clear);
+    const along = jelly > 0 ? STRETCH.along * Math.min(jelly, STRETCH.most) : 0.14 * jelly;
+    this.glass?.draw({
+      ...common,
+      edge: 0,
+      width: rest * (1 + HELD.grow * lift) * (1 + along),
+      height:
+        mix(REST_HEIGHT, HELD.height, lift) * s * (1 - STRETCH.across * jelly),
+      // Joined to the bar while it rises and sinks, free once it is up.
+      neck: NECK * s * clamp(4 * lift * (1 - lift), 0, 1),
+      lift: clear,
+      zoom: 1 + ZOOM * clear,
+      motion: clamp(this.speed / (800 * s), -1, 1),
     });
+  }
+
+  /** How much of the resting edge shows: none before the first picture of
+   * this section, and less and less as the list runs past what was pictured. */
+  private edge() {
+    if (!this.edgeOn() || !this.glass?.ready || this.old || this.scroll.adrift)
+      return 0;
+    const past = Math.abs(this.scroll.by) - (REACH - EDGE.fade);
+    return clamp(1 - past / EDGE.fade, 0, 1) * clamp(this.seen.value, 0, 1);
   }
 }
