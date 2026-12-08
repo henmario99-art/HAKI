@@ -104,7 +104,8 @@ void main() {
     vec2 at = (p - n * bend) / uArea;
     vec3 color = mix(texture2D(uPage, at).rgb, soft(at), uFrost);
     vec3 material = mix(vec3(1.), vec3(.135, .142, .14), uDark);
-    color = mix(color, material, mix(mix(.6, .62, uDark), mix(.9, .88, uDark), uFrost));
+    // As clear as the + button's glass: the frosted page shows through.
+    color = mix(color, material, mix(mix(.3, .36, uDark), mix(.45, .5, uDark), uFrost));
     // Inner shade under the rim: the glass has thickness.
     float ring = exp(-pow((depth - 9.) / 7., 2.)) * mix(.018, .06, uDark);
     color = mix(color, vec3(uDark), ring * (.6 - .4 * n.y));

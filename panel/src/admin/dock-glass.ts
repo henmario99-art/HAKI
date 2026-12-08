@@ -39,11 +39,8 @@ type GlassPose = {
 // As clear as iOS's "Transparente" glass (the clearest of its three): what is
 // behind shows through, only lightly veiled.
 export const glassTint = (dark: boolean) => (dark ? 0.4 : 0.2);
-/** The held lens keeps this much of the bar's veil: it is a magnifier of
- * what is there, bar included, as in the native one. */
-const LENS_CLEAR = 0.85;
-/** How much more the rim of the lens enlarges than its middle. */
-const EDGE_ZOOM = 0.6;
+/** The held lens keeps this much of the bar's veil: nearly none. */
+const LENS_CLEAR = 0.25;
 /** How much it strengthens the colours behind, there and here. */
 export const SATURATION = 1.5;
 
@@ -51,7 +48,6 @@ const VERTEX = `attribute vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }
 
 const FRAGMENT = `
 #define LENS_CLEAR ${LENS_CLEAR.toFixed(2)}
-#define EDGE_ZOOM ${EDGE_ZOOM.toFixed(2)}
 precision highp float;
 uniform sampler2D uPage, uBlur, uInk;
 uniform vec2 uRegion, uBar, uCenter, uHalf, uView, uLight;
@@ -127,32 +123,20 @@ vec3 ground(vec2 p) {
   return mix(color, vec3(.35 * uDark), line);
 }
 
-// The tabs as the lens shows them: filled. The lens itself enlarges them.
+// The tabs as the lens shows them: filled, each a little larger.
 vec4 strokes(vec2 p) {
   vec4 ink = vec4(0.);
   for (int i = 0; i < 8; i++) {
     vec3 tab = uTabs[i];
     if (tab.z <= tab.y) break;
     vec2 q = p - uMargin;
+    vec2 c = vec2(tab.x, uBar.y * .5);
+    q = c + (q - c) / uZoom;
     if (q.x < tab.y || q.x > tab.z) continue;
     vec4 s = texture2D(uInk, clamp((q + uMargin) / uRegion, 0., 1.));
     ink = s + ink * (1. - s.a);
   }
   return ink;
-}
-
-// What the lens shows at one point, for one colour (k: how strongly its rim
-// bends that colour). Like a drop of glass, it enlarges about its centre, and
-// more and more towards the rim, where what lies under the very edge is lost
-// and what is just inside it is drawn out: a stroke near the edge stretches
-// and its colours part.
-vec3 through(vec2 p, vec2 q, vec2 n, float depth, float rim, float k, float wet) {
-  float e = clamp(depth / rim, 0., 1.);
-  float edge = (1. - e) * (1. - e);
-  float zoom = uZoom + EDGE_ZOOM * k * edge * (.3 + .7 * abs(n.x));
-  vec2 s = mix(p, uCenter + q / zoom, wet);
-  vec4 ink = strokes(s);
-  return ground(s) * (1. - ink.a) + ink.rgb;
 }
 
 void main() {
@@ -178,54 +162,77 @@ void main() {
   }
 
   if (uLift > .001) {
-    // Held up, the drop is clear glass: it shows the bar and the page as they
-    // are, enlarged, and squeezes them on its rim, like the native one.
+    // Held up, the drop is nearly clear, like the native one.
     tint = uTint * mix(1., LENS_CLEAR, uLift);
     vec2 q = p - uCenter;
-    float radius = min(uHalf.x, uHalf.y);
+    float radius = 38.;
     float own = box(q, uHalf, radius);
     // Where it bulges past the bar it stays joined to it by a neck, like a
     // drop on a surface, melting back into it as it sinks.
     float d = mix(own, smin(own, bd, uNeck), smoothstep(-2., 1., bd));
     // Soft shadow, dropped below the lens.
-    float below = box(q - vec2(0., 7.), uHalf - 4., radius);
-    float shade = uLift * mix(.05, .26, uDark) * (1. - smoothstep(-4., 16., below));
+    float below = box(q - vec2(0., 10.), uHalf - 6., radius);
+    float shade = uLift * mix(.07, .3, uDark) * (1. - smoothstep(-3., 14., below));
     float body = 1. - smoothstep(-.5, .5, d);
     if (d < 26.) {
       vec4 over = vec4(0., 0., 0., shade * (1. - body));
       if (body > 0.) {
         vec2 n = normalOf(q, uHalf, radius);
+        // The tabs bend inwards: strokes stretch out to the edge.
+        float t = clamp(1. + d / 15., 0., 1.);
+        // A lower lens has a thinner edge, below most of all: the labels stay
+        // readable while the icons run into the edge above.
+        float low = min(1., uHalf.y / 38.5);
+        float thin = mix(sqrt(low), max(.3, 2. * low - 1.), max(0., n.y));
+        float bend = pow(clamp(1. + d / (12. * thin), 0., 1.), 1.35) * 12.5 * thin;
+        // What is below bends outwards, except at the very edge.
         float depth = max(0., -d);
-        // How wide the rim is, where the glass falls away.
-        float rim = clamp(uHalf.y * .5, 7., 18.);
-        // The neck is thin glass: it barely bends what is under it.
-        float wet = (1. - smoothstep(0., 4., own)) * uLift;
-        // The colours part on the rim, more so in motion.
-        float spread = (.06 + .28 * abs(uMotion)) * uLift;
+        // A dome, not a flat pane: it enlarges most in the middle and less and
+        // less towards the rim, with no step between the two.
+        float dome = 1. - .09 * uLift * sqrt(clamp(depth / max(uHalf.y, 1.), 0., 1.));
+        p = uCenter + q * dome;
+        float wet = 1. - smoothstep(0., 4., own);
         vec3 color;
-        if (depth > rim) {
-          color = through(p, q, n, depth, rim, 1., wet);
+        // Soft shade inside, above and on the sides; white on the very edge.
+        float ring = exp(-pow((depth - 10.5) / 5., 2.)) * mix(.085, .12, uDark) * smoothstep(.55, -.4, n.y) * uLift;
+        float wash = smoothstep(-5., -.5, d) * mix(.28, .12, uDark) * (.4 + .6 * abs(n.y)) * uLift;
+        if (depth > 20.) {
+          vec4 ink = strokes(p);
+          color = mix(ground(p), vec3(.2 * uDark), ring) * (1. - ink.a) + ink.rgb;
         } else {
-          color = vec3(through(p, q, n, depth, rim, 1. - spread, wet).r,
-                       through(p, q, n, depth, rim, 1., wet).g,
-                       through(p, q, n, depth, rim, 1. + spread, wet).b);
+          // A small spectrum: each colour bends a little differently.
+          vec3 sum = vec3(0.), weight = vec3(0.);
+          for (int i = 0; i < 9; i++) {
+            float k = float(i) / 8.;
+            vec3 w = max(vec3(0.), 1. - abs(vec3(k) - vec3(.1, .5, .9)) * 1.9);
+            float turn = (k - .5) * 2.;
+            vec2 skew = n.yx * turn * t * t * t * 4. * thin;
+            // The neck is thin glass: it barely bends what is under it.
+            vec4 ink = strokes(p - (n * bend + skew) * uLift * wet);
+            float out_ = 5. * sin(3.1416 * clamp(depth / 20., 0., 1.)) - 5. * exp(-depth / 1.2);
+            vec3 c = ground(p + (n * out_ - skew) * uLift * wet);
+            c = mix(mix(c, vec3(.2 * uDark), ring), vec3(1.), wash);
+            sum += (c * (1. - ink.a) + ink.rgb) * w;
+            weight += w;
+          }
+          color = sum / weight;
         }
-        // Clear, only a touch brighter than what is under it.
-        color = mix(color, vec3(1.), mix(.035, .02, uDark) * uLift);
-        // A soft shade just inside the rim, as thick glass has.
-        float ring = exp(-pow((depth - rim * .6) / (rim * .45), 2.)) * mix(.045, .09, uDark) * uLift;
-        color = mix(color, vec3(.15 * uDark), ring);
         // Resting tint, gone once lifted.
-        color = mix(color, vec3(uDark), mix(.083, .15, uDark) * (1. - uLift));
-        // Light caught on the rim: facing the light and, fainter, opposite.
+        color = mix(color, vec3(uDark), mix(.09, .15, uDark) * (1. - uLift));
+
+        // Faint iridescence all along the rim.
+        vec3 rainbow = .5 + .5 * cos(6.2832 * (d * .11 + n.x * .22 + n.y * .3 + vec3(0., .33, .67)));
+        float film = smoothstep(-9., -5., d) * (1. - smoothstep(-2., -.6, d));
+        color = mix(color, color * (.8 + .4 * rainbow), film * (.1 + .2 * abs(uMotion)) * uLift);
+        // A glint on the rim facing the light, a fainter one opposite.
         vec2 sun = lightDir();
-        float band = smoothstep(-4.5, -1., d) * (1. - smoothstep(-.9, -.2, d));
-        float glint = pow(max(0., dot(n, sun)), 4.) * mix(.8, .45, uDark)
-                    + pow(max(0., -dot(n, sun)), 6.) * mix(.4, .25, uDark);
+        float band = smoothstep(-7., -1.6, d) * (1. - smoothstep(-1., -.2, d));
+        float glint = pow(max(0., dot(n, sun)), 7.) * mix(.42, .3, uDark)
+                    + pow(max(0., -dot(n, sun)), 9.) * mix(.16, .12, uDark);
         color = mix(color, vec3(1.), band * glint * uLift);
         // Hairline outline.
-        float line = smoothstep(-.9, -.35, d);
-        color = mix(color, vec3(mix(.55, .72, uDark)), line * uLift * .32);
+        float line = smoothstep(-.9, -.4, d);
+        color = mix(color, vec3(.5), line * uLift * (.34 + .14 * n.y));
         over = vec4(clamp(color, 0., 1.) * body, body + over.a);
       }
       result = over + result * (1. - over.a);
