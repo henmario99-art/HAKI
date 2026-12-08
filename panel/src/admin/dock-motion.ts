@@ -65,8 +65,11 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 // Place: it eases over some 350 ms, without bounce. Let go in motion, the lens
 // keeps its speed and may pass its tab a little.
-const GLIDE: Feel = [19, 1];
-const LAND: Feel = [21, 0.92];
+// Measured on WhatsApp's native bar: it settles in about half a second, and
+// let go in motion it runs a little past the tab (even past the bar's end)
+// and comes back once, softly.
+const GLIDE: Feel = [16, 0.82];
+const LAND: Feel = [14, 0.72];
 // The capsule takes the width of the tab it is nearest to.
 const WIDTH: Feel = [28, 1];
 // The glass clears as it sets off, and clouds over as it arrives.
@@ -75,8 +78,10 @@ const CLOUD: Feel = [28, 1];
 // Growing (about 130 ms) bounces a little; shrinking does not.
 const GROW: Feel = [28, 0.66];
 const SHRINK: Feel = [25, 1];
-// Stretch: it trails the motion, with a soft wobble.
-const JELLY: Feel = [24, 0.5];
+// Stretch: it trails the motion and eases back like a liquid, without wobbling.
+const JELLY: Feel = [15, 0.9];
+/** How much longer it gets at full speed (and at most), and how much lower. */
+const STRETCH = { along: 0.3, most: 1.3, across: 0.07 };
 /** Tapped, the capsule does not rise out of the bar: it turns to glass and flows
  * to the tab, longer and flatter the further it goes, and fills out as it
  * arrives. Times in seconds, `reach` in points. */
@@ -100,7 +105,14 @@ const ZOOM = 0.2;
  * the capsule is nearly there. */
 const OPEN = { after: 0.05, late: 0.1, stall: 70 };
 /** A sudden stop squashes the lens this much, and how long that lasts. */
-const BRAKE = { gain: 0.6, time: 0.16 };
+const BRAKE = { gain: 0.25, time: 0.2 };
+/** Light: how far the finger (from the lens's middle), its speed and the
+ * phone's tilt move it, and how many degrees of tilt are a full turn. */
+const LIGHT = { finger: 0.6, speed: 0.35, tilt: 0.9, degrees: 24 };
+/** Widest neck between the rising lens and the bar, in points. */
+const NECK = 12;
+/** The bar's resting edge light, in points from its edge. */
+const SHINE = 1.4;
 
 export type DockSettings = {
   layout: DockLayout;
@@ -139,6 +151,18 @@ export class DockMotion {
   private swell = new Spring();
   private jelly = new Spring();
   private pull = new Spring();
+  /** Where the light is, eased: x follows finger and speed. */
+  private glow = new Spring();
+  /** The phone's tilt, -1…1 each way, once allowed. */
+  private tilt = {
+    x: 0,
+    y: 0,
+    base: null as { beta: number; gamma: number } | null,
+    asked: false,
+    listening: false,
+    frame: 0,
+  };
+  private shone = "";
   /** Smoothed speed of the capsule, in points per second. */
   private speed = 0;
   private lastPush = 0;
@@ -191,6 +215,8 @@ export class DockMotion {
     bar.addEventListener("pointerup", this.onUp);
     bar.addEventListener("pointercancel", this.onCancel);
     bar.addEventListener("lostpointercapture", this.onLostCapture);
+    // iPhone asks once for the tilt, and only from a tap.
+    bar.addEventListener("click", this.askTilt);
     // Released outside before the drag (and its capture) began.
     window.addEventListener("pointerup", this.onStray);
     window.addEventListener("pointercancel", this.onStray);
@@ -218,6 +244,9 @@ export class DockMotion {
     bar.removeEventListener("pointerup", this.onUp);
     bar.removeEventListener("pointercancel", this.onCancel);
     bar.removeEventListener("lostpointercapture", this.onLostCapture);
+    bar.removeEventListener("click", this.askTilt);
+    window.removeEventListener("deviceorientation", this.onTilt);
+    cancelAnimationFrame(this.tilt.frame);
     window.removeEventListener("pointerup", this.onStray);
     window.removeEventListener("pointercancel", this.onStray);
     window.removeEventListener("blur", this.onCancel);
@@ -244,6 +273,7 @@ export class DockMotion {
         this.swell,
         this.jelly,
         this.pull,
+        this.glow,
       ])
         s.set(0);
       clearTimeout(this.hold);
@@ -532,6 +562,77 @@ export class DockMotion {
     if (event.key === "Escape") this.onCancel(event);
   };
 
+  // ---- Tilt ------------------------------------------------------------
+
+  /** On the first tap: iPhone shows its own question; elsewhere it is free. */
+  private askTilt = () => {
+    const { tilt } = this;
+    if (tilt.asked || !this.settings.animate) return;
+    tilt.asked = true;
+    if (typeof DeviceOrientationEvent === "undefined") return;
+    const ask = (
+      DeviceOrientationEvent as unknown as {
+        requestPermission?: () => Promise<string>;
+      }
+    ).requestPermission;
+    const listen = () => {
+      if (tilt.listening) return;
+      tilt.listening = true;
+      window.addEventListener("deviceorientation", this.onTilt);
+    };
+    if (typeof ask !== "function") return listen();
+    // Said no: the light stays where it is, nothing else changes.
+    ask.call(DeviceOrientationEvent).then(
+      (answer) => answer === "granted" && listen(),
+      () => {},
+    );
+  };
+
+  private onTilt = (event: DeviceOrientationEvent) => {
+    const { beta, gamma } = event;
+    if (beta === null || gamma === null) return;
+    const { tilt } = this;
+    // However the phone is held is "level"; held a new way, that slowly
+    // becomes level too.
+    tilt.base ??= { beta, gamma };
+    tilt.base.beta += (beta - tilt.base.beta) * 0.01;
+    tilt.base.gamma += (gamma - tilt.base.gamma) * 0.01;
+    const turn = (by: number) => clamp(by / LIGHT.degrees, -1, 1);
+    tilt.x = turn(gamma - tilt.base.gamma);
+    tilt.y = turn(beta - tilt.base.beta);
+    if (!this.frame && !tilt.frame)
+      tilt.frame = requestAnimationFrame(() => {
+        tilt.frame = 0;
+        if (!this.frame) this.render();
+      });
+  };
+
+  /** Light moved from above-left: by the finger and speed, and by the tilt. */
+  private light(): [number, number] {
+    const { x, y } = this.tilt;
+    return [
+      this.glow.value + LIGHT.tilt * x,
+      LIGHT.tilt * 0.7 * y,
+    ];
+  }
+
+  /** The bar's own edge light, in CSS: no picture of the page needed. */
+  private shine(light: [number, number]) {
+    let dx = -0.5 + light[0];
+    let dy = -0.87 + light[1];
+    const length = Math.hypot(dx, dy) || 1;
+    dx /= length;
+    dy /= length;
+    // Rounded so a steady hand does not restyle it every frame.
+    const at = (v: number) => (Math.round(-v * SHINE * 20) / 20).toFixed(2);
+    const value = `${at(dx)}px ${at(dy)}px`;
+    if (value === this.shone) return;
+    this.shone = value;
+    const { style } = this.parts.frame;
+    style.setProperty("--haki-sx", `${at(dx)}px`);
+    style.setProperty("--haki-sy", `${at(dy)}px`);
+  }
+
   /** The finger's place along the bar, free. */
   private reach() {
     const left = this.parts.frame.getBoundingClientRect().left;
@@ -586,6 +687,11 @@ export class DockMotion {
     const push = clamp(this.speed / (800 * scale), -1, 1);
     const drop = Math.max(0, Math.abs(this.lastPush) - Math.abs(push));
     this.lastPush = push;
+    // The light leans towards the finger, and the way it is going.
+    const offset = dragging
+      ? clamp((this.reach() - this.x.value) / Math.max(1, this.rest.value / 2), -1, 1)
+      : 0;
+    const glow = LIGHT.finger * offset + LIGHT.speed * push;
     this.brake =
       flow !== null
         ? 0
@@ -619,6 +725,7 @@ export class DockMotion {
       this.swell.step(up ? 1 : 0, ...(up ? GROW : SHRINK), dt);
       this.jelly.step(stretch, ...bend, dt);
       this.pull.step(past, 20, 0.8, dt);
+      this.glow.step(glow, 14, 1, dt);
       this.seen.step(this.old ? 0 : 1, 46, 1, dt);
     }
     const low = this.lift.value < 0.012 && this.clear.value < 0.012;
@@ -644,7 +751,9 @@ export class DockMotion {
         Math.abs(settle.to - this.x.value) < 0.3 &&
         Math.abs(this.x.velocity) < 12 &&
         Math.abs(width - this.rest.value) < 0.3;
-      const still = this.lift.value + this.clear.value + this.swell.value === 0;
+      const still =
+        this.lift.value + this.clear.value + this.swell.value === 0 &&
+        this.glow.near(0, 0.004);
       moving = !there || !still || settle.open !== null;
       if (!moving) {
         this.x.set(settle.to);
@@ -655,7 +764,8 @@ export class DockMotion {
     }
     if (!moving) {
       this.speed = this.lastPush = this.brake = 0;
-      for (const s of [this.jelly, this.pull, this.swell]) s.set(0);
+      for (const s of [this.jelly, this.pull, this.swell, this.glow])
+        s.set(0);
     }
     this.render();
     if (moving) this.frame = requestAnimationFrame(this.tick);
@@ -687,14 +797,22 @@ export class DockMotion {
     // Nothing of the picture is seen at rest: the bar is live glass, and only
     // the icons and the opening bubble bend.
     canvas.style.opacity = lens ? "1" : "0";
+    const light = this.light();
+    this.shine(light);
     if (!lens) return;
-    // Like jelly: what it gains in length it loses in height, and back.
+    // Like a liquid, as in the native bar: it draws out along the way it
+    // goes, a lot in length and only a little in height.
     const jelly =
       clamp(this.jelly.value, -1.05, FLOW.most) * Math.min(1, 3 * clear);
+    const along = jelly > 0 ? STRETCH.along * Math.min(jelly, STRETCH.most) : 0.14 * jelly;
     this.glass?.draw({
       x,
-      width: rest * (1 + HELD.grow * lift) * (1 + 0.14 * jelly),
-      height: mix(REST_HEIGHT, HELD.height, lift) * s * (1 - 0.15 * jelly),
+      width: rest * (1 + HELD.grow * lift) * (1 + along),
+      height:
+        mix(REST_HEIGHT, HELD.height, lift) * s * (1 - STRETCH.across * jelly),
+      light,
+      // Joined to the bar while it rises and sinks, free once it is up.
+      neck: NECK * s * clamp(4 * lift * (1 - lift), 0, 1),
       lift: clear,
       zoom: 1 + ZOOM * clear,
       motion: clamp(this.speed / (800 * s), -1, 1),

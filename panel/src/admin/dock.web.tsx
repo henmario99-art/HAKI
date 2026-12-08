@@ -58,6 +58,7 @@ const CSS = `
 [data-held] .haki-dock-plain { visibility: visible; }
 .haki-dock-glass { -webkit-backdrop-filter: blur(.8px) saturate(${SATURATION}); backdrop-filter: blur(.8px) saturate(${SATURATION}); }
 @media (prefers-reduced-transparency: reduce) { .haki-dock-glass { background: var(--haki-dock-solid) !important; } }
+.haki-dock-shine { box-shadow: inset var(--haki-sx, .7px) var(--haki-sy, 1.22px) 1px -.3px rgba(255,255,255,var(--haki-sa)), inset calc(var(--haki-sx, .7px) * -.7) calc(var(--haki-sy, 1.22px) * -.7) 1px -.3px rgba(255,255,255,var(--haki-sb)); }
 `;
 
 /** Phone web: a floating glass bar like the native iOS one. At rest it is the
@@ -266,6 +267,19 @@ export function Dock() {
           style={{ ...fill, touchAction: "none", pointerEvents: "auto" }}
         >
           <div className="haki-dock-glass" style={glass} />
+          {/* Light on the bar's edge, moved by finger and tilt: CSS only. */}
+          <div
+            aria-hidden
+            className="haki-dock-shine"
+            style={
+              {
+                ...fill,
+                pointerEvents: "none",
+                "--haki-sa": c.dark ? 0.2 : 0.9,
+                "--haki-sb": c.dark ? 0.07 : 0.4,
+              } as CSSProperties
+            }
+          />
           <div
             ref={capsule}
             data-testid="liquid-dock-lens"
