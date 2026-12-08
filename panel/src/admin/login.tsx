@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from "react";
-import { ActivityIndicator, Linking, Pressable, ScrollView, Text, TextInput, View, type TextInputProps } from "react-native";
+import { useRef, useState, type ReactNode, type RefObject } from "react";
+import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, Text, TextInput, View, type TextInputProps } from "react-native";
 import type { Enrollment, HttpApi } from "./remote-api";
 
 const dark = { bg: "#0B0D0C", field: "#1C1F1D", ink: "#F1F3F0", muted: "#ABB4AE", hint: "#5B625D", error: "#F3A59C" };
@@ -63,6 +63,37 @@ function Secret({ children }: { children: string }) {
   );
 }
 
+const web = Platform.OS === "web";
+
+/** On the web, email and password go in a real <form>: Safari (iCloud Keychain)
+ * and Chrome then offer to save the password and fill it next time, with Face ID
+ * on the iPhone. The panel itself never stores it. The hidden submit button lets
+ * Enter send the form; the visible button sends it with requestSubmit(). */
+function LoginForm({ formRef, onSubmit, children }: { formRef: RefObject<HTMLFormElement | null>; onSubmit: () => void; children: ReactNode }) {
+  if (!web) return <>{children}</>;
+  return (
+    <form
+      ref={formRef}
+      method="post"
+      action="#"
+      autoComplete="on"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSubmit();
+      }}
+      style={{ display: "flex", flexDirection: "column", gap: 18, margin: 0 }}
+    >
+      {children}
+      <button
+        type="submit"
+        tabIndex={-1}
+        aria-hidden
+        style={{ position: "absolute", width: 1, height: 1, padding: 0, border: 0, opacity: 0, overflow: "hidden", pointerEvents: "none" }}
+      />
+    </form>
+  );
+}
+
 type Step = "login" | "code" | "invite" | "setup" | "recovery";
 
 /** Sign in with one's own account: email and password, then a second factor.
@@ -78,6 +109,7 @@ export function LoginScreen({ api, onDone, notice }: { api: HttpApi; onDone: () 
   const [recovery, setRecovery] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const formRef = useRef<HTMLFormElement | null>(null);
   const go = (next: Step) => {
     setStep(next);
     setCode("");
@@ -103,6 +135,13 @@ export function LoginScreen({ api, onDone, notice }: { api: HttpApi; onDone: () 
       setPassword("");
       go("code");
     });
+  const canSignIn = !!email.trim() && !!password;
+  // The form's submit event is what makes the browser offer to save the password.
+  const submitLogin = () => {
+    const form = formRef.current;
+    if (form && typeof form.requestSubmit === "function") form.requestSubmit();
+    else if (canSignIn) signIn();
+  };
   const verify = () =>
     void run(async () => {
       await api.verify(challenge, code.trim());
@@ -158,9 +197,12 @@ export function LoginScreen({ api, onDone, notice }: { api: HttpApi; onDone: () 
     );
   return (
     <Frame notice={notice || "Entra con tu cuenta."} error={error}>
-      <Input label="Correo" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="username" inputMode="email" maxLength={160} autoFocus />
-      <Input label="Contraseña" value={password} onChangeText={setPassword} onSubmitEditing={signIn} secureTextEntry autoComplete="current-password" maxLength={200} />
-      <Primary title="Continuar" busy={busy} disabled={!email.trim() || !password} onPress={signIn} />
+      <LoginForm formRef={formRef} onSubmit={() => canSignIn && signIn()}>
+        <Input label="Correo" nativeID="haki-email" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="username" inputMode="email" maxLength={160} autoFocus />
+        {/* On the web Enter sends the form, so onSubmitEditing would sign in twice. */}
+        <Input label="Contraseña" nativeID="haki-password" value={password} onChangeText={setPassword} onSubmitEditing={web ? undefined : signIn} secureTextEntry autoComplete="current-password" maxLength={200} />
+        <Primary title="Continuar" busy={busy} disabled={!canSignIn} onPress={submitLogin} />
+      </LoginForm>
       <Quiet title="Tengo una invitación" onPress={() => go("invite")} />
     </Frame>
   );
