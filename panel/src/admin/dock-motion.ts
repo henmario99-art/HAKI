@@ -5,17 +5,19 @@ import { Spring, type Feel } from "./liquid-spring";
 
 // Measured on the native iOS 26 tab bar, for a 390 pt wide bar (a 428 pt
 // screen). Widths follow the screen; heights shrink only on narrow phones.
-// The bar's sides follow WhatsApp's native one (12 pt from the screen edge).
-export const BAR = { width: 390, height: 62, side: 12, maxWidth: 430 };
+// The bar's sides follow WhatsApp's native one (4.6 % of the screen, about
+// 17 pt), measured on Mario's video of 08/12 at 3.06 PM.
+export const BAR = { width: 390, height: 63, side: 17, maxWidth: 430 };
 export const REST_HEIGHT = 54;
-/** The lens, before the bar's swell: a quarter wider than the tab, and only
- * a little taller than the bar (measured on WhatsApp's: 94 × 68 pt). */
-const HELD = { grow: 0.25, height: 68.5 };
+/** The lens, before the bar's swell: 15 % wider than the tab and a fifth
+ * taller than the bar, so it stands out above and below it (WhatsApp's). */
+const HELD = { grow: 0.15, height: 75 };
 const INSET = 4;
 /** A tab is as wide as its label plus this, and never narrower than that. */
 const CELL = { label: 42, min: 84 };
-/** The whole bar grows a little while the lens is up, and gives to a pull. */
-const SWELL = 0.036;
+/** The whole bar grows a hair while the lens is up (WhatsApp's: about 1 %),
+ * and gives to a pull. */
+const SWELL = 0.01;
 /** Pulled past the first or last tab, the bar gives this much and the lens,
  * whole, goes this much further: it ends up outside the bar. */
 const PULL = { bar: 3, lens: 5 };

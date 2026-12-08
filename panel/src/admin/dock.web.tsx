@@ -42,7 +42,7 @@ const sectionOf = (path: string) =>
   items.findIndex(([, href]) => href === path);
 
 /** Like the native bar: it sits low, just over the home indicator. */
-const dockBottom = (inset: number) => Math.max(BAR.side, inset - 20);
+const dockBottom = (inset: number) => Math.max(12, inset - 20);
 
 const CSS = `
 .haki-dock-tab { appearance: none; -webkit-appearance: none; background: none; border: 0; margin: 0; cursor: pointer; touch-action: none; color: inherit; font: inherit; }
