@@ -5,10 +5,12 @@ import { Spring, type Feel } from "./liquid-spring";
 
 // Measured on the native iOS 26 tab bar, for a 390 pt wide bar (a 428 pt
 // screen). Widths follow the screen; heights shrink only on narrow phones.
-export const BAR = { width: 390, height: 62, side: 19, maxWidth: 430 };
+// The bar's sides follow WhatsApp's native one (12 pt from the screen edge).
+export const BAR = { width: 390, height: 62, side: 12, maxWidth: 430 };
 export const REST_HEIGHT = 54;
-/** The lens, before the bar's swell: a fifth wider than the tab, 75 pt tall. */
-const HELD = { grow: 0.2, height: 72.5 };
+/** The lens, before the bar's swell: a quarter wider than the tab, and only
+ * a little taller than the bar (measured on WhatsApp's: 94 × 68 pt). */
+const HELD = { grow: 0.25, height: 68.5 };
 const INSET = 4;
 /** A tab is as wide as its label plus this, and never narrower than that. */
 const CELL = { label: 42, min: 84 };
@@ -81,15 +83,15 @@ const SHRINK: Feel = [25, 1];
 // Stretch: it trails the motion and eases back like a liquid, without wobbling.
 const JELLY: Feel = [15, 0.9];
 /** How much longer it gets at full speed (and at most), and how much lower. */
-const STRETCH = { along: 0.3, most: 1.3, across: 0.07 };
+const STRETCH = { along: 0.3, most: 1.3, across: 0.04 };
 /** Tapped, the capsule does not rise out of the bar: it turns to glass and flows
  * to the tab, longer and flatter the further it goes, and fills out as it
  * arrives. Times in seconds, `reach` in points. */
 const FLOW = {
   /** When it starts to fill out, and when it starts to rest. */
-  rise: 0.12,
+  rise: 0.02,
   fall: 0.25,
-  lift: 0.62,
+  lift: 0.5,
   /** Stretch on the way: 1 at `reach` points, and `most` far away. */
   reach: 135,
   most: 1.9,
@@ -99,7 +101,7 @@ const FLOW_FALL: Feel = [26, 1];
 const FLOW_STRETCH: Feel = [18, 1];
 const FLOW_SETTLE: Feel = [24, 1];
 /** The lens enlarges what it shows this much. */
-const ZOOM = 0.2;
+const ZOOM = 0.18;
 /** The tab opens as the capsule gets halfway, so both arrive together. On a phone where opening
  * sections holds the motion up for longer than `stall` milliseconds, it waits until
  * the capsule is nearly there. */

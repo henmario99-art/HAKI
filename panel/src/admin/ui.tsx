@@ -937,7 +937,7 @@ export function Screen({
   const web = Platform.OS === "web";
   // The web bar sits lower than the phone's safe area, like the iOS one.
   const dockBottom = web
-    ? Math.max(19, insets.bottom - 14)
+    ? Math.max(12, insets.bottom - 20)
     : Math.max(8, insets.bottom);
   const dockInset = tab && !desktop ? 82 + dockBottom : 0;
   const bottom = Platform.OS === "web" ? 20 : insets.bottom;
