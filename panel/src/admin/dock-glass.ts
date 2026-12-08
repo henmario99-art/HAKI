@@ -15,8 +15,6 @@ type GlassPose = {
   height: number;
   /** 0 = resting capsule (drawn by the page), 1 = all glass. */
   lift: number;
-  /** The bar's own refracting rim, at rest too: 0 = only the page's glass. */
-  rim: number;
   /** How much it enlarges the tab under it. */
   zoom: number;
   /** -1…1: where the capsule is heading and how fast. */
@@ -44,7 +42,7 @@ const FRAGMENT = `
 precision highp float;
 uniform sampler2D uPage, uBlur, uInk;
 uniform vec2 uRegion, uBar, uCenter, uHalf, uView;
-uniform float uScale, uMargin, uLift, uRim, uMotion, uDark, uReach, uScroll, uZoom, uTint, uSeen;
+uniform float uScale, uMargin, uLift, uMotion, uDark, uReach, uScroll, uZoom, uTint, uSeen;
 uniform vec3 uGround;
 // Centre, left and right of each tab.
 uniform vec3 uTabs[8];
@@ -134,11 +132,9 @@ void main() {
   if (bd < 1. && bd > -14.) {
     vec2 bn = normalOf(bq, uBar * .5, br);
     // Never as deep as the tabs, which are under it.
-    float mask = smoothstep(-10.4, -8.4, bd * 62. / uBar.y) * (1. - smoothstep(-.6, .6, bd)) * max(uLift, uRim);
+    // Only while the bubble is open: at rest the page under the bar is never bent.
+    float mask = smoothstep(-10.4, -8.4, bd * 62. / uBar.y) * (1. - smoothstep(-.6, .6, bd)) * uLift;
     vec3 color = glass(p, bd, bn);
-    // The resting capsule, drawn by the page, reaches under this rim.
-    float tab = box(p - uCenter, uHalf, uHalf.y);
-    color = mix(color, vec3(uDark), (1. - smoothstep(-.5, .5, tab)) * mix(.09, .15, uDark) * step(uLift, .001));
     // Light on the very edge.
     float lit = pow(abs(dot(bn, normalize(vec2(-.5, -.87)))), 2.);
     float edge = smoothstep(-1.2, -.5, bd);
@@ -221,7 +217,6 @@ const UNIFORMS = [
   "uScale",
   "uMargin",
   "uLift",
-  "uRim",
   "uMotion",
   "uDark",
   "uReach",
@@ -434,9 +429,7 @@ export class DockGlass {
     gl.uniform2f(this.at("uView"), pose.swell, pose.shift);
     gl.uniform1f(this.at("uScale"), this.scale);
     gl.uniform1f(this.at("uMargin"), GLASS_MARGIN);
-    gl.uniform1f(this.at("uLift"), this.hasInk ? pose.lift : 0);
-    gl.uniform1f(this.at("uRim"), pose.rim);
-    gl.uniform1f(this.at("uMotion"), pose.motion);
+    gl.uniform1f(this.at("uLift"), this.hasInk ? pose.lift : 0);    gl.uniform1f(this.at("uMotion"), pose.motion);
     gl.uniform1f(this.at("uDark"), this.dark ? 1 : 0);
     gl.uniform1f(this.at("uReach"), REACH);
     gl.uniform1f(this.at("uScroll"), pose.scroll);

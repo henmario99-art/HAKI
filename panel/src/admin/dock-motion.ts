@@ -58,9 +58,6 @@ const HOLD_MS = 90;
 const DRAG_START = 5;
 /** The page is pictured again at most this often while it scrolls. */
 const REFRESH_MS = 110;
-/** At rest the rim shows the page too: pictured again this long after
- * anything under it changes. */
-const QUIET_MS = 140;
 
 const clamp = (value: number, low: number, high: number) =>
   Math.min(high, Math.max(low, value));
@@ -183,9 +180,6 @@ export class DockMotion {
   private arrival = 0;
   private later: number[] = [];
   private inkStale = true;
-  private quiet = 0;
-  private watcher: MutationObserver;
-  private plain = window.matchMedia("(prefers-reduced-transparency: reduce)");
 
   constructor(
     private parts: DockParts,
@@ -203,18 +197,6 @@ export class DockMotion {
     window.addEventListener("blur", this.onCancel);
     window.addEventListener("keydown", this.onKey);
     document.addEventListener("scroll", this.onScroll, true);
-    // The rim shows the page at rest: pictured again when what is under it
-    // changes (an order arriving, a photo loading).
-    document.addEventListener("load", this.onContent, true);
-    window.addEventListener("resize", this.onContent);
-    this.watcher = new MutationObserver((changes) => {
-      if (changes.some((c) => !parts.frame.contains(c.target))) this.onContent();
-    });
-    this.watcher.observe(this.page(), {
-      childList: true,
-      characterData: true,
-      subtree: true,
-    });
     this.x = new Spring(this.centre(settings.active));
     this.rest = new Spring(settings.layout.widths[settings.active]);
     this.render();
@@ -230,10 +212,6 @@ export class DockMotion {
     cancelAnimationFrame(this.arrival);
     clearTimeout(this.hold);
     clearTimeout(this.warmUp);
-    clearTimeout(this.quiet);
-    this.watcher.disconnect();
-    document.removeEventListener("load", this.onContent, true);
-    window.removeEventListener("resize", this.onContent);
     this.later.forEach((id) => clearTimeout(id));
     bar.removeEventListener("pointerdown", this.onDown);
     bar.removeEventListener("pointermove", this.onMove);
@@ -383,7 +361,7 @@ export class DockMotion {
   }
   /** The first picture of a section cannot wait, however long it takes. */
   private arrive = () => {
-    if (!this.old || !this.live() || !this.visible()) return;
+    if (!this.old || !this.showing() || !this.visible()) return;
     this.capture();
     if (!this.frame) this.render();
   };
@@ -407,9 +385,11 @@ export class DockMotion {
     this.later.forEach((id) => clearTimeout(id));
     this.later = delays.map((ms) => window.setTimeout(this.refresh, ms));
   }
-  /** While the glass shows the picture: in the lens, or in the rim at rest. */
+  /** Only while the lens shows the picture: at rest nothing is drawn from it,
+   * so the page under a still bar is never bent, and no reflection of an
+   * earlier order can stay behind. */
   private refresh = () => {
-    if (!this.live() || !this.visible()) return;
+    if (!this.showing() || !this.visible()) return;
     // On a slow phone a picture would make the motion stumble: after it.
     if (this.frame && this.cost > 8 && !this.old) {
       this.later.push(window.setTimeout(this.refresh, 80));
@@ -422,30 +402,10 @@ export class DockMotion {
   private showing() {
     return this.clear.value > 0;
   }
-  /** The rim refracts the page at rest too, unless motion or transparency is
-   * turned down. */
-  private rimOn() {
-    return this.settings.animate && !this.plain.matches;
-  }
-  /** The picture is on screen: in the lens or in the rim. */
-  private live() {
-    return this.showing() || this.rimOn();
-  }
 
   private prepare = () => {
     if (this.glass || !this.settings.animate) return;
     this.glass = new DockGlass(this.parts.canvas, () => (this.stale = this.inkStale = true));
-    this.refresh();
-  };
-
-  private onContent = () => {
-    if (!this.glass) return;
-    clearTimeout(this.quiet);
-    this.quiet = window.setTimeout(() => {
-      this.refresh();
-      // Whatever appeared may still be fading in or moving.
-      this.quiet = window.setTimeout(this.refresh, 600);
-    }, QUIET_MS);
   };
 
   private onScroll = (event: Event) => {
@@ -455,7 +415,7 @@ export class DockMotion {
         : document.scrollingElement;
     if (!el) return;
     this.stale = true;
-    if (!this.glass || !this.live()) return;
+    if (!this.glass || !this.showing()) return;
     if (el !== this.scroll.from) {
       // A row sliding sideways elsewhere does not move what is under the bar.
       const r = el.getBoundingClientRect();
@@ -474,7 +434,6 @@ export class DockMotion {
           this.capture();
         if (!this.frame) this.render();
       });
-    this.onContent();
   };
 
   // ---- Gesture ---------------------------------------------------------
@@ -725,10 +684,10 @@ export class DockMotion {
     capsule.style.width = `${rest}px`;
     capsule.style.transform = `translate3d(${x - rest / 2}px,0,0)`;
     capsule.style.opacity = lens ? "0" : "1";
-    // At rest only the rim is drawn from the picture; the middle is live glass.
-    const rim = this.rimOn() && !!this.glass?.ready;
-    canvas.style.opacity = lens || rim ? "1" : "0";
-    if (!lens && !rim) return;
+    // Nothing of the picture is seen at rest: the bar is live glass, and only
+    // the icons and the opening bubble bend.
+    canvas.style.opacity = lens ? "1" : "0";
+    if (!lens) return;
     // Like jelly: what it gains in length it loses in height, and back.
     const jelly =
       clamp(this.jelly.value, -1.05, FLOW.most) * Math.min(1, 3 * clear);
@@ -736,8 +695,7 @@ export class DockMotion {
       x,
       width: rest * (1 + HELD.grow * lift) * (1 + 0.14 * jelly),
       height: mix(REST_HEIGHT, HELD.height, lift) * s * (1 - 0.15 * jelly),
-      lift: lens ? clear : 0,
-      rim: rim ? 1 : 0,
+      lift: clear,
       zoom: 1 + ZOOM * clear,
       motion: clamp(this.speed / (800 * s), -1, 1),
       swell,
