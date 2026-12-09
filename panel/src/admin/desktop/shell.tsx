@@ -465,17 +465,11 @@ function WeekStrip({ date, selected, onSelect, onChangeWeek }: { date: string; s
               accessibilityState={{ selected: active }}
               disabled={!onSelect}
               onPress={() => onSelect?.(active ? "" : day)}
-              style={(state) => ({
-                flex: 1,
-                alignItems: "center",
-                paddingVertical: 6,
-                gap: 2,
-                borderRadius: 14,
-                backgroundColor: active ? d.selected : (state as { hovered?: boolean }).hovered && onSelect ? d.hover : "transparent",
-              })}
+              style={{ flex: 1, alignItems: "center", paddingVertical: 6, gap: 2 }}
             >
-              <T size={10} weight="700" color={active ? d.ink : d.muted}>{["L", "M", "M", "J", "V", "S", "D"][i]}</T>
-              <T size={15} weight={active || day === today ? "700" : "500"}>{Number(day.slice(-2))}</T>
+              <T size={10} weight="700" color={d.muted}>{["L", "M", "M", "J", "V", "S", "D"][i]}</T>
+              <T size={15} weight={active || day === today ? "700" : "500"} color={active || !selected ? d.ink : d.muted}>{Number(day.slice(-2))}</T>
+              <View style={{ width: 4, height: 4, borderRadius: 2, marginTop: 1, backgroundColor: active ? d.ink : "transparent" }} />
             </Pressable>
           );
         })}

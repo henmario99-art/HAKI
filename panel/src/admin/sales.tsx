@@ -35,7 +35,7 @@ import { useAdmin, usePalette } from "./store";
 import { listRow, listRowStyle } from "./list-row";
 import { SwipeStrip, useStripTap } from "./swipe-strip";
 import { useDayState } from "./today";
-import { AddButton, useCalendarHeading } from "./week";
+import { AddButton, matchesSearch, useCalendarHeading } from "./week";
 import { EntranceSection } from "./startup";
 import {
   Card,
@@ -274,15 +274,9 @@ export const SalesScreen = memo(function SalesScreen() {
   const summary = status === "Resumen";
   // The order whose red action shows: one at a time.
   const open = useSharedValue("");
-  const orders = state.orders.filter(
-    (o) =>
-      !o.archived &&
-      (selected ? o.pickupDate === selected : days.includes(o.pickupDate)) &&
-      (!status || o.status === status),
-  );
-  const shown = useProgressive(orders.length);
-  const { bar, heading } = useCalendarHeading({
+  const { bar, heading, query } = useCalendarHeading({
     title: "Ventas",
+    searchPlaceholder: "Buscar cliente o pedido",
     menu: {
       "Ir a hoy": () => {
         setDate(localDate());
@@ -300,6 +294,17 @@ export const SalesScreen = memo(function SalesScreen() {
       setSelected("");
     },
   });
+  // A search looks through every date.
+  const searching = !!query.trim();
+  const orders = state.orders.filter(
+    (o) =>
+      !o.archived &&
+      (searching
+        ? matchesSearch(query, o.customer, o.number, o.destination)
+        : selected ? o.pickupDate === selected : days.includes(o.pickupDate)) &&
+      (!status || o.status === status),
+  );
+  const shown = useProgressive(orders.length);
   return (
     <Screen
       black
@@ -341,8 +346,8 @@ export const SalesScreen = memo(function SalesScreen() {
       {!summary && !orders.length && (
         <EntranceSection delay={300}>
           <Empty
-            title="No hay pedidos"
-            subtitle="Prueba otra fecha o crea un nuevo pedido."
+            title={searching ? "Sin resultados" : "No hay pedidos"}
+            subtitle={searching ? "Prueba con otro nombre o número." : "Prueba otra fecha o crea un nuevo pedido."}
           />
         </EntranceSection>
       )}
@@ -408,18 +413,9 @@ export const CollectionsScreen = memo(function CollectionsScreen() {
   const [summary, setSummary] = useState(false);
   const days = weekDates(date);
   // Only orders already picked up (Entregado) and not cancelled.
-  const week = state.orders.filter(
-    (o) =>
-      collectible(o) &&
-      days.includes(o.pickupDate) &&
-      (!carrier || o.carrier === carrier) &&
-      o.payment === (received ? "En caja" : "Pendiente"),
-  );
-  const orders = week.filter((o) => !selected || o.pickupDate === selected);
-  const shown = useProgressive(orders.length);
-  const sum = week.reduce((n, o) => n + o.total, 0);
-  const { bar, heading } = useCalendarHeading({
+  const { bar, heading, query } = useCalendarHeading({
     title: "Cobros",
+    searchPlaceholder: "Buscar cliente o destino",
     menu: {
       "Ir a hoy": () => {
         setDate(localDate());
@@ -436,6 +432,26 @@ export const CollectionsScreen = memo(function CollectionsScreen() {
       setSelected("");
     },
   });
+  // A search looks through every date.
+  const searching = !!query.trim();
+  const week = state.orders.filter(
+    (o) =>
+      collectible(o) &&
+      days.includes(o.pickupDate) &&
+      (!carrier || o.carrier === carrier) &&
+      o.payment === (received ? "En caja" : "Pendiente"),
+  );
+  const orders = searching
+    ? state.orders.filter(
+        (o) =>
+          collectible(o) &&
+          (!carrier || o.carrier === carrier) &&
+          o.payment === (received ? "En caja" : "Pendiente") &&
+          matchesSearch(query, o.customer, o.number, o.destination),
+      )
+    : week.filter((o) => !selected || o.pickupDate === selected);
+  const shown = useProgressive(orders.length);
+  const sum = week.reduce((n, o) => n + o.total, 0);
   return (
     <Screen
       black

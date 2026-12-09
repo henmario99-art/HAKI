@@ -1,6 +1,6 @@
 // The top of the screens: menu and photo in one line, the title below and, in
 // those with a calendar (Ventas, Gastos, Cobros), the month and the week, whose
-// chosen day is a glass capsule.
+// chosen day is its number in ink with a small dot under it.
 import { router } from "expo-router";
 import {
   useCallback,
@@ -10,17 +10,19 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Platform, StyleSheet, View, type ViewStyle } from "react-native";
+import { Keyboard, Platform, StyleSheet, View, type ViewStyle } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, {
   cancelAnimation,
+  Easing,
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
   withTiming,
+  type SharedValue,
 } from "react-native-reanimated";
-import { Ellipsis, Plus, UserRound } from "@/admin/icons";
+import { CalendarDays, Ellipsis, Plus, Search, UserRound } from "@/admin/icons";
 import { ProfileImage } from "./avatar";
 import { useHeaderFocused, weekRowHeight } from "./header";
 import { barTitle, headerFade, headerWeek, titleFade } from "./list-row";
@@ -35,16 +37,26 @@ import { SelectMenu } from "./select-menu";
 import { EntranceSection } from "./startup";
 import { useAdmin, usePalette } from "./store";
 import { BAR_BUTTON, TITLE } from "./bar-button";
-import { CalendarPicker, IconButton, T } from "./ui";
+import { CalendarPicker, IconButton, SearchField, T } from "./ui";
 
 const isWeb = Platform.OS === "web";
-/** The chosen day's capsule (letter and number) and where they sit (pt). */
-const DAY = { width: 42, height: 58, top: 5, letterTop: 12, numberTop: 34 };
-/** Flat glass: a faint veil with a fine edge. */
-const capsuleLook = (dark: boolean) =>
-  dark
-    ? { fill: "rgba(255,255,255,.12)", line: "#454A47" }
-    : { fill: "rgba(23,24,23,.07)", line: "#C9CDC8" };
+/** Where a day's letter and number sit, and the chosen day's dot (pt). */
+const DAY = { letterTop: 12, numberTop: 34, dotTop: 59, dot: 4 };
+/** The search bar and the week trade places: one slow, soft ease. */
+const SWAP = { duration: 520, easing: Easing.bezier(0.4, 0, 0.2, 1) };
+const SEARCH_HEIGHT = 42;
+const within = (v: number) => {
+  "worklet";
+  return Math.min(1, Math.max(0, v));
+};
+/** Accents and capitals aside, as people type a name. */
+const plainText = (text: string) =>
+  text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+/** Whether any of the texts holds what was typed. */
+export const matchesSearch = (query: string, ...texts: string[]) => {
+  const q = plainText(query.trim());
+  return !q || texts.some((t) => plainText(t).includes(q));
+};
 /** The strips of a list without a status colour of their own. */
 export const stripFill = (dark: boolean) => (dark ? "#141614" : "#F6F7F5");
 
@@ -52,14 +64,25 @@ function Day({
   day,
   index,
   selected,
+  dimmed,
+  reveal,
   onPress,
 }: {
   day: string;
   index: number;
   selected: boolean;
+  /** Another day is chosen: this one steps back to grey. */
+  dimmed: boolean;
+  /** 0 → 1 as the week takes the search bar's place: the days come in one
+   * after another, from the right, where the bar went. */
+  reveal: SharedValue<number>;
   onPress: () => void;
 }) {
   const c = usePalette();
+  const comes = useAnimatedStyle(() => {
+    const p = within((reveal.get() - 0.3) * 2 - (6 - index) * 0.06);
+    return { opacity: p, transform: [{ translateX: (1 - p) * 10 }] };
+  });
   return (
     <Pressable
       motionDisabled
@@ -69,21 +92,24 @@ function Day({
       onPress={onPress}
       style={{ flex: 1, height: weekRowHeight, alignItems: "center" }}
     >
+      <Animated.View style={[StyleSheet.absoluteFill, { alignItems: "center" }, comes]}>
       <T
         size={11}
         weight="500"
-        color={selected ? c.ink : c.muted}
+        color={c.muted}
         style={{ position: "absolute", top: DAY.letterTop }}
       >
         {["L", "M", "M", "J", "V", "S", "D"][index]}
       </T>
       <T
         size={17}
-        weight="600"
+        weight={selected ? "700" : "500"}
+        color={dimmed ? c.muted : c.ink}
         style={{ position: "absolute", top: DAY.numberTop }}
       >
         {Number(day.slice(-2))}
       </T>
+      </Animated.View>
     </Pressable>
   );
 }
@@ -94,15 +120,16 @@ function Week({
   selected,
   onSelect,
   onChangeWeek,
+  reveal,
 }: {
   date: string;
   selected: string;
   onSelect: (d: string) => void;
   onChangeWeek: (d: string) => void;
+  reveal: SharedValue<number>;
 }) {
   const { animate } = useMotion();
   const c = usePalette();
-  const look = capsuleLook(c.dark);
   const [rowWidth, setRowWidth] = useState(0);
   const days = weekDates(date);
   const dayIndex = days.indexOf(selected);
@@ -215,10 +242,10 @@ function Week({
     },
   });
   const circle = useAnimatedStyle(() => ({
-    opacity: shown.get(),
+    opacity: shown.get() * within((reveal.get() - 0.6) * 2.5),
     transform: [
-      { translateX: (position.get() + 0.5) * cell - DAY.width / 2 },
-      { scale: 1 + held.get() * 0.06 },
+      { translateX: (position.get() + 0.5) * cell - DAY.dot / 2 },
+      { scale: 1 + held.get() * 0.5 },
     ],
   }));
   return (
@@ -239,13 +266,11 @@ function Week({
                   {
                     position: "absolute",
                     left: 0,
-                    top: DAY.top,
-                    width: DAY.width,
-                    height: DAY.height,
-                    borderRadius: DAY.width / 2,
-                    borderWidth: 1,
-                    borderColor: look.line,
-                    backgroundColor: look.fill,
+                    top: DAY.dotTop,
+                    width: DAY.dot,
+                    height: DAY.dot,
+                    borderRadius: DAY.dot / 2,
+                    backgroundColor: c.ink,
                   },
                   circle,
                 ]}
@@ -257,6 +282,8 @@ function Week({
               day={d}
               index={i}
               selected={d === selected}
+              dimmed={dayIndex >= 0 && d !== selected}
+              reveal={reveal}
               onPress={() => {
                 // Tapping the day already selected clears it: the whole week shows.
                 if (!suppressPress.get()) onSelect(d === selected ? "" : d);
@@ -283,9 +310,12 @@ function BarButtons({
   menu,
   current = "",
   children,
+  extra,
 }: TopBarProps & {
   /** Between the two. */
   children?: ReactNode;
+  /** Beside the photo, on its left. */
+  extra?: ReactNode;
 }) {
   const c = usePalette();
   const { state } = useAdmin();
@@ -319,6 +349,8 @@ function BarButtons({
         </SelectMenu>
       </View>
       {children}
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+      {extra}
       <IconButton
         icon={UserRound}
         label="Abrir perfil"
@@ -330,6 +362,30 @@ function BarButtons({
       >
         {state.profile.photo ? <ProfileImage size={BAR_BUTTON} /> : undefined}
       </IconButton>
+      </View>
+    </View>
+  );
+}
+
+/** Calendar and magnifier in one place: as one turns away the other turns in. */
+function SwapGlyph({ progress, color }: { progress: SharedValue<number>; color: string }) {
+  const calendar = useAnimatedStyle(() => {
+    const p = progress.get();
+    return { opacity: within(1 - p * 1.6), transform: [{ rotate: `${-45 * p}deg` }, { scale: 1 - 0.35 * p }] };
+  });
+  const search = useAnimatedStyle(() => {
+    const p = progress.get();
+    return { opacity: within(p * 1.6 - 0.6), transform: [{ rotate: `${45 * (1 - p)}deg` }, { scale: 0.65 + 0.35 * p }] };
+  });
+  const glyph = { position: "absolute", left: 0, top: 0 } as const;
+  return (
+    <View style={{ width: 23, height: 23 }}>
+      <Animated.View style={[glyph, calendar]}>
+        <CalendarDays size={23} color={color} strokeWidth={1.8} />
+      </Animated.View>
+      <Animated.View style={[glyph, search]}>
+        <Search size={23} color={color} strokeWidth={1.8} />
+      </Animated.View>
     </View>
   );
 }
@@ -372,13 +428,41 @@ export function TopBar({
 export function useCalendarHeading({
   title,
   menu,
+  searchPlaceholder,
   ...week
 }: {
   title: string;
   menu: Record<string, () => void>;
-} & Parameters<typeof Week>[0]) {
+  /** The search bar that waits where the week goes, until the calendar button. */
+  searchPlaceholder: string;
+} & Omit<Parameters<typeof Week>[0], "reveal">) {
   const { date, selected, onSelect, onChangeWeek } = week;
+  const { animate } = useMotion();
+  const c = usePalette();
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [weekShown, setWeekShown] = useState(false);
+  const [query, setQuery] = useState("");
+  const [rowWidth, setRowWidth] = useState(0);
+  /** 0: the search bar; 1: the week. */
+  const swap = useSharedValue(0);
+  const toggleWeek = () => {
+    const next = !weekShown;
+    setWeekShown(next);
+    // Hidden, the bar searches nothing.
+    if (next) {
+      Keyboard.dismiss();
+      setQuery("");
+    }
+    swap.set(animate ? withTiming(next ? 1 : 0, SWAP) : next ? 1 : 0);
+  };
+  // The bar draws in toward the button and becomes it; the way back opens it out.
+  const bar = useAnimatedStyle(() => {
+    const p = swap.get();
+    return {
+      left: p * Math.max(0, rowWidth - SEARCH_HEIGHT),
+      opacity: within(1 - p * 1.15),
+    };
+  });
   const month = new Date(`${date}T12:00:00`).toLocaleDateString("es-SV", {
     month: "long",
   });
@@ -395,9 +479,26 @@ export function useCalendarHeading({
     </T>
   );
   return {
+    query,
     bar: (
       <EntranceSection delay={35}>
-        <BarButtons name={title} menu={menu}>
+        <BarButtons
+          name={title}
+          menu={menu}
+          extra={
+            <IconButton
+              icon={CalendarDays}
+              label={weekShown ? "Mostrar búsqueda" : "Mostrar semana"}
+              barSide="right"
+              color={c.ink}
+              background={c.dark ? "#1C1F1D" : "#F4F5F3"}
+              size={BAR_BUTTON}
+              onPress={toggleWeek}
+            >
+              <SwapGlyph progress={swap} color={c.ink} />
+            </IconButton>
+          }
+        >
           {isWeb && (
             <View {...barTitle} aria-hidden style={styles.barTitle}>
               <Pressable
@@ -422,7 +523,7 @@ export function useCalendarHeading({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`${title}. Elegir fecha, ${month} ${year}`}
-              accessibilityHint="Desliza la semana para cambiarla o arrastra la cápsula para elegir un día."
+              accessibilityHint="Desliza la semana para cambiarla o arrastra el punto para elegir un día."
               accessibilityActions={[
                 { name: "increment", label: "Semana siguiente" },
                 { name: "decrement", label: "Semana anterior" },
@@ -442,8 +543,36 @@ export function useCalendarHeading({
           </TitleLine>
         </EntranceSection>
         <EntranceSection delay={100}>
-          <View {...headerWeek}>
-            <Week {...week} />
+          <View
+            {...headerWeek}
+            onLayout={(event) => setRowWidth(event.nativeEvent.layout.width)}
+            style={{ height: weekRowHeight }}
+          >
+            <View
+              {...(isWeb ? { dataSet: { weekDay: "" } } : {})}
+              pointerEvents={weekShown ? "auto" : "none"}
+              aria-hidden={!weekShown}
+              importantForAccessibility={weekShown ? "auto" : "no-hide-descendants"}
+            >
+              <Week {...week} reveal={swap} />
+            </View>
+            <Animated.View
+              pointerEvents={weekShown ? "none" : "auto"}
+              aria-hidden={weekShown}
+              importantForAccessibility={weekShown ? "no-hide-descendants" : "auto"}
+              style={[
+                {
+                  position: "absolute",
+                  right: 0,
+                  top: (weekRowHeight - SEARCH_HEIGHT) / 2,
+                  overflow: "hidden",
+                  borderRadius: SEARCH_HEIGHT / 2,
+                },
+                bar,
+              ]}
+            >
+              <SearchField plain value={query} onChangeText={setQuery} placeholder={searchPlaceholder} />
+            </Animated.View>
           </View>
         </EntranceSection>
         <CalendarPicker
@@ -465,8 +594,9 @@ const styles = StyleSheet.create({
   // Shown by the list as it moves (scroll-screen.web.tsx).
   barTitle: {
     position: "absolute",
-    left: BAR_BUTTON + 8,
-    right: BAR_BUTTON + 8,
+    // The photo and the calendar on the right: the same room on both sides.
+    left: BAR_BUTTON * 2 + 16,
+    right: BAR_BUTTON * 2 + 16,
     top: 0,
     bottom: 0,
     alignItems: "center",

@@ -30,13 +30,18 @@ const GOES = { buttons: [0, 0.6], title: [0.22, 0.86] } as const;
 /** Under a bar: scroll over which the big title goes, the small one comes, and
  * the week goes once it reaches the bar (pt). */
 const UNDER_BAR = {
-  title: [3, 26],
-  small: [18, 40],
-  week: [4, 46],
+  title: [2, 24],
+  small: [10, 30],
   rise: 7,
   /** What is left under the bar once the header is away. */
   air: 14,
 } as const;
+/** Under a bar, the week (or the search bar in its place) goes first, while
+ * the title waits: its words fade over the first part of its way, then the
+ * empty shape flattens into a line and is gone. */
+const SQUASH = { words: 0.45, shape: [0.35, 1] } as const;
+/** How much the title blurs on its way under the bar (px). */
+const TITLE_BLUR = 6;
 /** Scroll under the header over which the filters go, before the glass (pt). */
 const CHIPS_GO = 16;
 /** Height over which what leaves by the top of the page dissolves (pt). */
@@ -71,9 +76,9 @@ const dies = (from: number, to: number) =>
     )
     .join(", ");
 
-/** Blurs more towards the top, under a wash of the page's own colour: none of
- * the list shows at the very top, where the page ends under the status bar and
- * anything would be cut in a straight line. */
+/** Glass: the list keeps showing under it, its shapes and colours, more and
+ * more blurred towards the top, under a light wash of the page's own colour.
+ * Only the very top, under the status bar, is nearly the page itself. */
 function EdgeGlass({ background }: { background: string }) {
   const layer = { position: "absolute", inset: 0 } as const;
   const wash = (amount: number) =>
@@ -81,12 +86,14 @@ function EdgeGlass({ background }: { background: string }) {
   const at = (before: number) => `calc(100% - ${before}px)`;
   return (
     <>
-      <div style={{ ...layer, ...blur(1.5), ...mask(dies(TAIL - 8, 0)) }} />
-      <div style={{ ...layer, ...blur(6), ...mask(dies(TAIL + 6, 12)) }} />
+      <div style={{ ...layer, ...blur(2), ...mask(dies(TAIL - 6, 0)) }} />
+      <div style={{ ...layer, ...blur(5), ...mask(dies(TAIL + 4, 8)) }} />
+      <div style={{ ...layer, ...blur(10), ...mask(dies(TAIL + 16, TAIL - 6)) }} />
+      <div style={{ ...layer, ...blur(18), ...mask(dies(TAIL + 30, TAIL + 4)) }} />
       <div
         style={{
           ...layer,
-          backgroundImage: `linear-gradient(to bottom, ${background}, ${wash(97)} ${at(TAIL + 30)}, ${wash(88)} ${at(TAIL + 6)}, ${wash(72)} ${at(TAIL - 4)}, ${wash(48)} ${at(TAIL - 13)}, ${wash(24)} ${at(TAIL - 21)}, ${wash(8)} ${at(TAIL - 28)}, ${wash(0)})`,
+          backgroundImage: `linear-gradient(to bottom, ${wash(92)}, ${wash(72)} ${at(TAIL + 30)}, ${wash(52)} ${at(TAIL + 6)}, ${wash(36)} ${at(TAIL - 4)}, ${wash(20)} ${at(TAIL - 13)}, ${wash(9)} ${at(TAIL - 21)}, ${wash(3)} ${at(TAIL - 28)}, ${wash(0)})`,
         }}
       />
     </>
@@ -153,7 +160,13 @@ export function ScrollScreen({
     const big = part('header-fade="title"');
     const small = part("bar-title");
     const week = part("header-week");
-    const weekAt = big?.offsetHeight ?? 0;
+    // What is written in it (the days, or the bar's icon and words), and the
+    // bar's own shape.
+    const words = week
+      ? [...week.querySelectorAll<HTMLElement>("input, svg, [data-week-day]")]
+      : [];
+    const squashes = week?.offsetHeight ?? 0;
+    if (week) week.style.transformOrigin = "50% 0";
     let passed = -1;
     /** How much of `from`–`to` is already scrolled. */
     const along = (top: number, [from, to]: readonly [number, number]) =>
@@ -168,9 +181,28 @@ export function ScrollScreen({
       const at = Math.min(top, range);
       if (at === passed) return;
       passed = at;
-      fade(big, 1 - along(at, UNDER_BAR.title));
-      fade(week, 1 - along(at - weekAt, UNDER_BAR.week));
-      const come = along(at, UNDER_BAR.small);
+      // First the week goes, and the title waits where it is.
+      const gone = squashes ? Math.min(at, squashes) : 0;
+      const k = squashes ? gone / squashes : 1;
+      if (week) {
+        const shape = 1 - along(k, SQUASH.shape);
+        week.style.transform = k
+          ? `translateY(${gone}px) scaleY(${Math.max(shape, 0.001)})`
+          : "";
+        week.style.opacity = shape === 1 ? "" : `${Math.min(1, shape * 2.2)}`;
+        week.style.visibility = shape ? "" : "hidden";
+        const left = within(1 - k / SQUASH.words);
+        for (const el of words) el.style.opacity = left === 1 ? "" : `${left}`;
+      }
+      if (big) big.style.transform = gone ? `translateY(${gone}px)` : "";
+      // Then the title goes under the bar, blurring, and comes back small.
+      const after = at - squashes;
+      const titleLeft = 1 - along(after, UNDER_BAR.title);
+      fade(big, titleLeft);
+      if (big)
+        big.style.filter =
+          titleLeft === 1 ? "" : `blur(${(1 - titleLeft) * TITLE_BLUR}px)`;
+      const come = along(after, UNDER_BAR.small);
       if (!small) return;
       small.style.opacity = `${come}`;
       small.style.transform = `translateY(${(1 - come) * UNDER_BAR.rise}px)`;

@@ -16,7 +16,7 @@ import {
 } from "./model";
 import { useAdmin, usePalette } from "./store";
 import { useDayState } from "./today";
-import { AddButton, stripFill, useCalendarHeading } from "./week";
+import { AddButton, matchesSearch, stripFill, useCalendarHeading } from "./week";
 import { EntranceSection } from "./startup";
 import {
   Button,
@@ -48,18 +48,11 @@ export const ExpensesScreen = memo(function ExpensesScreen() {
   const weekly = state.expenses.filter((expense) =>
     days.includes(expense.date),
   );
-  const entries = weekly
-    .filter(
-      (expense) =>
-        (!selected || expense.date === selected) &&
-        (!category || expense.category === category),
-    )
-    .sort((a, b) => b.date.localeCompare(a.date));
-  const shown = useProgressive(entries.length);
   const open = (id: string) =>
     router.push({ pathname: "/gasto/[id]", params: { id } });
-  const { bar, heading } = useCalendarHeading({
+  const { bar, heading, query } = useCalendarHeading({
     title: "Gastos",
+    searchPlaceholder: "Buscar gasto",
     menu: {
       "Ir a hoy": () => {
         setDate(localDate());
@@ -77,6 +70,18 @@ export const ExpensesScreen = memo(function ExpensesScreen() {
       setSelected("");
     },
   });
+  // A search looks through every date.
+  const searching = !!query.trim();
+  const entries = (searching ? state.expenses : weekly)
+    .filter(
+      (expense) =>
+        (searching
+          ? matchesSearch(query, expense.description, expense.category, expense.notes)
+          : !selected || expense.date === selected) &&
+        (!category || expense.category === category),
+    )
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const shown = useProgressive(entries.length);
   return (
     <Screen
       black
