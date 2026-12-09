@@ -12,7 +12,7 @@ import {
   type ComponentRef,
 } from "react";
 import { ScrollView, View, type ViewStyle } from "react-native";
-import { BAR_EDGE } from "./bar-button";
+import { BAR_EDGE, SEARCH_BAR } from "./bar-button";
 import { HeaderFocus } from "./header";
 import type { ScrollScreenProps } from "./scroll-screen";
 
@@ -20,8 +20,9 @@ import type { ScrollScreenProps } from "./scroll-screen";
 const THUMB = 40;
 const AIR = 10;
 /** How far below the header (just under its buttons) the glass reaches,
- * where it ends in a short, quick fade, as in the native bars (pt). */
-const TAIL = 8;
+ * where it ends in a short cut, as in the native bars (pt; WhatsApp video:
+ * ~5 pt under the buttons, sharp again 4 pt lower). */
+const TAIL = 6;
 /** Scroll that brings the glass in, once the list passes under the header. */
 const COMES = 22;
 /** Scroll that takes the tail of the header away (pt). */
@@ -29,22 +30,19 @@ const TAIL_GOES = 20;
 /** The part of the header's way up over which each of its rows goes: one after
  * the other, and both gone before the header is at its smallest. */
 const GOES = { buttons: [0, 0.6], title: [0.22, 0.86] } as const;
-/** Under a bar: scroll over which the big title goes, the small one comes, and
- * the week goes once it reaches the bar (pt). */
+/** Under a bar (Ventas, Gastos, Cobros), as in the WhatsApp video (08/12),
+ * in pt of scroll after the search bar is gone and the title starts to go up
+ * with the list: the glass comes in while the title crosses the buttons'
+ * line, and the small title a little later, sharpening as it comes. */
 const UNDER_BAR = {
-  title: [2, 24],
-  small: [10, 30],
-  rise: 7,
-  /** What is left under the bar once the header is away. */
-  air: 14,
+  glass: [47, 72],
+  small: [58, 95],
+  smallBlur: 4,
 } as const;
-/** Under a bar, the week (or the search bar in its place) goes first, right
- * where it is, while the title waits: its words fade over the first part of
- * the way, and its shape loses height from below (its top never moves) until
- * it is a line, gone in the last part. */
-const SQUASH = { words: 0.45, gone: 0.9 } as const;
-/** How much the title blurs on its way under the bar (px). */
-const TITLE_BLUR = 6;
+/** The words of the search bar fade over its first points of scroll, before
+ * its lower edge reaches them; the days of the week a little later (pt). */
+const WORDS_GO = [4, 16] as const;
+const DAYS_GO = [4, 26] as const;
 /** Scroll under the header over which the filters go, before the glass (pt). */
 const CHIPS_GO = 16;
 /** Height over which what leaves by the top of the page dissolves (pt). */
@@ -54,46 +52,46 @@ const HALFWAY = 110;
 const RESTS = 750;
 
 /** The glass panes: how much shorter than the glass each is at the bottom
- * (pt) and the blur it adds (px). Strong all along the bar (~8 px only 10 pt
- * above its lower edge, ~24 px at the top), ending within a few points. */
+ * (pt) and the blur it adds (px). As in the native bars, the list is blurred
+ * the same all along the bar (about 12 px) and sharp again within its last
+ * few points. Three panes: Safari pays for each. */
 const GLASS_PANES = [
-  [0, 1.5],
-  [3, 2.5],
-  [6, 4],
-  [9, 6],
-  [13, 8],
-  [18, 10],
-  [26, 12],
-  [36, 14],
+  [0, 3],
+  [2, 6],
+  [4, 10],
 ] as const;
+/** The page's own colour over it, the same all along but for its last
+ * points (%): the list keeps its colours, faint. */
+const WASH = 56;
 const blur = (size: number) => ({
   backdropFilter: `blur(${size}px)`,
   WebkitBackdropFilter: `blur(${size}px)`,
 });
 
-/** Glass: the list keeps showing under it, its shapes and colours, more and
- * more blurred towards the top, under a light wash of the page's own colour.
- * Only the very top, under the status bar, is nearly the page itself. */
+/** Glass: the list keeps showing under it, its shapes and colours, much
+ * blurred, under a light wash of the page's own colour, and ends in a short
+ * cut just under the buttons. */
 function EdgeGlass({ background }: { background: string }) {
-  const layer = { position: "absolute", inset: 0 } as const;
   const wash = (amount: number) =>
     `color-mix(in srgb, ${background} ${amount}%, transparent)`;
   const at = (before: number) => `calc(100% - ${before}px)`;
   return (
     <>
       {/* Stacked panes, each a little shorter and adding its own blur to what
-          the ones before left: the blur grows towards the top with no mask,
-          which Safari would not combine with the blur. */}
+          the ones before left, with no mask, which Safari would not combine
+          with the blur. */}
       {GLASS_PANES.map(([shorter, size]) => (
         <div
           key={shorter}
+          data-glass-pane={size}
           style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: shorter, ...blur(size) }}
         />
       ))}
       <div
         style={{
-          ...layer,
-          backgroundImage: `linear-gradient(to bottom, ${wash(80)}, ${wash(64)} ${at(30)}, ${wash(50)} ${at(16)}, ${wash(34)} ${at(10)}, ${wash(14)} ${at(5)}, ${wash(0)})`,
+          position: "absolute",
+          inset: 0,
+          backgroundImage: `linear-gradient(to bottom, ${wash(WASH)}, ${wash(WASH)} ${at(TAIL)}, ${wash(WASH * 0.55)} ${at(TAIL / 2)}, ${wash(0)})`,
         }}
       />
     </>
@@ -124,8 +122,9 @@ export function ScrollScreen({
   const glass = useRef<HTMLDivElement>(null);
   const thumb = useRef<HTMLDivElement>(null);
   const brim = useRef<HTMLDivElement>(null);
+  // Under a bar: from the search bar's room to the small title, all in.
   const range = hasBar
-    ? height && Math.max(0, ownHeight - UNDER_BAR.air)
+    ? height && SEARCH_BAR.pin + UNDER_BAR.small[1]
     : height && retained
       ? Math.max(0, height - topInset - retained)
       : 0;
@@ -160,27 +159,62 @@ export function ScrollScreen({
     const big = part('header-fade="title"');
     const small = part("bar-title");
     const week = part("header-week");
-    // What is written in it (the bar's icon and words), and what loses height:
-    // the bar's shape and the row of days.
+    // The search bar's icon and words, and the days of the week: they fade as
+    // the room under the title closes.
     const words = week
-      ? [...week.querySelectorAll<HTMLElement>("input, svg")]
-      : [];
-    const shapes = week
-      ? [...week.querySelectorAll<HTMLElement>("[data-week-squash]")].map(
-          (el) => ({ el, tall: el.offsetHeight }),
+      ? [...week.querySelectorAll<HTMLElement>("input, svg")].filter(
+          (el) => !el.closest("[data-week-day]"),
         )
       : [];
-    for (const { el } of shapes) el.style.transformOrigin = "50% 100%";
-    const squashes = week?.offsetHeight ?? 0;
-    // The title stays under the bar while the week goes (on the compositor,
-    // as the list moves), then goes up with the rest.
+    const days = week?.querySelector<HTMLElement>("[data-week-day]") ?? null;
+    // What stays where it is while the list moves, cut from below by its box
+    // (week.tsx): sticky, on the compositor, from where it rests.
+    const pins = week
+      ? [...week.querySelectorAll<HTMLElement>("[data-pin]")]
+      : [];
+    const restsAt = (el: HTMLElement) => {
+      let y = 0;
+      let at: HTMLElement | null = el;
+      while (at && at !== node && node.contains(at)) {
+        y += at.offsetTop;
+        at = at.offsetParent as HTMLElement | null;
+      }
+      return y;
+    };
+    for (const el of pins) {
+      el.style.position = "";
+      el.style.top = "";
+    }
+    for (const el of pins) {
+      el.style.top = `${restsAt(el)}px`;
+      el.style.position = "sticky";
+    }
+    // The search bar loses height from below, as much as the list moves (its
+    // box cuts it there anyway, should this come a frame late). Its full
+    // height comes from data-tall: React Native Web keeps it inline, where the
+    // shrinking writes too, so it can't be measured back.
+    const shrinks = pins
+      .filter((el) => el.dataset.pin === "shrinks")
+      .map((el) => ({ el, tall: Number(el.dataset.tall) || el.offsetHeight }));
+    // The title stays under the bar while the search bar goes (on the
+    // compositor, as the list moves), then goes up with the rest.
     const holder = big?.parentElement;
     if (holder) {
       holder.style.position = "sticky";
       holder.style.top = `${barHeight}px`;
       holder.style.zIndex = "1";
     }
+    // How long it waits: its box holds it and the search bar's room.
+    const pin =
+      holder?.parentElement && holder.offsetHeight
+        ? Math.max(0, holder.parentElement.offsetHeight - holder.offsetHeight)
+        : SEARCH_BAR.pin;
+    const panes = [
+      ...(glass.current?.querySelectorAll<HTMLElement>("[data-glass-pane]") ??
+        []),
+    ];
     let passed = -1;
+    let clear = -1;
     /** How much of `from`–`to` is already scrolled. */
     const along = (top: number, [from, to]: readonly [number, number]) =>
       within((top - from) / (to - from));
@@ -189,47 +223,58 @@ export function ScrollScreen({
       el.style.opacity = left === 1 ? "" : `${left}`;
       el.style.visibility = left ? "" : "hidden";
     };
+    /** Under a bar, the glass comes in with the title crossing the buttons:
+     * its blur grows with it (in tenths, to write little). */
+    const glassIn = (after: number) => {
+      const k = Math.round(along(after, UNDER_BAR.glass) * 10) / 10;
+      if (k === clear || !glass.current) return;
+      clear = k;
+      glass.current.style.visibility = k ? "" : "hidden";
+      for (const el of panes) {
+        const size = Number(el.dataset.glassPane) * k;
+        el.style.backdropFilter = `blur(${size}px)`;
+        el.style.setProperty("-webkit-backdrop-filter", `blur(${size}px)`);
+      }
+      const veilEl = glass.current.lastElementChild as HTMLElement | null;
+      if (veilEl) veilEl.style.opacity = k === 1 ? "" : `${k}`;
+    };
     const underBar = (top: number) => {
       // Past all of it nothing is written.
       const at = Math.min(top, range);
       if (at === passed) return;
       passed = at;
-      // First the week goes where it is: the list carries its lower edge up,
-      // and its height shrinks by as much, so its top stays put.
-      for (const { el, tall } of shapes) {
-        const k = tall ? within(at / tall) : 1;
-        el.style.transform = k ? `scaleY(${Math.max(1 - k, 0.001)})` : "";
-        const left = within((1 - k) / (1 - SQUASH.gone));
-        el.style.opacity = left === 1 ? "" : `${left}`;
-        el.style.visibility = left ? "" : "hidden";
+      // First the search bar goes where it is: the list carries its lower
+      // edge up, its top stays put, its words fade before the edge gets there.
+      for (const { el, tall } of shrinks) {
+        const left = Math.max(0, tall - at);
+        el.style.height = `${left}px`;
+        el.style.visibility = left > 1.5 ? "" : "hidden";
       }
-      const wordsLeft = squashes ? within(1 - at / (squashes * SQUASH.words)) : 1;
+      const wordsLeft = 1 - along(at, WORDS_GO);
       for (const el of words)
         el.style.opacity = wordsLeft === 1 ? "" : `${wordsLeft}`;
-      // Then the title goes under the bar, blurring, and comes back small.
-      const after = at - squashes;
-      const titleLeft = 1 - along(after, UNDER_BAR.title);
-      fade(big, titleLeft);
-      if (big)
-        big.style.filter =
-          titleLeft === 1 ? "" : `blur(${(1 - titleLeft) * TITLE_BLUR}px)`;
+      fade(days, 1 - along(at, DAYS_GO));
+      // Then the title goes up with the list, under the glass, and the small
+      // one comes in the middle of the bar.
+      const after = at - pin;
+      glassIn(after);
       const come = along(after, UNDER_BAR.small);
       if (!small) return;
       small.style.opacity = `${come}`;
-      small.style.transform = `translateY(${(1 - come) * UNDER_BAR.rise}px)`;
+      small.style.filter =
+        come > 0 && come < 1 ? `blur(${(1 - come) * UNDER_BAR.smallBlur}px)` : "";
       small.style.visibility = come ? "visible" : "";
       small.style.pointerEvents = come > 0.6 ? "" : "none";
       small.ariaHidden = come > 0.6 ? "false" : "true";
     };
-    const squashTop = hasBar ? squashes : 0;
     const place = () => {
       const top = Math.max(0, node.scrollTop);
       if (hasBar) underBar(top);
       // Only what changes is written: most frames of a scroll write nothing.
       // Until the header is at its smallest, nothing passes under it.
       const under = top - range;
-      // Under a bar the glass waits for the title to leave the place under it.
-      const shade = within((hasBar ? top - squashTop - 10 : under) / COMES);
+      // Under a bar the glass comes with the title (underBar).
+      const shade = hasBar ? veil : within(under / COMES);
       if (shade !== veil && glass.current) {
         veil = shade;
         // Never see-through as a whole: Safari would stop blurring through it.
@@ -253,7 +298,8 @@ export function ScrollScreen({
         part.row.style.opacity = left === 1 ? "" : `${left}`;
         part.row.style.visibility = left ? "" : "hidden";
       }
-      const keep = within(1 - under / CHIPS_GO);
+      // Under a bar the filters go under the glass as the rest of the list.
+      const keep = hasBar ? 1 : within(1 - under / CHIPS_GO);
       if (keep !== chipsLeft || (chips && !chips.isConnected)) {
         chips = node.querySelector<HTMLElement>("[data-header-chips]");
         chipsLeft = keep;
@@ -297,7 +343,9 @@ export function ScrollScreen({
       if (fingers || !range) return;
       const top = node.scrollTop;
       const go = (to: number) => node.scroll({ top: to, behavior: "smooth" });
-      if (top > 0.5 && top < range - 0.5) go(top < range / 2 ? 0 : range);
+      // Under a bar, the search bar and then the title, each on its own.
+      const [from, to] = hasBar && top < pin ? [0, pin] : [hasBar ? pin : 0, range];
+      if (top > from + 0.5 && top < to - 0.5) go(top < (from + to) / 2 ? from : to);
       // Nor are the filters left half gone.
       const under = top - range;
       if (chips?.isConnected && under > 0.5 && under < CHIPS_GO)
@@ -434,7 +482,8 @@ export function ScrollScreen({
           }
         >
           {hasBar ? (
-            own({ paddingTop: 0 })
+            // The title and the search bar line up with the buttons.
+            own({ paddingTop: 0, paddingHorizontal: BAR_EDGE })
           ) : tail ? (
             <>
               {/* Waits in place while the rows climb over the tail's room,

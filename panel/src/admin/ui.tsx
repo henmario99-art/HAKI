@@ -419,30 +419,54 @@ export function SearchField({
   onChangeText,
   placeholder = "Buscar por nombre o código",
   plain = false,
+  bare = false,
 }: {
   value: string;
   onChangeText: (value: string) => void;
   placeholder?: string;
   /** Over the page's own colour instead of the black header. */
   plain?: boolean;
+  /** Only the magnifier and the words, at the size of the native ones (17 pt,
+   * which also keeps Safari from zooming in): the bar behind is drawn apart. */
+  bare?: boolean;
 }) {
   const c = usePalette();
-  const muted = plain ? c.muted : "#68716B";
+  const muted = bare
+    ? c.dark
+      ? "rgba(235,235,245,.6)"
+      : "rgba(60,60,67,.6)"
+    : plain
+      ? c.muted
+      : "#68716B";
   return (
     <View
-      style={{
-        height: plain ? 42 : 44,
-        backgroundColor: plain ? c.field : c.dark ? "#EFEFEF" : "#fff",
-        borderWidth: plain ? 1 : 0,
-        borderColor: c.line,
-        borderRadius: 24,
-        flexDirection: "row",
-        alignItems: "center",
-        paddingHorizontal: 14,
-        gap: 9,
-      }}
+      style={
+        bare
+          ? {
+              // As tall as the bar behind it, which shrinks: the words stay
+              // in its middle as they fade, as in the native one.
+              height: "100%",
+              minHeight: 0,
+              flexDirection: "row",
+              alignItems: "center",
+              paddingLeft: 12,
+              paddingRight: 6,
+              gap: 7,
+            }
+          : {
+              height: plain ? 42 : 44,
+              backgroundColor: plain ? c.field : c.dark ? "#EFEFEF" : "#fff",
+              borderWidth: plain ? 1 : 0,
+              borderColor: c.line,
+              borderRadius: 24,
+              flexDirection: "row",
+              alignItems: "center",
+              paddingHorizontal: 14,
+              gap: 9,
+            }
+      }
     >
-      <Search color={muted} size={18} />
+      <Search color={muted} size={bare ? 17 : 18} strokeWidth={bare ? 2.2 : undefined} />
       <TextInput
         accessibilityLabel={placeholder}
         placeholder={placeholder}
@@ -454,8 +478,8 @@ export function SearchField({
           flex: 1,
           minWidth: 0,
           fontFamily: "DM Sans",
-          fontSize: 13,
-          color: plain ? c.ink : "#171817",
+          fontSize: bare ? 17 : 13,
+          color: plain || bare ? c.ink : "#171817",
           height: "100%",
         }}
       />
@@ -863,10 +887,15 @@ export function Screen({
     scroll &&
     !desktop;
   const sticky = pinned || (Platform.OS === "web" && collapsible && plain);
-  // The buttons of the web header swell under a finger: room for it.
+  // The buttons of the web header swell under a finger: room for it. When the
+  // page reaches under the status bar (an inset of a notch or an island),
+  // they sit where the native ones do: 17 pt into the inset, so that their
+  // middle is 63 pt from the top on an iPhone of 393 pt (WhatsApp video, 08/12).
   const topInset = desktop
     ? 18
-    : Math.max(insets.top, webTop) + (sticky && !pinned ? 4 : 0);
+    : sticky && !pinned && Platform.OS === "web" && insets.top >= 44
+      ? insets.top - 17
+      : Math.max(insets.top, webTop) + (sticky && !pinned ? 4 : 0);
   const defaultHeaderPadding =
     plain && calendarHeader ? plainHeaderPadding : 16;
   const headerPadding = Number(

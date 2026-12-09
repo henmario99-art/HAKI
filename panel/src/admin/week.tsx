@@ -36,15 +36,23 @@ import {
 import { SelectMenu } from "./select-menu";
 import { EntranceSection } from "./startup";
 import { useAdmin, usePalette } from "./store";
-import { BAR_BUTTON, BAR_GAP, TITLE } from "./bar-button";
+import { BAR_BUTTON, BAR_GAP, LARGE_TITLE, SEARCH_BAR, TITLE } from "./bar-button";
+import { useDesktopWeb } from "./desktop/use-desktop";
 import { CalendarPicker, IconButton, SearchField, T } from "./ui";
 
 const isWeb = Platform.OS === "web";
-/** Where a day's letter and number sit, and the chosen day's dot (pt). */
-const DAY = { letterTop: 12, numberTop: 34, dotTop: 59, dot: 4 };
+/** Where a day's letter and number sit, and the chosen day's dot (pt). On the
+ * web the week takes the search bar's room, under the large title. */
+const DAY = isWeb
+  ? { letterTop: 0, numberTop: 19, dotTop: 44, dot: 4 }
+  : { letterTop: 12, numberTop: 34, dotTop: 59, dot: 4 };
+const DAY_ROW = isWeb ? 50 : weekRowHeight;
 /** The search bar and the week trade places: one slow, soft ease. */
 const SWAP = { duration: 520, easing: Easing.bezier(0.4, 0, 0.2, 1) };
 const SEARCH_HEIGHT = 42;
+/** Phone web: how long the search bar and the week stay where they are while
+ * the list carries the lower edge of their room up (pt, more than enough). */
+const RAIL = SEARCH_BAR.pin + 40;
 const within = (v: number) => {
   "worklet";
   return Math.min(1, Math.max(0, v));
@@ -90,7 +98,7 @@ function Day({
       accessibilityLabel={`Día ${day}`}
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={{ flex: 1, height: weekRowHeight, alignItems: "center" }}
+      style={{ flex: 1, height: DAY_ROW, alignItems: "center" }}
     >
       <Animated.View style={[StyleSheet.absoluteFill, { alignItems: "center" }, comes]}>
       <T
@@ -207,7 +215,7 @@ function Week({
         shown.get() > 0.1 &&
           Math.abs(dx) <= Math.min(cell / 2, 26) &&
           y >= 0 &&
-          y <= weekRowHeight,
+          y <= DAY_ROW,
       );
       gestureStart.set(position.get());
       if (onCircle.get() && animate) held.set(withSpring(1, liquidSpring));
@@ -391,18 +399,56 @@ function SwapGlyph({ progress, color }: { progress: SharedValue<number>; color: 
 }
 
 /** The title of a screen, under its buttons. */
-function TitleLine({ children }: { children: ReactNode }) {
+function TitleLine({ children, large = false }: { children: ReactNode; large?: boolean }) {
   return (
     <View
       {...titleFade}
-      style={{
-        height: TITLE.height,
-        alignItems: "flex-start",
-        justifyContent: "center",
-        paddingLeft: TITLE.left,
-      }}
+      style={
+        large
+          ? {
+              height: LARGE_TITLE.height,
+              alignItems: "flex-start",
+              paddingTop: LARGE_TITLE.top,
+            }
+          : {
+              height: TITLE.height,
+              alignItems: "flex-start",
+              justifyContent: "center",
+              paddingLeft: TITLE.left,
+            }
+      }
     >
       {children}
+    </View>
+  );
+}
+
+/** Phone web: a box that cuts what it holds at its edges as it moves with the
+ * list, while what it holds stays where it was (`data-pin`, made sticky by
+ * scroll-screen.web.tsx), for `RAIL` pt: so its lower edge eats it from below
+ * on the compositor, never behind the finger. */
+function PinnedRoom({ height, children }: { height: number; children: ReactNode }) {
+  return (
+    <View
+      pointerEvents="box-none"
+      style={
+        {
+          position: "absolute",
+          top: 0,
+          left: 0,
+          right: 0,
+          height,
+          // Unlike "hidden", it leaves what it holds sticky to the list.
+          overflow: "clip",
+        } as unknown as ViewStyle
+      }
+    >
+      <View
+        pointerEvents="box-none"
+        style={{ position: "absolute", top: 0, left: 0, right: 0, height: height + RAIL }}
+      >
+        {children}
+      </View>
     </View>
   );
 }
@@ -439,6 +485,9 @@ export function useCalendarHeading({
   const { date, selected, onSelect, onChangeWeek } = week;
   const { animate } = useMotion();
   const c = usePalette();
+  // Phone web: the native large title with the search bar under it.
+  const desktop = useDesktopWeb();
+  const large = isWeb && !desktop;
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [weekShown, setWeekShown] = useState(false);
   const [query, setQuery] = useState("");
@@ -456,10 +505,11 @@ export function useCalendarHeading({
     swap.set(animate ? withTiming(next ? 1 : 0, SWAP) : next ? 1 : 0);
   };
   // The bar draws in toward the button and becomes it; the way back opens it out.
+  const shrinksTo = large ? SEARCH_BAR.height : SEARCH_HEIGHT;
   const bar = useAnimatedStyle(() => {
     const p = swap.get();
     return {
-      left: p * Math.max(0, rowWidth - SEARCH_HEIGHT),
+      left: p * Math.max(0, rowWidth - shrinksTo),
       opacity: within(1 - p * 1.15),
     };
   });
@@ -470,14 +520,50 @@ export function useCalendarHeading({
   // The year only when it is not the current one.
   const otherYear = year === localDate().slice(0, 4) ? "" : ` ${year}`;
   const name = `${month.charAt(0).toUpperCase()}${month.slice(1)}`;
-  const monthText = (size: number) => (
+  const monthText = (size: number, weight: "600" | "700" = "700") => (
     <T size={size} weight="500">
-      <T size={size} weight="700">
+      <T size={size} weight={weight}>
         {name}
       </T>
       {otherYear}
     </T>
   );
+  const titleButton = (size: number) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${title}. Elegir fecha, ${month} ${year}`}
+      accessibilityHint="Desliza la semana para cambiarla o arrastra el punto para elegir un día."
+      accessibilityActions={[
+        { name: "increment", label: "Semana siguiente" },
+        { name: "decrement", label: "Semana anterior" },
+      ]}
+      onAccessibilityAction={({ nativeEvent }) => {
+        if (nativeEvent.actionName === "increment")
+          onChangeWeek(shiftDate(date, 7));
+        if (nativeEvent.actionName === "decrement")
+          onChangeWeek(shiftDate(date, -7));
+      }}
+      onPress={() => setCalendarOpen(true)}
+      hitSlop={{ top: 2, bottom: 2, left: 8, right: 16 }}
+      style={{ minHeight: 40, justifyContent: "center" }}
+    >
+      {monthText(size)}
+    </Pressable>
+  );
+  const picker = (
+    <CalendarPicker
+      visible={calendarOpen}
+      title="Elegir fecha"
+      value={selected || date}
+      onClose={() => setCalendarOpen(false)}
+      onChange={(day) => {
+        onChangeWeek(day);
+        onSelect(day);
+      }}
+    />
+  );
+  // Native iOS search bar fill: a light grey over the page.
+  const searchFill = c.dark ? "rgba(118,118,128,.24)" : "rgba(118,118,128,.1)";
   return {
     query,
     bar: (
@@ -509,38 +595,75 @@ export function useCalendarHeading({
                 hitSlop={{ top: 4, bottom: 4, left: 16, right: 16 }}
                 style={{ minHeight: 40, justifyContent: "center" }}
               >
-                {monthText(17)}
+                {monthText(17, "600")}
               </Pressable>
             </View>
           )}
         </BarButtons>
       </EntranceSection>
     ),
-    heading: (
+    heading: large ? (
+      <>
+        {/* The title waits in place (sticky, scroll-screen.web.tsx) for as
+            long as this box lets it: while the search bar loses height. */}
+        <View>
+          <EntranceSection delay={35}>
+            <TitleLine large>{titleButton(LARGE_TITLE.size)}</TitleLine>
+          </EntranceSection>
+          <EntranceSection delay={100}>
+            <View
+              {...headerWeek}
+              onLayout={(event) => setRowWidth(event.nativeEvent.layout.width)}
+              style={{ height: SEARCH_BAR.pin }}
+            >
+              <PinnedRoom height={DAY_ROW}>
+                <View
+                  {...({ dataSet: { pin: "", weekDay: "" } } as object)}
+                  pointerEvents={weekShown ? "auto" : "none"}
+                  aria-hidden={!weekShown}
+                  importantForAccessibility={weekShown ? "auto" : "no-hide-descendants"}
+                >
+                  <Week {...week} reveal={swap} />
+                </View>
+              </PinnedRoom>
+              <Animated.View
+                pointerEvents={weekShown ? "none" : "box-none"}
+                aria-hidden={weekShown}
+                importantForAccessibility={weekShown ? "no-hide-descendants" : "auto"}
+                style={[
+                  { position: "absolute", right: 0, top: 0, height: SEARCH_BAR.height },
+                  bar,
+                ]}
+              >
+                <PinnedRoom height={SEARCH_BAR.height}>
+                  {/* Loses height from below as the list moves (its round
+                      ends stay round); the words, which fade first, stay. */}
+                  <View
+                    {...({ dataSet: { pin: "shrinks", tall: String(SEARCH_BAR.height) } } as object)}
+                    style={{
+                      height: SEARCH_BAR.height,
+                      borderRadius: SEARCH_BAR.height / 2,
+                      backgroundColor: searchFill,
+                      overflow: "hidden",
+                    }}
+                  >
+                    <SearchField bare value={query} onChangeText={setQuery} placeholder={searchPlaceholder} />
+                  </View>
+                </PinnedRoom>
+              </Animated.View>
+            </View>
+          </EntranceSection>
+        </View>
+        {/* The rest of the room under the search bar, which goes up with the
+            list once the title leaves (less the air the filters bring: the
+            header's padding and their own, 8 pt). */}
+        <View style={{ height: SEARCH_BAR.height + SEARCH_BAR.below - SEARCH_BAR.pin - 8 }} />
+        {picker}
+      </>
+    ) : (
       <>
         <EntranceSection delay={35}>
-          <TitleLine>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${title}. Elegir fecha, ${month} ${year}`}
-              accessibilityHint="Desliza la semana para cambiarla o arrastra el punto para elegir un día."
-              accessibilityActions={[
-                { name: "increment", label: "Semana siguiente" },
-                { name: "decrement", label: "Semana anterior" },
-              ]}
-              onAccessibilityAction={({ nativeEvent }) => {
-                if (nativeEvent.actionName === "increment")
-                  onChangeWeek(shiftDate(date, 7));
-                if (nativeEvent.actionName === "decrement")
-                  onChangeWeek(shiftDate(date, -7));
-              }}
-              onPress={() => setCalendarOpen(true)}
-              hitSlop={{ top: 2, bottom: 2, left: 8, right: 16 }}
-              style={{ minHeight: 40, justifyContent: "center" }}
-            >
-              {monthText(TITLE.size)}
-            </Pressable>
-          </TitleLine>
+          <TitleLine>{titleButton(TITLE.size)}</TitleLine>
         </EntranceSection>
         <EntranceSection delay={100}>
           <View
@@ -549,7 +672,6 @@ export function useCalendarHeading({
             style={{ height: weekRowHeight }}
           >
             <View
-              {...(isWeb ? { dataSet: { weekDay: "", weekSquash: "" } } : {})}
               pointerEvents={weekShown ? "auto" : "none"}
               aria-hidden={!weekShown}
               importantForAccessibility={weekShown ? "auto" : "no-hide-descendants"}
@@ -571,22 +693,11 @@ export function useCalendarHeading({
                 bar,
               ]}
             >
-              <View {...(isWeb ? { dataSet: { weekSquash: "" } } : {})}>
-                <SearchField plain value={query} onChangeText={setQuery} placeholder={searchPlaceholder} />
-              </View>
+              <SearchField plain value={query} onChangeText={setQuery} placeholder={searchPlaceholder} />
             </Animated.View>
           </View>
         </EntranceSection>
-        <CalendarPicker
-          visible={calendarOpen}
-          title="Elegir fecha"
-          value={selected || date}
-          onClose={() => setCalendarOpen(false)}
-          onChange={(day) => {
-            onChangeWeek(day);
-            onSelect(day);
-          }}
-        />
+        {picker}
       </>
     ),
   };

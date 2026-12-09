@@ -6,3 +6,11 @@ export const BAR_EDGE = 16;
 export const BAR_GAP = 11;
 /** A screen's title, on a line of its own under them. */
 export const TITLE = { size: 20, height: 44, left: 4 };
+/** Phone web, screens with a search bar under the title (Ventas, Gastos,
+ * Cobros), measured on the WhatsApp video (08/12, iPhone of 393 pt): the
+ * large title's capitals start 17 pt under the buttons and the search bar
+ * 55 pt under them, 38 pt tall, 18 pt above the filters. While the list
+ * moves, the title waits `pin` pt (the bar's height and 8 more) as the bar
+ * loses height from below; then everything goes up together. */
+export const LARGE_TITLE = { size: 32, top: 7, height: 55 };
+export const SEARCH_BAR = { height: 38, below: 18, pin: 46 };
