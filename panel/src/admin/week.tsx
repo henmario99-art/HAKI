@@ -36,7 +36,7 @@ import {
 import { SelectMenu } from "./select-menu";
 import { EntranceSection } from "./startup";
 import { useAdmin, usePalette } from "./store";
-import { BAR_BUTTON, TITLE } from "./bar-button";
+import { BAR_BUTTON, BAR_GAP, TITLE } from "./bar-button";
 import { CalendarPicker, IconButton, SearchField, T } from "./ui";
 
 const isWeb = Platform.OS === "web";
@@ -349,7 +349,7 @@ function BarButtons({
         </SelectMenu>
       </View>
       {children}
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: BAR_GAP }}>
       {extra}
       <IconButton
         icon={UserRound}
@@ -597,8 +597,8 @@ const styles = StyleSheet.create({
   barTitle: {
     position: "absolute",
     // The photo and the calendar on the right: the same room on both sides.
-    left: BAR_BUTTON * 2 + 16,
-    right: BAR_BUTTON * 2 + 16,
+    left: BAR_BUTTON * 2 + BAR_GAP + 8,
+    right: BAR_BUTTON * 2 + BAR_GAP + 8,
     top: 0,
     bottom: 0,
     alignItems: "center",

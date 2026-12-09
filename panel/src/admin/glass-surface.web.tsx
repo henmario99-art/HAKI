@@ -49,12 +49,15 @@ export function GlassSurface({
         ]}
       />
     );
-  const blur = `blur(${backdropBlur}px) saturate(1.7)`;
+  // The buttons of a top bar are clear glass, as in the native bars: the page
+  // shows through, only a little blurred, under a faint tint.
+  const clear = topFade;
+  const blur = `blur(${clear ? 3 : backdropBlur}px) saturate(${clear ? 1.8 : 1.7})`;
   const look: CSSProperties = {
     boxShadow: topFade || flat ? edge(isDark) : `${edge(isDark)}, ${drop(isDark)}`,
     backgroundColor:
       backdropBlur && !reduceTransparency && fill.startsWith("#")
-        ? `color-mix(in srgb, ${fill} 66%, transparent)`
+        ? `color-mix(in srgb, ${fill} ${clear ? 34 : 66}%, transparent)`
         : fill,
     ...(backdropBlur && !reduceTransparency
       ? { backdropFilter: blur, WebkitBackdropFilter: blur }

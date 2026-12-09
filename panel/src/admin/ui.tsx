@@ -227,7 +227,7 @@ export function IconButton({
         opacity: disabled ? 0.3 : pressed ? 0.6 : 1,
       })}
     >
-      {children ?? <Icon size={size >= BAR_BUTTON ? 23 : 21} color={color ?? c.ink} strokeWidth={1.8} />}
+      {children ?? <Icon size={size >= BAR_BUTTON ? 22 : 21} color={color ?? c.ink} strokeWidth={1.8} />}
     </Pressable>
   );
 }
@@ -866,7 +866,7 @@ export function Screen({
   // The buttons of the web header swell under a finger: room for it.
   const topInset = desktop
     ? 18
-    : Math.max(insets.top, webTop) + (sticky && !pinned ? 12 : 0);
+    : Math.max(insets.top, webTop) + (sticky && !pinned ? 4 : 0);
   const defaultHeaderPadding =
     plain && calendarHeader ? plainHeaderPadding : 16;
   const headerPadding = Number(

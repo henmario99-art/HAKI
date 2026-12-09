@@ -12,6 +12,7 @@ import {
   type ComponentRef,
 } from "react";
 import { ScrollView, View, type ViewStyle } from "react-native";
+import { BAR_EDGE } from "./bar-button";
 import { HeaderFocus } from "./header";
 import type { ScrollScreenProps } from "./scroll-screen";
 
@@ -406,6 +407,7 @@ export function ScrollScreen({
                   top: 0,
                   zIndex: 3,
                   paddingBottom: 0,
+                  paddingHorizontal: BAR_EDGE,
                   backgroundColor: "transparent",
                 },
               ] as unknown as ViewStyle
