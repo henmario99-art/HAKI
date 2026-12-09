@@ -68,6 +68,17 @@
         bottom: calc(env(safe-area-inset-bottom, 0px) + 38px);
         pointer-events: none;
       }
+      /* The mark and the word come in as they go out (launch-screen.ts):
+         0.3 s ease-out. "backwards" only, so the way out can take over. */
+      #haki-launch-mark,
+      #haki-launch-word {
+        animation: haki-launch-in 0.3s ease-out backwards;
+      }
+      @keyframes haki-launch-in {
+        from {
+          opacity: 0;
+        }
+      }
       /* Installed on an iPhone the page starts under the clock, while the
          launch picture (what iOS fades from) covers the whole screen. Placed
          from the top, the mark and the word land where the picture has them
