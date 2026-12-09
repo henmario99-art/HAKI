@@ -549,7 +549,7 @@ export function useCalendarHeading({
             style={{ height: weekRowHeight }}
           >
             <View
-              {...(isWeb ? { dataSet: { weekDay: "" } } : {})}
+              {...(isWeb ? { dataSet: { weekDay: "", weekSquash: "" } } : {})}
               pointerEvents={weekShown ? "auto" : "none"}
               aria-hidden={!weekShown}
               importantForAccessibility={weekShown ? "auto" : "no-hide-descendants"}
@@ -571,7 +571,9 @@ export function useCalendarHeading({
                 bar,
               ]}
             >
-              <SearchField plain value={query} onChangeText={setQuery} placeholder={searchPlaceholder} />
+              <View {...(isWeb ? { dataSet: { weekSquash: "" } } : {})}>
+                <SearchField plain value={query} onChangeText={setQuery} placeholder={searchPlaceholder} />
+              </View>
             </Animated.View>
           </View>
         </EntranceSection>
