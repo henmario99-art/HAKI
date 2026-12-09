@@ -4,8 +4,8 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { View, type StyleProp, type ViewStyle } from "react-native";
 import { entranceMs, useLaunchReady } from "./launch";
 
-/** Only the screen that follows the launch clip takes its time. A tab or a
- * screen opened later is there at once, like the native ones. */
+/** The screen under the launch screen shows at once; a screen opened later
+ * comes in quickly. */
 let launched = false;
 
 export const ENTRANCE_CSS = `
@@ -33,8 +33,14 @@ export function ScreenEntrance({
     const el = root.current;
     if (!el || played.current || !ready || !focused) return;
     played.current = true;
-    el.dataset.entranceRoot = launched ? "quick" : "play";
-    launched = true;
+    // The screen under the launch screen is simply there when the white goes,
+    // as WhatsApp's chats are: it does not come in.
+    if (!launched) {
+      launched = true;
+      delete el.dataset.entranceRoot;
+      return;
+    }
+    el.dataset.entranceRoot = "quick";
     // What is added later does not come in.
     setTimeout(() => delete el.dataset.entranceRoot, entranceMs + 80);
   }, [focused, ready]);

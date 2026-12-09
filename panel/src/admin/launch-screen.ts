@@ -6,7 +6,8 @@ const launch = () =>
 
 /** Shown at least this long since the page was asked for: less is a flash (ms). */
 const LEAST = 700;
-const FADE = 180;
+/** The mark and the word going out, as WhatsApp's do (ms). */
+const FADE = 300;
 
 /** What is left of it (ms). */
 export function launchLeft() {
@@ -16,13 +17,17 @@ export function launchLeft() {
   return Math.max(60, LEAST - performance.now());
 }
 
-/** Uncovers the app. The mark stays still: only the white fades. */
+/** Uncovers the app, as WhatsApp does: the mark and the word fade into the
+ * white, then the white goes at once and the app, drawn under it meanwhile,
+ * is simply there. */
 export function leaveLaunch() {
   const el = launch();
   if (!el) return;
   el.style.animation = "none";
   el.style.pointerEvents = "none";
-  el.style.transition = `opacity ${FADE}ms ease-out`;
-  el.style.opacity = "0";
-  setTimeout(() => el.remove(), FADE + 60);
+  for (const part of Array.from(el.children) as HTMLElement[]) {
+    part.style.transition = `opacity ${FADE}ms ease-out`;
+    part.style.opacity = "0";
+  }
+  setTimeout(() => el.remove(), FADE + 40);
 }
