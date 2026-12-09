@@ -13,9 +13,6 @@ const edge = (dark: boolean) =>
 /** ...and under it. */
 const drop = (dark: boolean) =>
   dark ? "0 4px 16px rgba(0,0,0,.3)" : "0 3px 14px rgba(0,0,0,.055)";
-/** The buttons of a top bar barely cast any (WhatsApp video, 08/12). */
-const barDrop = (dark: boolean) =>
-  dark ? "0 1px 4px rgba(0,0,0,.22)" : "0 1px 3px rgba(0,0,0,.03)";
 
 /** Web: the glass of buttons and panels. With `backdropBlur` it lets the page
  * through; without it, it is the same material over nothing (cheaper: for the
@@ -84,7 +81,7 @@ export function GlassSurface({
       <div
         aria-hidden
         data-top-fade=""
-        style={{ borderRadius: radius, "--shadow": barDrop(isDark) } as object}
+        style={{ borderRadius: radius, "--shadow": drop(isDark) } as object}
       />
       {glass}
     </>

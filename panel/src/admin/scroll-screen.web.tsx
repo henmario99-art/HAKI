@@ -1,7 +1,7 @@
 // Web. A screen whose header shrinks as the list moves under it, with nothing
 // of it running in JavaScript: the header is sticky inside the list, so both
-// move together on the compositor, bounce included. The list passes under
-// glass that blurs and whitens little by little, like the native bars. With a
+// move together on the compositor, bounce included. The list passes under a
+// soft white veil that comes little by little. With a
 // bar, only the bar stays: the header goes away under it and leaves its title
 // in the middle, smaller.
 import {
@@ -19,10 +19,8 @@ import type { ScrollScreenProps } from "./scroll-screen";
 /** Length of the scroll indicator and how far it stays from what limits it. */
 const THUMB = 40;
 const AIR = 10;
-/** How far below the header (just under its buttons) the glass reaches,
- * where it ends in a short cut, as in the native bars (pt; WhatsApp video:
- * ~5 pt under the buttons, sharp again 4 pt lower). */
-const TAIL = 6;
+/** How far below the header its veil fades out (pt). */
+const TAIL = 34;
 /** Scroll that brings the glass in, once the list passes under the header. */
 const COMES = 22;
 /** Scroll that takes the tail of the header away (pt). */
@@ -30,14 +28,14 @@ const TAIL_GOES = 20;
 /** The part of the header's way up over which each of its rows goes: one after
  * the other, and both gone before the header is at its smallest. */
 const GOES = { buttons: [0, 0.6], title: [0.22, 0.86] } as const;
-/** Under a bar (Ventas, Gastos, Cobros), as in the WhatsApp video (08/12),
- * in pt of scroll after the search bar is gone and the title starts to go up
- * with the list: the glass comes in while the title crosses the buttons'
- * line, and the small title a little later, sharpening as it comes. */
+/** Under a bar (Ventas, Gastos, Cobros), in pt of scroll after the search
+ * bar is gone: the big title fades, the small one comes, and the veil comes
+ * in (as before the search bar, 08/12). */
 const UNDER_BAR = {
-  glass: [47, 72],
-  small: [58, 95],
-  smallBlur: 4,
+  title: [3, 26],
+  small: [18, 40],
+  veil: 6,
+  rise: 7,
 } as const;
 /** The words of the search bar fade over its first points of scroll, before
  * its lower edge reaches them; the days of the week a little later (pt). */
@@ -51,47 +49,48 @@ const DISSOLVES = 30;
 const HALFWAY = 110;
 const RESTS = 750;
 
-/** The glass panes: how much shorter than the glass each is at the bottom
- * (pt) and the blur it adds (px). As in the native bars, the list is blurred
- * the same all along the bar (about 12 px) and sharp again within its last
- * few points. Three panes: Safari pays for each. */
-const GLASS_PANES = [
-  [0, 3],
-  [2, 6],
-  [4, 10],
-] as const;
-/** The page's own colour over it, the same all along but for its last
- * points (%): the list keeps its colours, faint. */
-const WASH = 56;
+const mask = (stops: string) => ({
+  maskImage: `linear-gradient(to bottom, ${stops})`,
+  WebkitMaskImage: `linear-gradient(to bottom, ${stops})`,
+});
 const blur = (size: number) => ({
   backdropFilter: `blur(${size}px)`,
   WebkitBackdropFilter: `blur(${size}px)`,
 });
 
-/** Glass: the list keeps showing under it, its shapes and colours, much
- * blurred, under a light wash of the page's own colour, and ends in a short
- * cut just under the buttons. */
+/** `#000` until `from` points before the end, and from there to nothing at `to`
+ * points before it, without a corner anywhere the eye could catch. */
+const dies = (from: number, to: number) =>
+  [
+    [0, 100],
+    [0.2, 90],
+    [0.4, 65],
+    [0.6, 35],
+    [0.8, 10],
+    [1, 0],
+  ]
+    .map(
+      ([at, left]) =>
+        `rgba(0,0,0,${left / 100}) calc(100% - ${from + (to - from) * at}px)`,
+    )
+    .join(", ");
+
+/** Blurs more towards the top, under a wash of the page's own colour: none of
+ * the list shows at the very top, where the page ends under the status bar and
+ * anything would be cut in a straight line. */
 function EdgeGlass({ background }: { background: string }) {
+  const layer = { position: "absolute", inset: 0 } as const;
   const wash = (amount: number) =>
     `color-mix(in srgb, ${background} ${amount}%, transparent)`;
   const at = (before: number) => `calc(100% - ${before}px)`;
   return (
     <>
-      {/* Stacked panes, each a little shorter and adding its own blur to what
-          the ones before left, with no mask, which Safari would not combine
-          with the blur. */}
-      {GLASS_PANES.map(([shorter, size]) => (
-        <div
-          key={shorter}
-          data-glass-pane={size}
-          style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: shorter, ...blur(size) }}
-        />
-      ))}
+      <div style={{ ...layer, ...blur(1.5), ...mask(dies(TAIL - 8, 0)) }} />
+      <div style={{ ...layer, ...blur(6), ...mask(dies(TAIL + 6, 12)) }} />
       <div
         style={{
-          position: "absolute",
-          inset: 0,
-          backgroundImage: `linear-gradient(to bottom, ${wash(WASH)}, ${wash(WASH)} ${at(TAIL)}, ${wash(WASH * 0.55)} ${at(TAIL / 2)}, ${wash(0)})`,
+          ...layer,
+          backgroundImage: `linear-gradient(to bottom, ${background}, ${wash(97)} ${at(TAIL + 30)}, ${wash(88)} ${at(TAIL + 6)}, ${wash(72)} ${at(TAIL - 4)}, ${wash(48)} ${at(TAIL - 13)}, ${wash(24)} ${at(TAIL - 21)}, ${wash(8)} ${at(TAIL - 28)}, ${wash(0)})`,
         }}
       />
     </>
@@ -209,12 +208,7 @@ export function ScrollScreen({
       holder?.parentElement && holder.offsetHeight
         ? Math.max(0, holder.parentElement.offsetHeight - holder.offsetHeight)
         : SEARCH_BAR.pin;
-    const panes = [
-      ...(glass.current?.querySelectorAll<HTMLElement>("[data-glass-pane]") ??
-        []),
-    ];
     let passed = -1;
-    let clear = -1;
     /** How much of `from`–`to` is already scrolled. */
     const along = (top: number, [from, to]: readonly [number, number]) =>
       within((top - from) / (to - from));
@@ -222,21 +216,6 @@ export function ScrollScreen({
       if (!el) return;
       el.style.opacity = left === 1 ? "" : `${left}`;
       el.style.visibility = left ? "" : "hidden";
-    };
-    /** Under a bar, the glass comes in with the title crossing the buttons:
-     * its blur grows with it (in tenths, to write little). */
-    const glassIn = (after: number) => {
-      const k = Math.round(along(after, UNDER_BAR.glass) * 10) / 10;
-      if (k === clear || !glass.current) return;
-      clear = k;
-      glass.current.style.visibility = k ? "" : "hidden";
-      for (const el of panes) {
-        const size = Number(el.dataset.glassPane) * k;
-        el.style.backdropFilter = `blur(${size}px)`;
-        el.style.setProperty("-webkit-backdrop-filter", `blur(${size}px)`);
-      }
-      const veilEl = glass.current.lastElementChild as HTMLElement | null;
-      if (veilEl) veilEl.style.opacity = k === 1 ? "" : `${k}`;
     };
     const underBar = (top: number) => {
       // Past all of it nothing is written.
@@ -254,15 +233,14 @@ export function ScrollScreen({
       for (const el of words)
         el.style.opacity = wordsLeft === 1 ? "" : `${wordsLeft}`;
       fade(days, 1 - along(at, DAYS_GO));
-      // Then the title goes up with the list, under the glass, and the small
+      // Then the big title fades as it goes up with the list, and the small
       // one comes in the middle of the bar.
       const after = at - pin;
-      glassIn(after);
+      fade(big, 1 - along(after, UNDER_BAR.title));
       const come = along(after, UNDER_BAR.small);
       if (!small) return;
       small.style.opacity = `${come}`;
-      small.style.filter =
-        come > 0 && come < 1 ? `blur(${(1 - come) * UNDER_BAR.smallBlur}px)` : "";
+      small.style.transform = `translateY(${(1 - come) * UNDER_BAR.rise}px)`;
       small.style.visibility = come ? "visible" : "";
       small.style.pointerEvents = come > 0.6 ? "" : "none";
       small.ariaHidden = come > 0.6 ? "false" : "true";
@@ -273,14 +251,14 @@ export function ScrollScreen({
       // Only what changes is written: most frames of a scroll write nothing.
       // Until the header is at its smallest, nothing passes under it.
       const under = top - range;
-      // Under a bar the glass comes with the title (underBar).
-      const shade = hasBar ? veil : within(under / COMES);
+      // Under a bar the veil comes once the search bar is gone.
+      const shade = within(
+        (hasBar ? top - pin - UNDER_BAR.veil : under) / COMES,
+      );
       if (shade !== veil && glass.current) {
         veil = shade;
-        // Never see-through as a whole: Safari would stop blurring through it.
+        glass.current.style.opacity = `${shade}`;
         glass.current.style.visibility = shade ? "" : "hidden";
-        const veilEl = glass.current.lastElementChild as HTMLElement | null;
-        if (veilEl) veilEl.style.opacity = shade === 1 ? "" : `${shade}`;
       }
       const far = range > waits ? within((top - waits) / (range - waits)) : 0;
       // Under a bar nothing reaches the edge of the page.
@@ -298,8 +276,7 @@ export function ScrollScreen({
         part.row.style.opacity = left === 1 ? "" : `${left}`;
         part.row.style.visibility = left ? "" : "hidden";
       }
-      // Under a bar the filters go under the glass as the rest of the list.
-      const keep = hasBar ? 1 : within(1 - under / CHIPS_GO);
+      const keep = within(1 - under / CHIPS_GO);
       if (keep !== chipsLeft || (chips && !chips.isConnected)) {
         chips = node.querySelector<HTMLElement>("[data-header-chips]");
         chipsLeft = keep;

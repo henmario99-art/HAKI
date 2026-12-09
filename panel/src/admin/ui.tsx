@@ -887,15 +887,10 @@ export function Screen({
     scroll &&
     !desktop;
   const sticky = pinned || (Platform.OS === "web" && collapsible && plain);
-  // The buttons of the web header swell under a finger: room for it. When the
-  // page reaches under the status bar (an inset of a notch or an island),
-  // they sit where the native ones do: 17 pt into the inset, so that their
-  // middle is 63 pt from the top on an iPhone of 393 pt (WhatsApp video, 08/12).
+  // The buttons of the web header swell under a finger: room for it.
   const topInset = desktop
     ? 18
-    : sticky && !pinned && Platform.OS === "web" && insets.top >= 44
-      ? insets.top - 17
-      : Math.max(insets.top, webTop) + (sticky && !pinned ? 4 : 0);
+    : Math.max(insets.top, webTop) + (sticky && !pinned ? 4 : 0);
   const defaultHeaderPadding =
     plain && calendarHeader ? plainHeaderPadding : 16;
   const headerPadding = Number(
