@@ -93,10 +93,11 @@ const FOLLOW: Feel = [60, 0.9];
  * and stops dead; the back is soft, so it trails, runs into the front when
  * it stops, bounces back and settles. A quick flick bounces a lot, a slow
  * slide a little: the same physics. */
-const FRONT: Feel = [80, 0.9];
-const BACK: Feel = [15, 0.33];
+// Softened like a drop of water (Mario, 10/12: "demasiado brusco").
+const FRONT: Feel = [42, 0.85];
+const BACK: Feel = [10, 0.5];
 /** How much longer and shorter than itself the lens can get from that. */
-const ENDS = { longest: 0.45, shortest: 0.3 };
+const ENDS = { longest: 0.4, shortest: 0.22 };
 /** Held still, it never quite rests: a slow breathing of its length. */
 const BREATHE = { amount: 0.06, hz: 0.8 };
 /** How much longer it gets at full speed (and at most), and how much lower. */
@@ -866,11 +867,10 @@ export class DockMotion {
     // Where its two ends are: longer when the back trails, shorter when it
     // runs into the front. It keeps its volume, a little: taller when short.
     const own = this.half() * 2;
-    const ends = clamp(
-      (this.right.value - this.left.value) / Math.max(1, own) - 1,
-      -ENDS.shortest,
-      ENDS.longest,
-    );
+    // Eased into its limits, never stopped at them.
+    const raw = (this.right.value - this.left.value) / Math.max(1, own) - 1;
+    const most = raw > 0 ? ENDS.longest : ENDS.shortest;
+    const ends = most * Math.tanh(raw / most);
     const middle = (this.left.value + this.right.value) / 2 - this.x.value;
     this.glass?.draw({
       x: x + middle,

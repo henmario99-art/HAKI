@@ -187,6 +187,9 @@ void main() {
         // readable while the icons run into the edge above.
         float low = min(1., uHalf.y / 38.5);
         float thin = mix(sqrt(low), max(.3, 2. * low - 1.), max(0., n.y));
+        // Near the rim the icons curve with the glass, like the native lens
+        // (WhatsApp, 10/12): bent, not enlarged; the middle keeps their size.
+        float bend = pow(clamp(1. + d / (12. * thin), 0., 1.), 1.35) * 11. * thin;
         // What is below bends outwards, except at the very edge.
         float depth = max(0., -d);
         // A dome, not a flat pane: it enlarges most in the middle and less and
@@ -223,7 +226,7 @@ void main() {
             float turn = (k - .5) * 2.;
             vec2 skew = n.yx * turn * t * t * t * 4. * thin;
             // The neck is thin glass: it barely bends what is under it.
-            vec4 ink = strokes(unbent - turn * (n * t * t * 2.6 * uLift * wet + split));
+            vec4 ink = strokes(unbent - (n * bend + turn * (n * t * t * 2.6 + split)) * uLift * wet);
             float out_ = 5. * sin(3.1416 * clamp(depth / 20., 0., 1.)) - 5. * exp(-depth / 1.2);
             vec3 c = ground(p + (n * out_ - skew) * uLift * wet);
             c = mix(mix(c, vec3(.2 * uDark), ring), vec3(1.), wash);
