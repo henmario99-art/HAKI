@@ -195,6 +195,10 @@ void main() {
         // The icons are not enlarged nor dragged: only their colour splits
         // towards the rim. The page under them still bends.
         vec2 unbent = p;
+        // As the lens passes over an icon its colours come apart, more
+        // towards the lens's sides and the faster it goes; its black stays.
+        vec2 across = q / max(uHalf, vec2(1.));
+        vec2 split = (vec2(across.x * (1.2 + 2. * abs(uMotion)), across.y * .6) + vec2(uMotion * 1.5, 0.)) * uLift;
         p = uCenter + q * dome;
         float wet = 1. - smoothstep(0., 4., own);
         vec3 color;
@@ -202,8 +206,14 @@ void main() {
         float ring = exp(-pow((depth - 10.5) / 5., 2.)) * mix(.04, .07, uDark) * smoothstep(.55, -.4, n.y) * uLift;
         float wash = smoothstep(-3.5, -.5, d) * mix(.1, .05, uDark) * (.4 + .6 * abs(n.y)) * uLift;
         if (depth > 20.) {
-          vec4 ink = strokes(unbent);
-          color = mix(ground(p), vec3(.2 * uDark), ring) * (1. - ink.a) + ink.rgb;
+          vec3 under = mix(ground(p), vec3(.2 * uDark), ring);
+          vec4 ir = strokes(unbent + split);
+          vec4 ig = strokes(unbent);
+          vec4 ib = strokes(unbent - split);
+          color = vec3(
+            under.r * (1. - ir.a) + ir.r,
+            under.g * (1. - ig.a) + ig.g,
+            under.b * (1. - ib.a) + ib.b);
         } else {
           // A small spectrum: each colour bends a little differently.
           vec3 sum = vec3(0.), weight = vec3(0.);
@@ -213,7 +223,7 @@ void main() {
             float turn = (k - .5) * 2.;
             vec2 skew = n.yx * turn * t * t * t * 4. * thin;
             // The neck is thin glass: it barely bends what is under it.
-            vec4 ink = strokes(unbent - n * turn * t * t * 2.6 * uLift * wet);
+            vec4 ink = strokes(unbent - turn * (n * t * t * 2.6 * uLift * wet + split));
             float out_ = 5. * sin(3.1416 * clamp(depth / 20., 0., 1.)) - 5. * exp(-depth / 1.2);
             vec3 c = ground(p + (n * out_ - skew) * uLift * wet);
             c = mix(mix(c, vec3(.2 * uDark), ring), vec3(1.), wash);
