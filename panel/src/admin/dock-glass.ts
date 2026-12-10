@@ -51,9 +51,9 @@ type GlassPose = {
 };
 
 /** How opaque the bar's glass is; dock.web.tsx paints its middle. */
-// As clear as iOS's "Transparente" glass (the clearest of its three): what is
-// behind shows through, only lightly veiled.
-export const glassTint = (dark: boolean) => (dark ? 0.4 : 0.2);
+// As WhatsApp's bar on Mario's video (10/12): what is behind shows through
+// pale and soft, a milky veil of about 60 % (black text behind reads 176/255).
+export const glassTint = (dark: boolean) => (dark ? 0.6 : 0.6);
 /** The held lens keeps this much of the bar's veil: nearly none. */
 const LENS_CLEAR = 0.;
 /** How much it strengthens the colours behind, there and here. */
@@ -118,7 +118,8 @@ vec3 glass(vec2 p, float d, vec2 n) {
   float t = clamp(1. + d / (13. * s), 0., 1.);
   // Its slope stays under one, so every point of the rim shows a different
   // point of the page, in order.
-  vec2 uv = pageAt(p - n * t * t * 6.2 * s);
+  // Under the lens nothing behind is bent (Mario, 10/12): only the bar's own.
+  vec2 uv = pageAt(p - n * t * t * 6.2 * s * (1. - clearness));
   // Squeezed, the page also smears: softer the nearer the rim.
   vec3 color = mix(pageAt3(uv), blurAt3(uv), (.28 + .5 * t) * (1. - clearness));
   // The middle of the bar is the browser's: the same colours, so that the
@@ -166,7 +167,9 @@ void main() {
   vec2 bq = p - uMargin - uBar * .5;
   float br = uBar.y * .5;
   float bd = box(bq, uBar * .5, br);
-  if (bd < 1. && bd > -14.) {
+  // The bar's rim no longer bends the page behind while the bubble is up:
+  // the bubble deforms only what is in the bar (Mario, 10/12).
+  if (false && bd < 1. && bd > -14.) {
     vec2 bn = normalOf(bq, uBar * .5, br);
     // Never as deep as the tabs, which are under it.
     // Only while the bubble is open: at rest the page under the bar is never bent.
@@ -224,7 +227,7 @@ void main() {
         float ring = exp(-pow((depth - 10.5) / 5., 2.)) * mix(.04, .07, uDark) * smoothstep(.55, -.4, n.y) * uLift;
         float wash = smoothstep(-3.5, -.5, d) * mix(.1, .05, uDark) * (.4 + .6 * abs(n.y)) * uLift;
         if (depth > 20.) {
-          vec3 under = mix(ground(p), vec3(.2 * uDark), ring);
+          vec3 under = mix(ground(unbent), vec3(.2 * uDark), ring);
           vec4 ir = strokes(unbent + split);
           vec4 ig = strokes(unbent);
           vec4 ib = strokes(unbent - split);
@@ -238,12 +241,10 @@ void main() {
           for (int i = 0; i < 9; i++) {
             float k = float(i) / 8.;
             vec3 w = max(vec3(0.), 1. - abs(vec3(k) - vec3(.1, .5, .9)) * 1.9);
-            float turn = (k - .5) * 2.;
-            vec2 skew = n.yx * turn * t * t * t * 4. * thin;
+            float turn = (k - .5) * 2.;
             // The neck is thin glass: it barely bends what is under it.
-            vec4 ink = strokes(unbent - (n * bend + turn * (n * t * t * 2.6 + split)) * uLift * wet);
-            float out_ = 5. * sin(3.1416 * clamp(depth / 20., 0., 1.)) - 5. * exp(-depth / 1.2);
-            vec3 c = ground(p + (n * out_ - skew) * uLift * wet);
+            vec4 ink = strokes(unbent - (n * bend + turn * (n * t * t * 2.6 + split)) * uLift * wet);
+            vec3 c = ground(unbent);
             c = mix(mix(c, vec3(.2 * uDark), ring), vec3(1.), wash);
             sum += (c * (1. - ink.a) + ink.rgb) * w;
             weight += w;

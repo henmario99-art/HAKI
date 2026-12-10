@@ -9,9 +9,9 @@ import { Spring, type Feel } from "./liquid-spring";
 // 17 pt), measured on Mario's video of 08/12 at 3.06 PM.
 export const BAR = { width: 390, height: 63, side: 17, maxWidth: 430 };
 export const REST_HEIGHT = 54;
-/** The lens, before the bar's swell: 15 % wider than the tab and a fifth
- * taller than the bar, so it stands out above and below it (WhatsApp's). */
-const HELD = { grow: 0.15, height: 75 };
+/** The lens, before the bar's swell: a quarter wider than the tab (WhatsApp's,
+ * video of 09/12) and a fifth taller than the bar, so it stands out. */
+const HELD = { grow: 0.25, height: 75 };
 const INSET = 4;
 /** A tab is as wide as its label plus this, and never narrower than that. */
 const CELL = { label: 42, min: 84 };
@@ -754,8 +754,10 @@ export class DockMotion {
     // The way it is going: which end is the front.
     if (Math.abs(this.x.velocity) > 30 * scale)
       this.heading = Math.sign(this.x.velocity);
-    // Hidden, the ends wait at the capsule's sides.
-    const hidden = this.clear.value < 0.01;
+    // Hidden, or flowing to a tapped tab, the ends stay at the capsule's
+    // sides: the two-spring drop is only for the finger's drag and its
+    // release. A tap moves as before (Mario, 10/12: it went out of the bar).
+    const hidden = this.clear.value < 0.01 || flow !== null;
     // Small steps keep the springs exact at any frame rate.
     const steps = Math.ceil(elapsed / 0.004);
     const dt = elapsed / steps;

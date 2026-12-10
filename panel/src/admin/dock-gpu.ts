@@ -87,7 +87,7 @@ fn pageAt(p: vec2f) -> vec2f {
 fn glass(p: vec2f, d: f32, n: vec2f) -> vec3f {
   let s = uBar().y / 62.0;
   let t = clamp(1.0 + d / (13.0 * s), 0.0, 1.0);
-  let uv = pageAt(p - n * t * t * 6.2 * s);
+  let uv = pageAt(p - n * t * t * 6.2 * s * (1.0 - clearness));
   var color = mix(pageAt3(uv), blurAt3(uv), (0.28 + 0.5 * t) * (1.0 - clearness));
   let grey = dot(color, vec3f(0.213, 0.715, 0.072));
   color = clamp(mix(vec3f(grey), color, SATURATION), vec3f(0.0), vec3f(1.0));
@@ -139,7 +139,7 @@ fn fs(@builtin(position) pos: vec4f) -> @location(0) vec4f {
   let bq = p - uMargin() - uBar() * 0.5;
   let br = uBar().y * 0.5;
   let bd = rbox(bq, uBar() * 0.5, br);
-  if (bd < 1.0 && bd > -14.0) {
+  if (false && bd < 1.0 && bd > -14.0) {
     let bn = normalOf(bq, uBar() * 0.5, br);
     let mask = ss(-10.4, -8.4, bd * 62.0 / uBar().y) * (1.0 - ss(-0.6, 0.6, bd)) * uLift();
     var color = glass(p, bd, bn);
@@ -179,7 +179,7 @@ fn fs(@builtin(position) pos: vec4f) -> @location(0) vec4f {
         let ring = exp(-rr * rr) * mix(0.04, 0.07, uDark()) * ss(0.55, -0.4, n.y) * uLift();
         let wash = ss(-3.5, -0.5, d) * mix(0.1, 0.05, uDark()) * (0.4 + 0.6 * abs(n.y)) * uLift();
         if (depth > 20.0) {
-          let under = mix(ground(p), vec3f(0.2 * uDark()), ring);
+          let under = mix(ground(unbent), vec3f(0.2 * uDark()), ring);
           let ir = strokes(unbent + split);
           let ig = strokes(unbent);
           let ib = strokes(unbent - split);
@@ -194,10 +194,8 @@ fn fs(@builtin(position) pos: vec4f) -> @location(0) vec4f {
             let k = f32(i) / 8.0;
             let w = max(vec3f(0.0), 1.0 - abs(vec3f(k) - vec3f(0.1, 0.5, 0.9)) * 1.9);
             let turn = (k - 0.5) * 2.0;
-            let skew = n.yx * turn * t * t * t * 4.0 * thin;
             let ink = strokes(unbent - (n * bend + turn * (n * t * t * 2.6 + split)) * uLift() * wet);
-            let push = 5.0 * sin(3.1416 * clamp(depth / 20.0, 0.0, 1.0)) - 5.0 * exp(-depth / 1.2);
-            var c = ground(p + (n * push - skew) * uLift() * wet);
+            var c = ground(unbent);
             c = mix(mix(c, vec3f(0.2 * uDark()), ring), vec3f(1.0), wash);
             sum += (c * (1.0 - ink.a) + ink.rgb) * w;
             weight += w;
