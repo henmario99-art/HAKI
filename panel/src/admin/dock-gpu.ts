@@ -103,7 +103,8 @@ fn ground(p: vec2f) -> vec3f {
   if (d < 0.6) {
     color = mix(color, glass(p, d, normalOf(q, uBar() * 0.5, r)), 1.0 - ss(-0.6, 0.6, d));
   }
-  let hair = (1.0 - ss(0.1, 0.8, abs(d))) * mix(0.06, 0.16, ss(0.0, r, q.y));
+  color = mix(color, material(), clearness * LENS_CLEAR * ss(-0.6, 0.6, d));
+  let hair = (1.0 - ss(0.1, 0.8, abs(d))) * mix(0.06, 0.16, ss(0.0, r, q.y)) * (1.0 - clearness);
   return mix(color, vec3f(0.35 * uDark()), hair);
 }
 
@@ -150,7 +151,7 @@ fn fs(@builtin(position) pos: vec4f) -> @location(0) vec4f {
   }
 
   if (uLift() > 0.001) {
-    tint = uTint() * mix(1.0, LENS_CLEAR, uLift());
+    tint = mix(uTint(), LENS_CLEAR, uLift());
     clearness = uLift();
     let q = p - uCenter();
     let radius = 38.0;

@@ -54,8 +54,10 @@ type GlassPose = {
 // As WhatsApp's bar on Mario's video (10/12): what is behind shows through
 // pale and soft, a milky veil of about 60 % (black text behind reads 176/255).
 export const glassTint = (dark: boolean) => (dark ? 0.6 : 0.6);
-/** The held lens keeps this much of the bar's veil: nearly none. */
-const LENS_CLEAR = 0.;
+/** How white the lens is inside: the bar's own white, nearly opaque, so only
+ * the bar's icons show in it, never the page behind (WhatsApp, Mario's video
+ * of 29/11, 10/12). */
+const LENS_CLEAR = 0.94;
 /** How much it strengthens the colours behind, there and here. */
 export const SATURATION = 1.5;
 
@@ -136,8 +138,10 @@ vec3 ground(vec2 p) {
   float d = box(q, uBar * .5, r);
   vec3 color = pageAt3(pageAt(p));
   if (d < .6) color = mix(color, glass(p, d, normalOf(q, uBar * .5, r)), 1. - smoothstep(-.6, .6, d));
-  // The bar's outline, stronger below.
-  float line = (1. - smoothstep(.1, .8, abs(d))) * mix(.06, .16, smoothstep(0., r, q.y));
+  // Where the lens bulges past the bar it is white too: the page never shows.
+  color = mix(color, material(), clearness * LENS_CLEAR * smoothstep(-.6, .6, d));
+  // The bar's outline, stronger below; gone inside the lens.
+  float line = (1. - smoothstep(.1, .8, abs(d))) * mix(.06, .16, smoothstep(0., r, q.y)) * (1. - clearness);
   return mix(color, vec3(.35 * uDark), line);
 }
 
@@ -183,8 +187,8 @@ void main() {
   }
 
   if (uLift > .001) {
-    // Held up, the drop is nearly clear, like the native one.
-    tint = uTint * mix(1., LENS_CLEAR, uLift);
+    // Up, the drop fills with the bar's white: the page behind stays hidden.
+    tint = mix(uTint, LENS_CLEAR, uLift);
     clearness = uLift;
     vec2 q = p - uCenter;
     float radius = 38.;

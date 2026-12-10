@@ -11,7 +11,8 @@ export const BAR = { width: 390, height: 63, side: 17, maxWidth: 430 };
 export const REST_HEIGHT = 54;
 /** The lens, before the bar's swell: a quarter wider than the tab (WhatsApp's,
  * video of 09/12) and a fifth taller than the bar, so it stands out. */
-const HELD = { grow: 0.25, height: 75 };
+// About 118 × 70 pt over Comunidades on Mario's video of 29/11.
+const HELD = { grow: 0.25, height: 71 };
 const INSET = 4;
 /** A tab is as wide as its label plus this, and never narrower than that. */
 const CELL = { label: 42, min: 84 };
