@@ -82,8 +82,16 @@ const CLOUD: Feel = [28, 1];
 // Growing (about 130 ms) bounces a little; shrinking does not.
 const GROW: Feel = [28, 0.66];
 const SHRINK: Feel = [25, 1];
-// Stretch: it trails the motion and eases back like a liquid, without wobbling.
-const JELLY: Feel = [15, 0.9];
+// Stretch: it trails the motion and, like the native liquid, does not stop
+// dead with the finger: it overshoots, draws back and flows out once more,
+// slowly (no quick jiggle). Held, it is looser than when it settles.
+const JELLY: Feel = [11, 0.6];
+const JELLY_HELD: Feel = [9.5, 0.42];
+/** Held, the lens is tied to the finger by a soft spring, not glued to it: when
+ * the finger stops it runs on a little past it and flows back. */
+const FOLLOW: Feel = [34, 0.5];
+/** Held still, it never quite rests: a slow breathing of its length. */
+const BREATHE = { amount: 0.035, hz: 0.85 };
 /** How much longer it gets at full speed (and at most), and how much lower. */
 const STRETCH = { along: 0.3, most: 1.3, across: 0.04 };
 /** Tapped, the capsule does not rise out of the bar: it turns to glass and flows
@@ -669,6 +677,7 @@ export class DockMotion {
     const dragging = !!this.pointer?.dragging;
     const { settle } = this;
     let past = 0;
+    let target: number | null = null;
 
     if (settle) {
       settle.age += elapsed;
@@ -680,9 +689,8 @@ export class DockMotion {
       const lag = animate ? this.grab.offset * (1 + held) * Math.exp(-held) : 0;
       const over = this.reach() - this.finger();
       past = Math.sign(over) * (1 - Math.exp(-Math.abs(over) / 30));
-      this.x.value = this.finger() + lag;
-      // Let go in motion, the capsule keeps its speed.
-      this.x.velocity = clamp(this.speed, -900 * scale, 900 * scale);
+      // Let go in motion, the capsule keeps its speed (its spring's).
+      target = this.finger() + lag;
     }
     // Tapped, it flows on its own; otherwise it answers to the finger.
     const flow = dragging ? null : (settle?.stretch ?? null);
@@ -709,6 +717,18 @@ export class DockMotion {
     // Only braking squashes it: held still at either end it is whole.
     let stretch = Math.abs(push) - this.brake;
     let bend = JELLY;
+    if (up) {
+      bend = JELLY_HELD;
+      // Fades in once it is up, and is drowned out by real motion.
+      const t = time / 1000;
+      const calm = 1 - Math.min(1, Math.abs(push) * 3);
+      stretch +=
+        BREATHE.amount *
+        calm *
+        this.lift.value *
+        (Math.sin(2 * Math.PI * BREATHE.hz * t) +
+          0.5 * Math.sin(2 * Math.PI * BREATHE.hz * 1.9 * t + 1.3));
+    }
     if (flow !== null) {
       const filling = early && settle!.age > FLOW.rise;
       lift = filling ? FLOW.lift : 0;
@@ -722,7 +742,8 @@ export class DockMotion {
     const steps = Math.ceil(elapsed / 0.004);
     const dt = elapsed / steps;
     for (let i = 0; i < steps; i++) {
-      if (settle) this.x.step(settle.to, ...place, dt);
+      if (target !== null) this.x.step(target, ...FOLLOW, dt);
+      else if (settle) this.x.step(settle.to, ...place, dt);
       this.rest.step(width, ...WIDTH, dt);
       this.lift.step(lift, ...grow, dt);
       this.clear.step(clear, ...cloud, dt);
@@ -757,7 +778,8 @@ export class DockMotion {
         Math.abs(width - this.rest.value) < 0.3;
       const still =
         this.lift.value + this.clear.value + this.swell.value === 0 &&
-        this.glow.near(0, 0.004);
+        this.glow.near(0, 0.004) &&
+        this.jelly.near(0, 0.004);
       moving = !there || !still || settle.open !== null;
       if (!moving) {
         this.x.set(settle.to);
