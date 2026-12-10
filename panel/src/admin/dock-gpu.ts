@@ -9,8 +9,10 @@ const TEXTURE = { COPY_DST: 0x2, TEXTURE_BINDING: 0x4, RENDER_ATTACHMENT: 0x10 }
 /** Floats sent each frame: 7 rows of four, then 8 tabs of four. */
 export const GPU_FLOATS = 7 * 4 + 8 * 4;
 
-export const lensWgsl = (lensClear: number, saturation: number) => /* wgsl */ `
+export const lensWgsl = (lensClear: number, saturation: number, zoom: number, reach: number) => /* wgsl */ `
 const LENS_CLEAR = ${lensClear.toFixed(2)};
+const LENS_ZOOM = ${zoom.toFixed(2)};
+const LENS_REACH = ${reach.toFixed(1)};
 const SATURATION = ${saturation.toFixed(2)};
 struct U {
   a: vec4f, // region.xy, bar.xy
@@ -103,7 +105,7 @@ fn ground(p: vec2f) -> vec3f {
   if (d < 0.6) {
     color = mix(color, glass(p, d, normalOf(q, uBar() * 0.5, r)), 1.0 - ss(-0.6, 0.6, d));
   }
-  color = mix(color, material(), clearness * LENS_CLEAR * ss(-0.6, 0.6, d));
+  color = mix(color, material(), clearness * tint * ss(-0.6, 0.6, d));
   let hair = (1.0 - ss(0.1, 0.8, abs(d))) * mix(0.06, 0.16, ss(0.0, r, q.y)) * (1.0 - clearness);
   return mix(color, vec3f(0.35 * uDark()), hair);
 }
@@ -132,7 +134,7 @@ fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
 @fragment
 fn fs(@builtin(position) pos: vec4f) -> @location(0) vec4f {
   // WebGPU counts from the top already.
-  var p = pos.xy / uScale();
+  let p = pos.xy / uScale();
   var result = vec4f(0.0);
   tint = uTint();
   clearness = 0.0;
@@ -151,7 +153,7 @@ fn fs(@builtin(position) pos: vec4f) -> @location(0) vec4f {
   }
 
   if (uLift() > 0.001) {
-    tint = mix(uTint(), LENS_CLEAR, uLift());
+    tint = uTint() * mix(1.0, LENS_CLEAR, uLift());
     clearness = uLift();
     let q = p - uCenter();
     let radius = 38.0;
@@ -164,26 +166,26 @@ fn fs(@builtin(position) pos: vec4f) -> @location(0) vec4f {
       var over = vec4f(0.0, 0.0, 0.0, shade * (1.0 - body));
       if (body > 0.0) {
         let n = normalOf(q, uHalf(), radius);
-        let t = clamp(1.0 + d / 15.0, 0.0, 1.0);
         let low = min(1.0, uHalf().y / 38.5);
         let thin = mix(sqrt(low), max(0.3, 2.0 * low - 1.0), max(0.0, n.y));
-        let bend = pow(clamp(1.0 + d / (12.0 * thin), 0.0, 1.0), 1.35) * 11.0 * thin;
         let depth = max(0.0, -d);
-        let dome = 1.0 - 0.09 * uLift() * sqrt(clamp(depth / max(uHalf().y, 1.0), 0.0, 1.0));
+        let wet = 1.0 - ss(0.0, 4.0, own);
         let unbent = p;
+        let seen = uCenter() + q / (1.0 + LENS_ZOOM * uLift() * wet);
+        let rimWidth = max(8.0, min(uHalf().x, uHalf().y) * 0.55);
+        let edge = clamp(1.0 - depth / rimWidth, 0.0, 1.0);
+        let reach = edge * edge * LENS_REACH * thin * uLift() * wet;
         let across = q / max(uHalf(), vec2f(1.0));
         let split = (vec2f(across.x * (1.2 + 2.0 * abs(uMotion())), across.y * 0.6) + vec2f(uMotion() * 1.5, 0.0)) * uLift();
-        p = uCenter() + q * dome;
-        let wet = 1.0 - ss(0.0, 4.0, own);
         var color: vec3f;
         let rr = (depth - 10.5) / 5.0;
         let ring = exp(-rr * rr) * mix(0.04, 0.07, uDark()) * ss(0.55, -0.4, n.y) * uLift();
         let wash = ss(-3.5, -0.5, d) * mix(0.1, 0.05, uDark()) * (0.4 + 0.6 * abs(n.y)) * uLift();
-        if (depth > 20.0) {
+        if (edge <= 0.0) {
           let under = mix(ground(unbent), vec3f(0.2 * uDark()), ring);
-          let ir = strokes(unbent + split);
-          let ig = strokes(unbent);
-          let ib = strokes(unbent - split);
+          let ir = strokes(seen + split);
+          let ig = strokes(seen);
+          let ib = strokes(seen - split);
           color = vec3f(
             under.r * (1.0 - ir.a) + ir.r,
             under.g * (1.0 - ig.a) + ig.g,
@@ -191,13 +193,13 @@ fn fs(@builtin(position) pos: vec4f) -> @location(0) vec4f {
         } else {
           var sum = vec3f(0.0);
           var weight = vec3f(0.0);
+          var c = ground(unbent);
+          c = mix(mix(c, vec3f(0.2 * uDark()), ring), vec3f(1.0), wash);
           for (var i = 0; i < 9; i++) {
             let k = f32(i) / 8.0;
             let w = max(vec3f(0.0), 1.0 - abs(vec3f(k) - vec3f(0.1, 0.5, 0.9)) * 1.9);
             let turn = (k - 0.5) * 2.0;
-            let ink = strokes(unbent - (n * bend + turn * (n * t * t * 2.6 + split)) * uLift() * wet);
-            var c = ground(unbent);
-            c = mix(mix(c, vec3f(0.2 * uDark()), ring), vec3f(1.0), wash);
+            let ink = strokes(seen + n * reach * (1.0 + 0.3 * turn) + turn * split * (1.0 + 2.0 * edge));
             sum += (c * (1.0 - ink.a) + ink.rgb) * w;
             weight += w;
           }
@@ -206,7 +208,7 @@ fn fs(@builtin(position) pos: vec4f) -> @location(0) vec4f {
         color = mix(color, vec3f(uDark()), mix(0.09, 0.15, uDark()) * (1.0 - uLift()));
         let rainbow = 0.5 + 0.5 * cos(6.2832 * (d * 0.11 + n.x * 0.22 + n.y * 0.3 + vec3f(0.0, 0.33, 0.67)));
         let film = ss(-9.0, -5.0, d) * (1.0 - ss(-2.0, -0.6, d));
-        color = mix(color, color * (0.8 + 0.4 * rainbow), film * (0.1 + 0.2 * abs(uMotion())) * uLift());
+        color = mix(color, color * (0.8 + 0.4 * rainbow), film * (0.14 + 0.24 * abs(uMotion())) * uLift());
         let sun = lightDir();
         let band = ss(-7.0, -1.6, d) * (1.0 - ss(-1.0, -0.2, d));
         let glint = pow(max(0.0, dot(n, sun)), 7.0) * mix(0.42, 0.3, uDark())

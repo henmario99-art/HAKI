@@ -54,10 +54,14 @@ type GlassPose = {
 // As WhatsApp's bar on Mario's video (10/12): what is behind shows through
 // pale and soft, a milky veil of about 60 % (black text behind reads 176/255).
 export const glassTint = (dark: boolean) => (dark ? 0.6 : 0.6);
-/** How white the lens is inside: the bar's own white, nearly opaque, so only
- * the bar's icons show in it, never the page behind (WhatsApp, Mario's video
- * of 29/11, 10/12). */
-const LENS_CLEAR = 0.94;
+/** How much of the bar's veil the lens keeps: about half, so what is behind
+ * shows through it, as in WhatsApp's (Mario's screenshots, 10/12 night; the
+ * white lens of 8bcc298 hid it). */
+const LENS_CLEAR = 0.5;
+/** The middle of the lens enlarges what is in the bar this much… */
+export const LENS_ZOOM = 0.2;
+/** …and its rim pulls in, squeezed, what is up to this many points outside. */
+export const LENS_REACH = 16;
 /** How much it strengthens the colours behind, there and here. */
 export const SATURATION = 1.5;
 
@@ -65,6 +69,8 @@ const VERTEX = `attribute vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }
 
 const FRAGMENT = `
 #define LENS_CLEAR ${LENS_CLEAR.toFixed(2)}
+#define LENS_ZOOM ${LENS_ZOOM.toFixed(2)}
+#define LENS_REACH ${LENS_REACH.toFixed(1)}
 precision highp float;
 uniform sampler2D uPage, uBlur, uInk;
 uniform vec2 uRegion, uBar, uCenter, uHalf, uView, uLight;
@@ -138,8 +144,8 @@ vec3 ground(vec2 p) {
   float d = box(q, uBar * .5, r);
   vec3 color = pageAt3(pageAt(p));
   if (d < .6) color = mix(color, glass(p, d, normalOf(q, uBar * .5, r)), 1. - smoothstep(-.6, .6, d));
-  // Where the lens bulges past the bar it is white too: the page never shows.
-  color = mix(color, material(), clearness * LENS_CLEAR * smoothstep(-.6, .6, d));
+  // Where the lens bulges past the bar it keeps its own light veil.
+  color = mix(color, material(), clearness * tint * smoothstep(-.6, .6, d));
   // The bar's outline, stronger below; gone inside the lens.
   float line = (1. - smoothstep(.1, .8, abs(d))) * mix(.06, .16, smoothstep(0., r, q.y)) * (1. - clearness);
   return mix(color, vec3(.35 * uDark), line);
@@ -187,8 +193,8 @@ void main() {
   }
 
   if (uLift > .001) {
-    // Up, the drop fills with the bar's white: the page behind stays hidden.
-    tint = mix(uTint, LENS_CLEAR, uLift);
+    // Up, the drop is clearer than the bar: what is behind shows through.
+    tint = uTint * mix(1., LENS_CLEAR, uLift);
     clearness = uLift;
     vec2 q = p - uCenter;
     float radius = 38.;
@@ -204,52 +210,49 @@ void main() {
       vec4 over = vec4(0., 0., 0., shade * (1. - body));
       if (body > 0.) {
         vec2 n = normalOf(q, uHalf, radius);
-        float t = clamp(1. + d / 15., 0., 1.);
         // A lower lens has a thinner edge, below most of all: the labels stay
         // readable while the icons run into the edge above.
         float low = min(1., uHalf.y / 38.5);
         float thin = mix(sqrt(low), max(.3, 2. * low - 1.), max(0., n.y));
-        // Near the rim the icons curve with the glass, like the native lens
-        // (WhatsApp, 10/12): bent, not enlarged; the middle keeps their size.
-        float bend = pow(clamp(1. + d / (12. * thin), 0., 1.), 1.35) * 11. * thin;
-        // What is below bends outwards, except at the very edge.
         float depth = max(0., -d);
-        // A dome, not a flat pane: it enlarges most in the middle and less and
-        // less towards the rim, with no step between the two.
-        float dome = 1. - .09 * uLift * sqrt(clamp(depth / max(uHalf.y, 1.), 0., 1.));
-        // The icons are not enlarged nor dragged: only their colour splits
-        // towards the rim. The page under them still bends.
+        // Like WhatsApp's (Mario's screenshots, 10/12 night): the middle
+        // enlarges what is in the bar, and the rim pulls in what is just
+        // outside the lens, squeezed and with its colours apart. The page
+        // behind is never bent (Mario, 10/12): only the bar's own.
+        float wet = 1. - smoothstep(0., 4., own);
         vec2 unbent = p;
+        vec2 seen = uCenter + q / (1. + LENS_ZOOM * uLift * wet);
+        float rimWidth = max(8., min(uHalf.x, uHalf.y) * .55);
+        float edge = clamp(1. - depth / rimWidth, 0., 1.);
+        float reach = edge * edge * LENS_REACH * thin * uLift * wet;
         // As the lens passes over an icon its colours come apart, more
         // towards the lens's sides and the faster it goes; its black stays.
         vec2 across = q / max(uHalf, vec2(1.));
         vec2 split = (vec2(across.x * (1.2 + 2. * abs(uMotion)), across.y * .6) + vec2(uMotion * 1.5, 0.)) * uLift;
-        p = uCenter + q * dome;
-        float wet = 1. - smoothstep(0., 4., own);
         vec3 color;
         // Soft shade inside, above and on the sides; white on the very edge.
         float ring = exp(-pow((depth - 10.5) / 5., 2.)) * mix(.04, .07, uDark) * smoothstep(.55, -.4, n.y) * uLift;
         float wash = smoothstep(-3.5, -.5, d) * mix(.1, .05, uDark) * (.4 + .6 * abs(n.y)) * uLift;
-        if (depth > 20.) {
+        if (edge <= 0.) {
           vec3 under = mix(ground(unbent), vec3(.2 * uDark), ring);
-          vec4 ir = strokes(unbent + split);
-          vec4 ig = strokes(unbent);
-          vec4 ib = strokes(unbent - split);
+          vec4 ir = strokes(seen + split);
+          vec4 ig = strokes(seen);
+          vec4 ib = strokes(seen - split);
           color = vec3(
             under.r * (1. - ir.a) + ir.r,
             under.g * (1. - ig.a) + ig.g,
             under.b * (1. - ib.a) + ib.b);
         } else {
-          // A small spectrum: each colour bends a little differently.
+          // A small spectrum: each colour bends a little differently, most
+          // where the rim bends most.
           vec3 sum = vec3(0.), weight = vec3(0.);
+          vec3 c = ground(unbent);
+          c = mix(mix(c, vec3(.2 * uDark), ring), vec3(1.), wash);
           for (int i = 0; i < 9; i++) {
             float k = float(i) / 8.;
             vec3 w = max(vec3(0.), 1. - abs(vec3(k) - vec3(.1, .5, .9)) * 1.9);
-            float turn = (k - .5) * 2.;
-            // The neck is thin glass: it barely bends what is under it.
-            vec4 ink = strokes(unbent - (n * bend + turn * (n * t * t * 2.6 + split)) * uLift * wet);
-            vec3 c = ground(unbent);
-            c = mix(mix(c, vec3(.2 * uDark), ring), vec3(1.), wash);
+            float turn = (k - .5) * 2.;
+            vec4 ink = strokes(seen + n * reach * (1. + .3 * turn) + turn * split * (1. + 2. * edge));
             sum += (c * (1. - ink.a) + ink.rgb) * w;
             weight += w;
           }
@@ -261,7 +264,7 @@ void main() {
         // Faint iridescence all along the rim.
         vec3 rainbow = .5 + .5 * cos(6.2832 * (d * .11 + n.x * .22 + n.y * .3 + vec3(0., .33, .67)));
         float film = smoothstep(-9., -5., d) * (1. - smoothstep(-2., -.6, d));
-        color = mix(color, color * (.8 + .4 * rainbow), film * (.1 + .2 * abs(uMotion)) * uLift);
+        color = mix(color, color * (.8 + .4 * rainbow), film * (.14 + .24 * abs(uMotion)) * uLift);
         // A glint on the rim facing the light, a fainter one opposite.
         vec2 sun = lightDir();
         float band = smoothstep(-7., -1.6, d) * (1. - smoothstep(-1., -.2, d));
@@ -339,7 +342,7 @@ export class DockGlass {
   private askGpu() {
     this.asking = true;
     this.gpuTries++;
-    void GpuLens.create(this.canvas, lensWgsl(LENS_CLEAR, SATURATION), this.onGpuLost).then((lens) => {
+    void GpuLens.create(this.canvas, lensWgsl(LENS_CLEAR, SATURATION, LENS_ZOOM, LENS_REACH), this.onGpuLost).then((lens) => {
       this.asking = false;
       if (this.gone) return lens?.dispose();
       if (lens) this.gpu = lens;
