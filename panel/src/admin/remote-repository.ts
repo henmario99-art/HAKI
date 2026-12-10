@@ -115,6 +115,10 @@ export class RemoteRepository {
     return report.state;
   }
 
+  /** Data already fetched with the session (HttpApi.open). */
+  prime(snapshot: Snapshot) {
+    if (!this.current) this.current = this.fromSnapshot(snapshot);
+  }
   load(): Promise<AdminState> {
     if (this.current) return Promise.resolve(this.current);
     this.loading ??= this.api

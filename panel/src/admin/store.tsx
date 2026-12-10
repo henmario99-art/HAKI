@@ -143,7 +143,11 @@ function DataProvider({ children, onReady }: ProviderProps) {
   useEffect(() => {
     let live = true;
     (async () => {
-      if (REMOTE && !(await api!.hasSession())) throw new SessionError("");
+      if (REMOTE) {
+        const snapshot = await api!.open();
+        if (!snapshot) throw new SessionError("");
+        if (repository instanceof RemoteRepository) repository.prime(snapshot);
+      }
       return repository.load();
     })()
       .then((value) => {

@@ -2020,3 +2020,37 @@ test("cambio de prenda: el servidor devuelve las piezas; la app no toca el inven
   assert.deepEqual((created[0].prendasDevueltas as { talla: string; cantidad: number }[]).map((r) => [r.talla, r.cantidad]), [["M", 1]]);
   assert.deepEqual([after.products[0].stock.S, after.products[0].stock.M], [1, 1]);
 });
+
+test("apertura: sesión y datos se piden a la vez; sin sesión no se entrega nada", async () => {
+  const { HttpApi } = await import("../src/admin/remote-api.ts");
+  const storage = { getItem: async () => null, setItem: async () => {}, removeItem: async () => {} };
+  const session = { accountId: "1", name: "Ana", email: "a@b.test", role: "propietario", permissions: [] };
+  const snapshot = { sales: [{ id: "v1" }], expenses: [] };
+  let started: string[] = [];
+  let release: () => void = () => {};
+  let signedIn = true;
+  const real = globalThis.fetch;
+  globalThis.fetch = (async (url: string) => {
+    started.push(url.includes("snapshot") ? "datos" : "sesión");
+    // The session answers only once both have been asked for.
+    if (!url.includes("snapshot")) await new Promise<void>((r) => (release = r));
+    if (url.includes("snapshot"))
+      return new Response(JSON.stringify(signedIn ? snapshot : { error: "no" }), { status: signedIn ? 200 : 401 });
+    return new Response(JSON.stringify(signedIn ? { authenticated: true, session } : { authenticated: false }), { status: 200 });
+  }) as typeof fetch;
+  try {
+    const opening = new HttpApi(storage).open();
+    await new Promise((r) => setTimeout(r, 10));
+    assert.deepEqual(started.sort(), ["datos", "sesión"]);
+    release();
+    assert.deepEqual(await opening, snapshot);
+    signedIn = false;
+    started = [];
+    const closed = new HttpApi(storage).open();
+    await new Promise((r) => setTimeout(r, 10));
+    release();
+    assert.equal(await closed, null);
+  } finally {
+    globalThis.fetch = real;
+  }
+});

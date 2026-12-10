@@ -25,6 +25,18 @@
     Cross-Origin-Opener-Policy = "same-origin"
     X-Robots-Tag = "noindex, nofollow"
 
+# Su código y recursos llevan un hash en el nombre: un cambio es otro archivo.
+# Guardados para siempre, el iPhone no pregunta al servidor en cada apertura.
+[[headers]]
+  for = "/admin-nuevo/_expo/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/admin-nuevo/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
 [[headers]]
   for = "/admin-nuevo/"
   [headers.values]

@@ -152,6 +152,17 @@ export class HttpApi implements RemoteApi {
     this.session = (info.authenticated && info.session) || null;
     return Boolean(this.session);
   }
+  /** On opening: asks for the session and the data at the same time, so the
+   * logo waits for one trip to the server instead of two. The server still
+   * gives data only with a session; without one the early answer is dropped.
+   * Null: no session. */
+  async open(): Promise<Snapshot | null> {
+    const early = this.request<Snapshot>("panel?mode=snapshot", "GET");
+    early.catch(() => {});
+    if (!(await this.hasSession())) return null;
+    // Anything unusual (a code asked for, an error): the normal way.
+    return early.catch(() => this.snapshot());
+  }
   /** Email and password open the session (null). A server that still asks for the
    * code gives a challenge for that second step instead. */
   async login(email: string, password: string): Promise<string | null> {
