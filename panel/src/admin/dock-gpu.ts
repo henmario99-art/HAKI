@@ -167,7 +167,7 @@ fn fs(@builtin(position) pos: vec4f) -> @location(0) vec4f {
         let t = clamp(1.0 + d / 15.0, 0.0, 1.0);
         let low = min(1.0, uHalf().y / 38.5);
         let thin = mix(sqrt(low), max(0.3, 2.0 * low - 1.0), max(0.0, n.y));
-        let bend = pow(clamp(1.0 + d / (12.0 * thin), 0.0, 1.0), 1.35) * 11.0 * thin;
+        let bend = pow(clamp(1.0 + d / (12.0 * thin), 0.0, 1.0), 1.35) * 15.0 * thin;
         let depth = max(0.0, -d);
         let dome = 1.0 - 0.09 * uLift() * sqrt(clamp(depth / max(uHalf().y, 1.0), 0.0, 1.0));
         let unbent = p;
@@ -176,8 +176,8 @@ fn fs(@builtin(position) pos: vec4f) -> @location(0) vec4f {
         p = uCenter() + q * dome;
         let wet = 1.0 - ss(0.0, 4.0, own);
         var color: vec3f;
-        let rr = (depth - 10.5) / 5.0;
-        let ring = exp(-rr * rr) * mix(0.04, 0.07, uDark()) * ss(0.55, -0.4, n.y) * uLift();
+        let rr = (depth - 7.0) / 4.5;
+        let ring = exp(-rr * rr) * mix(0.15, 0.14, uDark()) * mix(0.6, 1.0, ss(0.55, -0.4, n.y)) * uLift();
         let wash = ss(-3.5, -0.5, d) * mix(0.1, 0.05, uDark()) * (0.4 + 0.6 * abs(n.y)) * uLift();
         if (depth > 20.0) {
           let under = mix(ground(unbent), vec3f(0.2 * uDark()), ring);
@@ -206,14 +206,14 @@ fn fs(@builtin(position) pos: vec4f) -> @location(0) vec4f {
         color = mix(color, vec3f(uDark()), mix(0.09, 0.15, uDark()) * (1.0 - uLift()));
         let rainbow = 0.5 + 0.5 * cos(6.2832 * (d * 0.11 + n.x * 0.22 + n.y * 0.3 + vec3f(0.0, 0.33, 0.67)));
         let film = ss(-9.0, -5.0, d) * (1.0 - ss(-2.0, -0.6, d));
-        color = mix(color, color * (0.8 + 0.4 * rainbow), film * (0.1 + 0.2 * abs(uMotion())) * uLift());
+        color = mix(color, color * (0.8 + 0.4 * rainbow), film * (0.35 + 0.45 * abs(uMotion())) * uLift());
         let sun = lightDir();
         let band = ss(-7.0, -1.6, d) * (1.0 - ss(-1.0, -0.2, d));
         let glint = pow(max(0.0, dot(n, sun)), 7.0) * mix(0.42, 0.3, uDark())
                   + pow(max(0.0, -dot(n, sun)), 9.0) * mix(0.16, 0.12, uDark());
         color = mix(color, vec3f(1.0), band * glint * uLift());
         let hair = ss(-0.9, -0.4, d);
-        color = mix(color, vec3f(0.5), hair * uLift() * (0.2 + 0.1 * n.y));
+        color = mix(color, vec3f(0.5), hair * uLift() * (0.5 + 0.15 * n.y));
         over = vec4f(clamp(color, vec3f(0.0), vec3f(1.0)) * body, body + over.a);
       }
       result = over + result * (1.0 - over.a);

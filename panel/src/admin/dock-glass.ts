@@ -211,7 +211,7 @@ void main() {
         float thin = mix(sqrt(low), max(.3, 2. * low - 1.), max(0., n.y));
         // Near the rim the icons curve with the glass, like the native lens
         // (WhatsApp, 10/12): bent, not enlarged; the middle keeps their size.
-        float bend = pow(clamp(1. + d / (12. * thin), 0., 1.), 1.35) * 11. * thin;
+        float bend = pow(clamp(1. + d / (12. * thin), 0., 1.), 1.35) * 15. * thin;
         // What is below bends outwards, except at the very edge.
         float depth = max(0., -d);
         // A dome, not a flat pane: it enlarges most in the middle and less and
@@ -228,7 +228,9 @@ void main() {
         float wet = 1. - smoothstep(0., 4., own);
         vec3 color;
         // Soft shade inside, above and on the sides; white on the very edge.
-        float ring = exp(-pow((depth - 10.5) / 5., 2.)) * mix(.04, .07, uDark) * smoothstep(.55, -.4, n.y) * uLift;
+        // Its thickness shows as a grey band inside the rim all round, so it
+        // reads as a drop on the bar, not the bar growing (Mario, 10/12).
+        float ring = exp(-pow((depth - 7.) / 4.5, 2.)) * mix(.15, .14, uDark) * mix(.6, 1., smoothstep(.55, -.4, n.y)) * uLift;
         float wash = smoothstep(-3.5, -.5, d) * mix(.1, .05, uDark) * (.4 + .6 * abs(n.y)) * uLift;
         if (depth > 20.) {
           vec3 under = mix(ground(unbent), vec3(.2 * uDark), ring);
@@ -261,7 +263,7 @@ void main() {
         // Faint iridescence all along the rim.
         vec3 rainbow = .5 + .5 * cos(6.2832 * (d * .11 + n.x * .22 + n.y * .3 + vec3(0., .33, .67)));
         float film = smoothstep(-9., -5., d) * (1. - smoothstep(-2., -.6, d));
-        color = mix(color, color * (.8 + .4 * rainbow), film * (.1 + .2 * abs(uMotion)) * uLift);
+        color = mix(color, color * (.8 + .4 * rainbow), film * (.35 + .45 * abs(uMotion)) * uLift);
         // A glint on the rim facing the light, a fainter one opposite.
         vec2 sun = lightDir();
         float band = smoothstep(-7., -1.6, d) * (1. - smoothstep(-1., -.2, d));
@@ -270,7 +272,7 @@ void main() {
         color = mix(color, vec3(1.), band * glint * uLift);
         // Hairline outline.
         float line = smoothstep(-.9, -.4, d);
-        color = mix(color, vec3(.5), line * uLift * (.2 + .1 * n.y));
+        color = mix(color, vec3(.5), line * uLift * (.5 + .15 * n.y));
         over = vec4(clamp(color, 0., 1.) * body, body + over.a);
       }
       result = over + result * (1. - over.a);
