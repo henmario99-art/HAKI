@@ -73,7 +73,7 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 // let go in motion it runs a little past the tab (even past the bar's end)
 // and comes back once, softly.
 const GLIDE: Feel = [16, 0.82];
-const LAND: Feel = [14, 0.72];
+const LAND: Feel = [11, 0.55];
 // The capsule takes the width of the tab it is nearest to.
 const WIDTH: Feel = [28, 1];
 // The glass clears as it sets off, and clouds over as it arrives.
@@ -85,15 +85,18 @@ const SHRINK: Feel = [25, 1];
 // Stretch: it trails the motion and, like the native liquid, does not stop
 // dead with the finger: it overshoots, draws back and flows out once more,
 // slowly (no quick jiggle). Held, it is looser than when it settles.
-const JELLY: Feel = [11, 0.6];
-const JELLY_HELD: Feel = [9.5, 0.42];
+const JELLY: Feel = [8, 0.4];
+const JELLY_HELD: Feel = [7, 0.3];
 /** Held, the lens is tied to the finger by a soft spring, not glued to it: when
  * the finger stops it runs on a little past it and flows back. */
-const FOLLOW: Feel = [34, 0.5];
+const FOLLOW: Feel = [26, 0.4];
+/** And it is drawn out towards the finger as it trails or runs past it:
+ * this much per point between them. */
+const TENSION = 0.012;
 /** Held still, it never quite rests: a slow breathing of its length. */
-const BREATHE = { amount: 0.035, hz: 0.85 };
+const BREATHE = { amount: 0.06, hz: 0.8 };
 /** How much longer it gets at full speed (and at most), and how much lower. */
-const STRETCH = { along: 0.3, most: 1.3, across: 0.04 };
+const STRETCH = { along: 0.42, most: 1.3, across: 0.06, squash: 0.25 };
 /** Tapped, the capsule does not rise out of the bar: it turns to glass and flows
  * to the tab, longer and flatter the further it goes, and fills out as it
  * arrives. Times in seconds, `reach` in points. */
@@ -111,7 +114,7 @@ const FLOW_FALL: Feel = [26, 1];
 const FLOW_STRETCH: Feel = [18, 1];
 const FLOW_SETTLE: Feel = [24, 1];
 /** The lens enlarges what it shows this much. */
-const ZOOM = 0.18;
+const ZOOM = 0; // Mario (10/12): the icons keep their size; only their colour splits.
 /** The tab opens as the capsule gets halfway, so both arrive together. On a phone where opening
  * sections holds the motion up for longer than `stall` milliseconds, it waits until
  * the capsule is nearly there. */
@@ -719,6 +722,8 @@ export class DockMotion {
     let bend = JELLY;
     if (up) {
       bend = JELLY_HELD;
+      if (target !== null)
+        stretch += Math.min(0.6, (TENSION * Math.abs(this.x.value - target)) / scale);
       // Fades in once it is up, and is drowned out by real motion.
       const t = time / 1000;
       const calm = 1 - Math.min(1, Math.abs(push) * 3);
@@ -830,7 +835,7 @@ export class DockMotion {
     // goes, a lot in length and only a little in height.
     const jelly =
       clamp(this.jelly.value, -1.05, FLOW.most) * Math.min(1, 3 * clear);
-    const along = jelly > 0 ? STRETCH.along * Math.min(jelly, STRETCH.most) : 0.14 * jelly;
+    const along = jelly > 0 ? STRETCH.along * Math.min(jelly, STRETCH.most) : STRETCH.squash * jelly;
     this.glass?.draw({
       x,
       width: rest * (1 + HELD.grow * lift) * (1 + along),

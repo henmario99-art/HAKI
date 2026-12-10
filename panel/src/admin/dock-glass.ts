@@ -40,7 +40,7 @@ type GlassPose = {
 // behind shows through, only lightly veiled.
 export const glassTint = (dark: boolean) => (dark ? 0.4 : 0.2);
 /** The held lens keeps this much of the bar's veil: nearly none. */
-const LENS_CLEAR = 0.25;
+const LENS_CLEAR = 0.;
 /** How much it strengthens the colours behind, there and here. */
 export const SATURATION = 1.5;
 
@@ -69,6 +69,8 @@ vec2 normalOf(vec2 p, vec2 h, float r) {
 }
 // How milky the glass is where it is drawn: the lens is clearer than the bar.
 float tint;
+// 1 inside the held lens: there the page shows sharp, not frosted.
+float clearness;
 // Two shapes melted into one, with a rounded neck k wide between them.
 float smin(float a, float b, float k) {
   float h = max(k - abs(a - b), 0.) / max(k, .001);
@@ -103,12 +105,12 @@ vec3 glass(vec2 p, float d, vec2 n) {
   // point of the page, in order.
   vec2 uv = pageAt(p - n * t * t * 6.2 * s);
   // Squeezed, the page also smears: softer the nearer the rim.
-  vec3 color = mix(pageAt3(uv), blurAt3(uv), .28 + .5 * t);
+  vec3 color = mix(pageAt3(uv), blurAt3(uv), (.28 + .5 * t) * (1. - clearness));
   // The middle of the bar is the browser's: the same colours, so that the
   // two meet without a seam.
   color = clamp(mix(vec3(dot(color, vec3(.213, .715, .072))), color, ${SATURATION.toFixed(2)}), 0., 1.);
   float rim = exp(d / 9.) * smoothstep(-8.4, -.5, d / s);
-  return mix(color, material(), mix(tint, .78, rim * .55));
+  return mix(color, material(), mix(tint, .78, rim * .55 * (1. - .85 * clearness)));
 }
 
 // Page and bar at one point, without the tabs.
@@ -143,6 +145,7 @@ void main() {
   vec2 p = vec2(gl_FragCoord.x, uRegion.y * uScale - gl_FragCoord.y) / uScale;
   vec4 result = vec4(0.);
   tint = uTint;
+  clearness = 0.;
 
   // The bar's edge: only its rim is drawn, the middle is the page's own blur.
   vec2 bq = p - uMargin - uBar * .5;
@@ -164,6 +167,7 @@ void main() {
   if (uLift > .001) {
     // Held up, the drop is nearly clear, like the native one.
     tint = uTint * mix(1., LENS_CLEAR, uLift);
+    clearness = uLift;
     vec2 q = p - uCenter;
     float radius = 38.;
     float own = box(q, uHalf, radius);
@@ -178,26 +182,27 @@ void main() {
       vec4 over = vec4(0., 0., 0., shade * (1. - body));
       if (body > 0.) {
         vec2 n = normalOf(q, uHalf, radius);
-        // The tabs bend inwards: strokes stretch out to the edge.
         float t = clamp(1. + d / 15., 0., 1.);
         // A lower lens has a thinner edge, below most of all: the labels stay
         // readable while the icons run into the edge above.
         float low = min(1., uHalf.y / 38.5);
         float thin = mix(sqrt(low), max(.3, 2. * low - 1.), max(0., n.y));
-        float bend = pow(clamp(1. + d / (12. * thin), 0., 1.), 1.35) * 12.5 * thin;
         // What is below bends outwards, except at the very edge.
         float depth = max(0., -d);
         // A dome, not a flat pane: it enlarges most in the middle and less and
         // less towards the rim, with no step between the two.
         float dome = 1. - .09 * uLift * sqrt(clamp(depth / max(uHalf.y, 1.), 0., 1.));
+        // The icons are not enlarged nor dragged: only their colour splits
+        // towards the rim. The page under them still bends.
+        vec2 unbent = p;
         p = uCenter + q * dome;
         float wet = 1. - smoothstep(0., 4., own);
         vec3 color;
         // Soft shade inside, above and on the sides; white on the very edge.
-        float ring = exp(-pow((depth - 10.5) / 5., 2.)) * mix(.085, .12, uDark) * smoothstep(.55, -.4, n.y) * uLift;
-        float wash = smoothstep(-5., -.5, d) * mix(.28, .12, uDark) * (.4 + .6 * abs(n.y)) * uLift;
+        float ring = exp(-pow((depth - 10.5) / 5., 2.)) * mix(.04, .07, uDark) * smoothstep(.55, -.4, n.y) * uLift;
+        float wash = smoothstep(-3.5, -.5, d) * mix(.1, .05, uDark) * (.4 + .6 * abs(n.y)) * uLift;
         if (depth > 20.) {
-          vec4 ink = strokes(p);
+          vec4 ink = strokes(unbent);
           color = mix(ground(p), vec3(.2 * uDark), ring) * (1. - ink.a) + ink.rgb;
         } else {
           // A small spectrum: each colour bends a little differently.
@@ -208,7 +213,7 @@ void main() {
             float turn = (k - .5) * 2.;
             vec2 skew = n.yx * turn * t * t * t * 4. * thin;
             // The neck is thin glass: it barely bends what is under it.
-            vec4 ink = strokes(p - (n * bend + skew) * uLift * wet);
+            vec4 ink = strokes(unbent - n * turn * t * t * 2.6 * uLift * wet);
             float out_ = 5. * sin(3.1416 * clamp(depth / 20., 0., 1.)) - 5. * exp(-depth / 1.2);
             vec3 c = ground(p + (n * out_ - skew) * uLift * wet);
             c = mix(mix(c, vec3(.2 * uDark), ring), vec3(1.), wash);
@@ -232,7 +237,7 @@ void main() {
         color = mix(color, vec3(1.), band * glint * uLift);
         // Hairline outline.
         float line = smoothstep(-.9, -.4, d);
-        color = mix(color, vec3(.5), line * uLift * (.34 + .14 * n.y));
+        color = mix(color, vec3(.5), line * uLift * (.2 + .1 * n.y));
         over = vec4(clamp(color, 0., 1.) * body, body + over.a);
       }
       result = over + result * (1. - over.a);
