@@ -125,6 +125,11 @@ fn strokes(p: vec2f) -> vec4f {
   return ink;
 }
 
+fn through(p: vec2f) -> vec3f {
+  let ink = strokes(p);
+  return ground(p) * (1.0 - ink.a) + ink.rgb;
+}
+
 @vertex
 fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
   var pts = array<vec2f, 3>(vec2f(-1.0, -1.0), vec2f(3.0, -1.0), vec2f(-1.0, 3.0));
@@ -160,7 +165,7 @@ fn fs(@builtin(position) pos: vec4f) -> @location(0) vec4f {
     let own = rbox(q, uHalf(), radius);
     let d = mix(own, smin(own, bd, uNeck()), ss(-2.0, 1.0, bd));
     let below = rbox(q - vec2f(0.0, 10.0), uHalf() - 6.0, radius);
-    let shade = uLift() * mix(0.07, 0.3, uDark()) * (1.0 - ss(-3.0, 14.0, below));
+    let shade = uLift() * mix(0.05, 0.26, uDark()) * (1.0 - ss(-3.0, 18.0, below));
     let body = 1.0 - ss(-0.5, 0.5, d);
     if (d < 26.0) {
       var over = vec4f(0.0, 0.0, 0.0, shade * (1.0 - body));
@@ -170,52 +175,30 @@ fn fs(@builtin(position) pos: vec4f) -> @location(0) vec4f {
         let thin = mix(sqrt(low), max(0.3, 2.0 * low - 1.0), max(0.0, n.y));
         let depth = max(0.0, -d);
         let wet = 1.0 - ss(0.0, 4.0, own);
-        let unbent = p;
         let seen = uCenter() + q / (1.0 + LENS_ZOOM * uLift() * wet);
         let rimWidth = max(8.0, min(uHalf().x, uHalf().y) * 0.55);
         let edge = clamp(1.0 - depth / rimWidth, 0.0, 1.0);
         let reach = edge * edge * LENS_REACH * thin * uLift() * wet;
         let across = q / max(uHalf(), vec2f(1.0));
         let split = (vec2f(across.x * (1.2 + 2.0 * abs(uMotion())), across.y * 0.6) + vec2f(uMotion() * 1.5, 0.0)) * uLift();
-        var color: vec3f;
         let rr = (depth - 10.5) / 5.0;
-        let ring = exp(-rr * rr) * mix(0.04, 0.07, uDark()) * ss(0.55, -0.4, n.y) * uLift();
+        let ring = exp(-rr * rr) * mix(0.02, 0.07, uDark()) * ss(0.55, -0.4, n.y) * uLift();
         let wash = ss(-3.5, -0.5, d) * mix(0.1, 0.05, uDark()) * (0.4 + 0.6 * abs(n.y)) * uLift();
-        if (edge <= 0.0) {
-          let under = mix(ground(unbent), vec3f(0.2 * uDark()), ring);
-          let ir = strokes(seen + split);
-          let ig = strokes(seen);
-          let ib = strokes(seen - split);
-          color = vec3f(
-            under.r * (1.0 - ir.a) + ir.r,
-            under.g * (1.0 - ig.a) + ig.g,
-            under.b * (1.0 - ib.a) + ib.b);
-        } else {
-          var sum = vec3f(0.0);
-          var weight = vec3f(0.0);
-          var c = ground(unbent);
-          c = mix(mix(c, vec3f(0.2 * uDark()), ring), vec3f(1.0), wash);
-          for (var i = 0; i < 9; i++) {
-            let k = f32(i) / 8.0;
-            let w = max(vec3f(0.0), 1.0 - abs(vec3f(k) - vec3f(0.1, 0.5, 0.9)) * 1.9);
-            let turn = (k - 0.5) * 2.0;
-            let ink = strokes(seen + n * reach * (1.0 + 0.3 * turn) + turn * split * (1.0 + 2.0 * edge));
-            sum += (c * (1.0 - ink.a) + ink.rgb) * w;
-            weight += w;
-          }
-          color = sum / weight;
-        }
+        let at = seen + n * reach;
+        let apart = split * (1.0 + 2.0 * edge) + n * reach * edge * (0.3 + 0.4 * abs(uMotion()));
+        var color = vec3f(through(at + apart).r, through(at).g, through(at - apart).b);
+        color = mix(mix(color, vec3f(0.2 * uDark()), ring), vec3f(1.0), wash);
         color = mix(color, vec3f(uDark()), mix(0.09, 0.15, uDark()) * (1.0 - uLift()));
         let rainbow = 0.5 + 0.5 * cos(6.2832 * (d * 0.11 + n.x * 0.22 + n.y * 0.3 + vec3f(0.0, 0.33, 0.67)));
         let film = ss(-9.0, -5.0, d) * (1.0 - ss(-2.0, -0.6, d));
-        color = mix(color, color * (0.8 + 0.4 * rainbow), film * (0.14 + 0.24 * abs(uMotion())) * uLift());
+        color = mix(color, color * (0.8 + 0.4 * rainbow), film * (0.04 + 0.12 * abs(uMotion())) * uLift());
         let sun = lightDir();
         let band = ss(-7.0, -1.6, d) * (1.0 - ss(-1.0, -0.2, d));
         let glint = pow(max(0.0, dot(n, sun)), 7.0) * mix(0.42, 0.3, uDark())
                   + pow(max(0.0, -dot(n, sun)), 9.0) * mix(0.16, 0.12, uDark());
         color = mix(color, vec3f(1.0), band * glint * uLift());
-        let hair = ss(-0.9, -0.4, d);
-        color = mix(color, vec3f(0.5), hair * uLift() * (0.2 + 0.1 * n.y));
+        let hair = ss(-0.8, -0.4, d);
+        color = mix(color, vec3f(0.5), hair * uLift() * (0.2 + 0.08 * n.y));
         over = vec4f(clamp(color, vec3f(0.0), vec3f(1.0)) * body, body + over.a);
       }
       result = over + result * (1.0 - over.a);

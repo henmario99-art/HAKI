@@ -61,7 +61,9 @@ const LENS_CLEAR = 0.5;
 /** The middle of the lens enlarges what is in the bar this much… */
 export const LENS_ZOOM = 0.2;
 /** …and its rim pulls in, squeezed, what is up to this many points outside. */
-export const LENS_REACH = 16;
+// Mario's video "BARRA DE TAREAS" (10/12): the letters and icons that cross
+// the rim are drawn out much further than with 16.
+export const LENS_REACH = 24;
 /** How much it strengthens the colours behind, there and here. */
 export const SATURATION = 1.5;
 
@@ -167,6 +169,12 @@ vec4 strokes(vec2 p) {
   return ink;
 }
 
+// What the lens shows at one point: the page and the bar, with the tabs on top.
+vec3 through(vec2 p) {
+  vec4 ink = strokes(p);
+  return ground(p) * (1. - ink.a) + ink.rgb;
+}
+
 void main() {
   vec2 p = vec2(gl_FragCoord.x, uRegion.y * uScale - gl_FragCoord.y) / uScale;
   vec4 result = vec4(0.);
@@ -202,9 +210,9 @@ void main() {
     // Where it bulges past the bar it stays joined to it by a neck, like a
     // drop on a surface, melting back into it as it sinks.
     float d = mix(own, smin(own, bd, uNeck), smoothstep(-2., 1., bd));
-    // Soft shadow, dropped below the lens.
+    // Soft shadow, dropped below the lens: faint and wide (video 10/12).
     float below = box(q - vec2(0., 10.), uHalf - 6., radius);
-    float shade = uLift * mix(.07, .3, uDark) * (1. - smoothstep(-3., 14., below));
+    float shade = uLift * mix(.05, .26, uDark) * (1. - smoothstep(-3., 18., below));
     float body = 1. - smoothstep(-.5, .5, d);
     if (d < 26.) {
       vec4 over = vec4(0., 0., 0., shade * (1. - body));
@@ -217,10 +225,10 @@ void main() {
         float depth = max(0., -d);
         // Like WhatsApp's (Mario's screenshots, 10/12 night): the middle
         // enlarges what is in the bar, and the rim pulls in what is just
-        // outside the lens, squeezed and with its colours apart. The page
-        // behind is never bent (Mario, 10/12): only the bar's own.
+        // outside the lens, squeezed and with its colours apart. Since the
+        // video "BARRA DE TAREAS" (10/12) the page behind passes through the
+        // same glass: it shows inside, enlarged, and bends at the rim.
         float wet = 1. - smoothstep(0., 4., own);
-        vec2 unbent = p;
         vec2 seen = uCenter + q / (1. + LENS_ZOOM * uLift * wet);
         float rimWidth = max(8., min(uHalf.x, uHalf.y) * .55);
         float edge = clamp(1. - depth / rimWidth, 0., 1.);
@@ -229,51 +237,34 @@ void main() {
         // towards the lens's sides and the faster it goes; its black stays.
         vec2 across = q / max(uHalf, vec2(1.));
         vec2 split = (vec2(across.x * (1.2 + 2. * abs(uMotion)), across.y * .6) + vec2(uMotion * 1.5, 0.)) * uLift;
-        vec3 color;
-        // Soft shade inside, above and on the sides; white on the very edge.
-        float ring = exp(-pow((depth - 10.5) / 5., 2.)) * mix(.04, .07, uDark) * smoothstep(.55, -.4, n.y) * uLift;
+        // Clean inside (video 10/12): only a trace of shade above, and white
+        // on the very edge.
+        float ring = exp(-pow((depth - 10.5) / 5., 2.)) * mix(.02, .07, uDark) * smoothstep(.55, -.4, n.y) * uLift;
         float wash = smoothstep(-3.5, -.5, d) * mix(.1, .05, uDark) * (.4 + .6 * abs(n.y)) * uLift;
-        if (edge <= 0.) {
-          vec3 under = mix(ground(unbent), vec3(.2 * uDark), ring);
-          vec4 ir = strokes(seen + split);
-          vec4 ig = strokes(seen);
-          vec4 ib = strokes(seen - split);
-          color = vec3(
-            under.r * (1. - ir.a) + ir.r,
-            under.g * (1. - ig.a) + ig.g,
-            under.b * (1. - ib.a) + ib.b);
-        } else {
-          // A small spectrum: each colour bends a little differently, most
-          // where the rim bends most.
-          vec3 sum = vec3(0.), weight = vec3(0.);
-          vec3 c = ground(unbent);
-          c = mix(mix(c, vec3(.2 * uDark), ring), vec3(1.), wash);
-          for (int i = 0; i < 9; i++) {
-            float k = float(i) / 8.;
-            vec3 w = max(vec3(0.), 1. - abs(vec3(k) - vec3(.1, .5, .9)) * 1.9);
-            float turn = (k - .5) * 2.;
-            vec4 ink = strokes(seen + n * reach * (1. + .3 * turn) + turn * split * (1. + 2. * edge));
-            sum += (c * (1. - ink.a) + ink.rgb) * w;
-            weight += w;
-          }
-          color = sum / weight;
-        }
+        // Each colour bends a little differently, the page's as well as the
+        // tabs': the rainbow shows only where something dark crosses the rim,
+        // never on plain white. Stronger at the rim and while it moves.
+        vec2 at = seen + n * reach;
+        vec2 apart = split * (1. + 2. * edge) + n * reach * edge * (.3 + .4 * abs(uMotion));
+        vec3 color = vec3(through(at + apart).r, through(at).g, through(at - apart).b);
+        color = mix(mix(color, vec3(.2 * uDark), ring), vec3(1.), wash);
         // Resting tint, gone once lifted.
         color = mix(color, vec3(uDark), mix(.09, .15, uDark) * (1. - uLift));
 
-        // Faint iridescence all along the rim.
+        // A trace of iridescence along the rim, mostly while it moves.
         vec3 rainbow = .5 + .5 * cos(6.2832 * (d * .11 + n.x * .22 + n.y * .3 + vec3(0., .33, .67)));
         float film = smoothstep(-9., -5., d) * (1. - smoothstep(-2., -.6, d));
-        color = mix(color, color * (.8 + .4 * rainbow), film * (.14 + .24 * abs(uMotion)) * uLift);
+        color = mix(color, color * (.8 + .4 * rainbow), film * (.04 + .12 * abs(uMotion)) * uLift);
         // A glint on the rim facing the light, a fainter one opposite.
         vec2 sun = lightDir();
         float band = smoothstep(-7., -1.6, d) * (1. - smoothstep(-1., -.2, d));
         float glint = pow(max(0., dot(n, sun)), 7.) * mix(.42, .3, uDark)
                     + pow(max(0., -dot(n, sun)), 9.) * mix(.16, .12, uDark);
         color = mix(color, vec3(1.), band * glint * uLift);
-        // Hairline outline.
-        float line = smoothstep(-.9, -.4, d);
-        color = mix(color, vec3(.5), line * uLift * (.2 + .1 * n.y));
+        // Hairline outline: thin, but it still draws the lens on white
+        // (video 10/12).
+        float line = smoothstep(-.8, -.4, d);
+        color = mix(color, vec3(.5), line * uLift * (.2 + .08 * n.y));
         over = vec4(clamp(color, 0., 1.) * body, body + over.a);
       }
       result = over + result * (1. - over.a);
