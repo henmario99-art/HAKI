@@ -1,7 +1,22 @@
 // Web only. The glass of the bottom bar: the refracting edge of the bar itself
-// and the lens that travels over it. Drawn with WebGL so it does not depend on
-// Chromium-only filters. See dock.web.tsx.
+// and the lens that travels over it. Drawn with WebGPU where the browser has
+// it (dock-gpu.ts), otherwise with WebGL; never with Chromium-only filters.
+// See dock.web.tsx.
+import { GPU_FLOATS, GpuLens, lensWgsl } from "./dock-gpu";
 import { paintDom, type Area } from "./dock-paint";
+
+/** `?gpu=0` in the address draws it with WebGL, to compare. Read as the app
+ * loads, before the router tidies the address. */
+const NO_GPU = (() => {
+  if (typeof location === "undefined") return false;
+  try {
+    if (/[?&]gpu=0/.test(location.search)) sessionStorage.setItem("haki-gpu", "0");
+    if (/[?&]gpu=1/.test(location.search)) sessionStorage.removeItem("haki-gpu");
+    return sessionStorage.getItem("haki-gpu") === "0";
+  } catch {
+    return false;
+  }
+})();
 
 /** Room around the bar for the grown capsule and its shadow. */
 export const GLASS_MARGIN = 26;
@@ -287,6 +302,11 @@ type Uniform = (typeof UNIFORMS)[number];
 
 export class DockGlass {
   private gl: WebGLRenderingContext | null = null;
+  private gpu: GpuLens | null = null;
+  /** Asking the browser for WebGPU: nothing draws until it answers. */
+  private asking = false;
+  private gone = false;
+  private gpuTries = 0;
   private uniforms = new Map<Uniform, WebGLUniformLocation | null>();
   private textures: WebGLTexture[] = [];
   /** Page, blurred page, strokes. */
@@ -306,12 +326,38 @@ export class DockGlass {
   ) {
     canvas.addEventListener("webglcontextlost", this.onLost);
     canvas.addEventListener("webglcontextrestored", this.onBack);
-    this.setup();
+    if (!NO_GPU && typeof navigator !== "undefined" && navigator.gpu) this.askGpu();
+    else this.setup();
+  }
+
+  /** WebGPU if it can draw the lens; otherwise WebGL, as before. */
+  private askGpu() {
+    this.asking = true;
+    this.gpuTries++;
+    void GpuLens.create(this.canvas, lensWgsl(LENS_CLEAR, SATURATION), this.onGpuLost).then((lens) => {
+      this.asking = false;
+      if (this.gone) return lens?.dispose();
+      if (lens) this.gpu = lens;
+      // The canvas is still free only if WebGPU never took it.
+      else if (!this.canvas.dataset.engine) this.setup();
+      this.canvas.dataset.engine = lens ? "webgpu" : this.gl ? "webgl" : "";
+      this.onRestored();
+    });
+  }
+  private onGpuLost = () => {
+    this.gpu = null;
+    this.hasPage = this.hasInk = false;
+    // Lost once (the phone freed the GPU): asked again, on the same canvas.
+    if (!this.gone && this.gpuTries < 3) this.askGpu();
+  };
+  /** Something can draw. */
+  private drawable() {
+    return (!!this.gl && !this.lost) || (!!this.gpu && !this.gpu.lost);
   }
 
   /** The page under the bar has been pictured. */
   get ready() {
-    return !!this.gl && !this.lost && this.hasPage;
+    return this.drawable() && this.hasPage;
   }
   /** And the lens too. */
   get lensReady() {
@@ -383,9 +429,11 @@ export class DockGlass {
     this.gl = gl;
     this.lost = false;
     this.hasPage = this.hasInk = false;
+    this.canvas.dataset.engine = "webgl";
   }
 
   private upload(unit: number, layer: HTMLCanvasElement) {
+    if (this.gpu) return this.gpu.upload(unit, layer);
     const gl = this.gl;
     if (!gl) return;
     gl.activeTexture(gl.TEXTURE0 + unit);
@@ -411,7 +459,7 @@ export class DockGlass {
     background: string,
     dark: boolean,
   ) {
-    if (!this.gl || this.lost) return;
+    if (!this.drawable()) return;
     const area = this.area(frame);
     const tall = {
       ...area,
@@ -456,7 +504,7 @@ export class DockGlass {
 
   /** Pictures the tabs as the lens shows them. */
   captureInk(frame: DOMRect, ink: Element) {
-    if (!this.gl || this.lost) return;
+    if (!this.drawable()) return;
     // Sharper than the screen: the lens enlarges it.
     const detail = Math.min(3, window.devicePixelRatio || 1) * 1.25;
     try {
@@ -470,8 +518,10 @@ export class DockGlass {
   }
 
   draw(pose: GlassPose) {
+    if (!this.ready) return;
+    if (this.gpu) return this.drawGpu(pose);
     const gl = this.gl;
-    if (!gl || !this.ready) return;
+    if (!gl) return;
     const { region } = this;
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     gl.uniform2f(this.at("uRegion"), region.width, region.height);
@@ -504,7 +554,29 @@ export class DockGlass {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
+  /** The same numbers as the WebGL uniforms, in the order of dock-gpu.ts. */
+  private drawGpu(pose: GlassPose) {
+    const { region } = this;
+    const v = new Float32Array(GPU_FLOATS);
+    v.set([
+      region.width, region.height, pose.bar.width, pose.bar.height,
+      GLASS_MARGIN + pose.x, GLASS_MARGIN + pose.bar.height / 2, pose.width / 2, pose.height / 2,
+      pose.swell, pose.shift, pose.light[0], pose.light[1],
+      pose.neck, this.scale, GLASS_MARGIN, this.hasInk ? pose.lift : 0,
+      pose.motion, this.dark ? 1 : 0, REACH, pose.scroll,
+      pose.zoom, glassTint(this.dark), pose.page, 0,
+      ...this.ground, 0,
+    ]);
+    // Each tab's centre, left and right; an empty one ends the list.
+    for (let i = 0; i < 8 && i * 3 + 2 < pose.tabs.length; i++)
+      v.set(pose.tabs.slice(i * 3, i * 3 + 3), 28 + i * 4);
+    this.gpu!.draw(v);
+  }
+
   dispose() {
+    this.gone = true;
+    this.gpu?.dispose();
+    this.gpu = null;
     this.canvas.removeEventListener("webglcontextlost", this.onLost);
     this.canvas.removeEventListener("webglcontextrestored", this.onBack);
     this.textures.forEach((texture) => this.gl?.deleteTexture(texture));
