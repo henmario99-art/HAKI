@@ -72,7 +72,8 @@ function parseStock(values: Record<Size, string>) {
 const ACTION = 90;
 /** A garment laid out like a WhatsApp chat (Mario's capture, 11/12): a row of
  * 74 pt, a round photo of 51 pt 18 pt from the edge, the text 11 pt after it,
- * and a hairline under the text that ends 15 pt from the right. */
+ * and a hairline under the text that ends 15 pt from the right. The texts
+ * keep their own sizes (Mario, 11/12). */
 const ROW = 74;
 const AVATAR = 51;
 const EDGE = 18;
@@ -207,20 +208,21 @@ const StockStrip = memo(function StockStrip({
             style={{
               flex: 1,
               alignSelf: "stretch",
-              paddingTop: 6,
+              justifyContent: "center",
+              gap: 6,
               marginRight: RIGHT,
               borderBottomWidth: StyleSheet.hairlineWidth,
               borderBottomColor: c.line,
             }}
           >
             <View style={space.between}>
-              <T size={17} weight="600" lines={1} style={{ flex: 1, lineHeight: 22 }}>{product.name}</T>
+              <T size={15} weight="600" lines={1} style={{ flex: 1 }}>{product.name}</T>
               {discounted && (
-                <T size={13} color={c.muted} style={{ textDecorationLine: "line-through", marginRight: 6 }}>{money(product.price)}</T>
+                <T size={12} color={c.muted} style={{ textDecorationLine: "line-through", marginRight: 6 }}>{money(product.price)}</T>
               )}
-              <T size={15} color={c.muted} style={{ lineHeight: 22 }}>{price}</T>
+              <T size={13} weight="600">{price}</T>
             </View>
-            <T size={15} color={c.muted} lines={1} style={{ lineHeight: 20 }}>{sizes || "Agotada"}</T>
+            <T size={13} color={c.muted} lines={1}>{sizes || "Agotada"}</T>
           </View>
         </Pressable>
         </Animated.View>
