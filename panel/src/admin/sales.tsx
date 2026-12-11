@@ -10,7 +10,7 @@ import {
   Wallet,
 } from "@/admin/icons";
 import { memo, useState } from "react";
-import { Platform, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { useSharedValue, type SharedValue } from "react-native-reanimated";
 import { ExchangeButton, ExchangeInfo, OrderArchiveActions, OrderNotes, PackagePhoto, useStatusChange } from "./order-extras";
 import {
@@ -29,7 +29,6 @@ import {
 } from "./model";
 import { DesktopOrderPane } from "./desktop/order-pane";
 import { useDesktopWeb } from "./desktop/use-desktop";
-import { tint } from "./desktop/desk";
 import { weekStats } from "./desktop/week-stats";
 import { useAdmin, usePalette } from "./store";
 import { listRow, listRowStyle } from "./list-row";
@@ -63,6 +62,17 @@ export const statusAppearance = {
   // A quiet, faded red.
   "No retirado": { icon: ShoppingBag, bg: "#F6DFDC", color: "#A5423E" },
 };
+/** The status as a profile photo: a solid circle in a strong colour with a
+ * white icon (Mario, 11/12: only the icon keeps the colour, more intense). */
+const STATUS_VIVID: Record<keyof typeof statusAppearance, string> = {
+  Tomado: "#2B8FDB",
+  Empacado: "#D9961A",
+  "En camino": "#6B6964",
+  Entregado: "#22A04F",
+  "No retirado": "#D64541",
+};
+/** A row laid out like a WhatsApp chat, as the garments of Inventario. */
+const ROW = { height: 74, avatar: 51, edge: 18, gap: 11, right: 15 };
 /** Channel labels: solid color, white bold text (like the "Nuevo cliente" tag). */
 const channelAppearance = {
   WhatsApp: { bg: "rgba(47,165,78,0.16)", ink: "#23803B" },
@@ -110,7 +120,7 @@ const SwipeOrderRow = memo(function SwipeOrderRow({ order, open }: { order: Orde
       fill={look.fill}
       ink={look.ink}
       onAction={cancel}
-      style={[listRowStyle, { marginBottom: 9 }]}
+      style={listRowStyle}
     >
       <OrderRow order={order} inStrip />
     </SwipeStrip>
@@ -140,21 +150,16 @@ const OrderRow = memo(function OrderRow({
       ? CircleCheck
       : Wallet
     : status.icon;
-  // The whole card takes the status color (Cobros: yellow / green), as on the web.
-  const tone = collection
-    ? order.payment === "En caja"
-      ? { bg: "#E7F2E9", ink: "#3F7650" }
-      : { bg: statusAppearance.Empacado.bg, ink: statusAppearance.Empacado.color }
-    : { bg: status.bg, ink: status.color };
-  // The calendar's green, brighter than the label's.
-  const iconInk = c.dark
-    ? tone.bg
-    : tone.bg === statusAppearance.Entregado.bg ? "#1E9148" : tone.ink;
-  const fill = tint(c.dark ? tone.ink : tone.bg, c.bg, c.dark ? 0.2 : 0.5);
+  // Only the round icon keeps the status colour (Cobros: amber / green).
+  const vivid = collection
+    ? paid
+      ? STATUS_VIVID.Entregado
+      : STATUS_VIVID.Empacado
+    : STATUS_VIVID[order.status];
   return (
     <View
       {...listRow}
-      style={[inStrip ? null : listRowStyle, { marginHorizontal: 14, marginBottom: inStrip ? 0 : 9, borderRadius: 20, borderCurve: "continuous", backgroundColor: fill, flexDirection: "row", paddingLeft: 8, paddingRight: 4, gap: 10 }]}
+      style={[inStrip ? null : listRowStyle, { height: ROW.height, backgroundColor: c.bg, flexDirection: "row", alignItems: "flex-start", paddingLeft: ROW.edge, gap: ROW.gap }]}
     >
       <Pressable
         accessibilityRole="button"
@@ -178,16 +183,16 @@ const OrderRow = memo(function OrderRow({
           )
         }
         style={{
-          width: 52,
-          height: 52,
+          width: ROW.avatar,
+          height: ROW.avatar,
+          marginTop: 8.5,
           alignItems: "center",
           justifyContent: "center",
-          borderRadius: 26,
-          backgroundColor: tint(c.dark ? tone.ink : tone.bg, c.bg, c.dark ? 0.36 : 0.6),
-          alignSelf: "center",
+          borderRadius: ROW.avatar / 2,
+          backgroundColor: vivid,
         }}
       >
-        <Icon size={23} strokeWidth={1.6} color={iconInk} />
+        <Icon size={24} strokeWidth={1.9} color="#FFFFFF" />
       </Pressable>
       <Pressable
         row
@@ -195,26 +200,33 @@ const OrderRow = memo(function OrderRow({
         accessibilityRole="button"
         accessibilityLabel={`Detalle de ${order.customer}`}
         onPress={() => tap(() => router.push({ pathname: "/pedido/[id]", params: { id: order.id } }))}
-        style={{ flex: 1, paddingVertical: 12, paddingRight: 10, gap: 6, minHeight: 76, justifyContent: "center" }}
+        style={{
+          flex: 1,
+          alignSelf: "stretch",
+          paddingTop: 6,
+          marginRight: ROW.right,
+          borderBottomWidth: StyleSheet.hairlineWidth,
+          borderBottomColor: c.line,
+        }}
       >
         <View style={space.between}>
-          <T weight="600" size={15} style={{ flex: 1 }} lines={1}>{order.customer}</T>
-          <T size={13} weight="600">{money(order.total)}</T>
+          <T weight="600" size={17} style={{ flex: 1, lineHeight: 22 }} lines={1}>{order.customer}</T>
+          <T size={15} color={c.muted} style={{ lineHeight: 22 }}>{money(order.total)}</T>
         </View>
-        <View style={space.between}>
+        <View style={[space.between, { height: 20 }]}>
           {collection ? (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6, minWidth: 0, flexShrink: 1 }}>
-              <T size={13} color={c.muted} lines={1} style={{ flexShrink: 1 }}>
+              <T size={15} color={c.muted} lines={1} style={{ flexShrink: 1 }}>
                 {`${order.carrier}${order.destination ? ` · ${order.destination}` : ""} ·`}
               </T>
               <View style={{ backgroundColor: paid ? "rgba(47,165,78,0.16)" : "rgba(217,150,26,0.16)", borderRadius: 5, paddingHorizontal: 7 }}>
-                <T size={10} weight="600" color={paid ? (c.dark ? "#63CB85" : "#23803B") : c.dark ? "#E3B765" : "#896323"}>
+                <T size={12} weight="600" color={paid ? (c.dark ? "#63CB85" : "#23803B") : c.dark ? "#E3B765" : "#896323"}>
                   {paid ? "Recibido" : "Pendiente"}
                 </T>
               </View>
             </View>
           ) : (
-            <OrderSubline order={order} size={13} color={c.muted} />
+            <OrderSubline order={order} size={15} color={c.muted} />
           )}
         </View>
       </Pressable>
