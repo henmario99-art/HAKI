@@ -17,6 +17,7 @@ import {
   type Order,
   type Product,
   type Size,
+  garmentName,
 } from "./model";
 import { DestinationField } from "./destination-field";
 import { useDesktopWeb } from "./desktop/use-desktop";
@@ -112,7 +113,7 @@ function DesktopEditOrder({ order }: { order: Order }) {
               style={[space.row, { backgroundColor: c.field, borderRadius: 10, paddingLeft: 12, gap: 6, minHeight: 48 }]}
             >
               <View style={{ flex: 1 }}>
-                <T size={12} weight="700" lines={1}>{info.name}</T>
+                <T size={12} weight="700" lines={1}>{garmentName(info.name)}</T>
                 <T size={11} color={c.muted}>Talla {item.size} · {money(info.unitPrice * item.quantity)}</T>
               </View>
               <IconButton
@@ -260,7 +261,7 @@ function AddGarmentSheet({ visible, order, draft, onClose, onAdd }: {
               >
                 <Photo uri={p.images?.[0]} index={p.photos[0]} size={38} />
                 <View style={{ flex: 1 }}>
-                  <T size={12} weight="700" lines={1}>{p.name}</T>
+                  <T size={12} weight="700" lines={1}>{garmentName(p.name)}</T>
                   <T size={10} color={c.muted}>{p.code}</T>
                 </View>
                 <T size={13} weight="700">{money(salePrice(state, p))}</T>

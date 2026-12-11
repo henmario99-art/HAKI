@@ -26,6 +26,7 @@ import {
   type Carrier,
   type Order,
   type OrderStatus,
+  garmentName,
 } from "./model";
 import { DesktopOrderPane } from "./desktop/order-pane";
 import { useDesktopWeb } from "./desktop/use-desktop";
@@ -589,7 +590,7 @@ export function OrderSummary({ order }: { order: Order }) {
             />
             <View style={{ flex: 1 }}>
               <T size={13} weight="700">
-                {i.name}
+                {garmentName(i.name)}
               </T>
               <T size={12} color={c.muted}>
                 {i.size} × {i.quantity}

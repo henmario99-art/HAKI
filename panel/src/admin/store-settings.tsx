@@ -3,6 +3,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { CoverFraming } from "./cover-framing";
 import { normalizeFraming } from "./framing";
+import { garmentName } from "./model";
 import { MotionPressable as Pressable } from "./motion";
 import { pickImage, STORE_COVER, STORE_PHOTO } from "./package-photo";
 import { useAdmin, usePalette } from "./store";
@@ -230,7 +231,7 @@ export function StoreSettingsScreen() {
                   style={[space.row, { gap: 12, paddingVertical: 4 }]}
                 >
                   <Photo uri={p.images?.[0]} size={40} />
-                  <T size={13} weight="600" style={{ flex: 1 }} lines={1}>{p.name}</T>
+                  <T size={13} weight="600" style={{ flex: 1 }} lines={1}>{garmentName(p.name)}</T>
                   <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: on ? 0 : 1, borderColor: c.line, backgroundColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>
                     {on && <Check size={14} color={c.bg} />}
                   </View>

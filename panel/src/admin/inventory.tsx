@@ -26,6 +26,7 @@ import {
   type Size,
   type Stock,
   unitsLeft,
+  garmentName,
 } from "./model";
 import { CoverFraming } from "./cover-framing";
 import type { Framing } from "./framing";
@@ -184,14 +185,17 @@ const StockStrip = memo(function StockStrip({
         <Animated.View testID="stock-strip" style={strip}>
         <Pressable
           motionDisabled
-          // A tap never edits: it only puts an open strip back.
+          // A tap opens the garment, as a chat opens (Mario, 11/12); if a
+          // strip is open it only puts it back, and the end of a swipe is not
+          // a tap.
           onPress={() => {
-            if (!swiped.get()) open.set("");
+            if (swiped.get()) return;
+            if (open.get()) open.set("");
+            else edit();
           }}
+          accessibilityRole="button"
           accessibilityLabel={`${product.name}, ${price}, ${sizes ? `tallas ${sizes}` : "agotada"}`}
-          accessibilityHint="Desliza hacia la izquierda para editar."
-          accessibilityActions={[{ name: "activate", label: "Editar" }]}
-          onAccessibilityAction={edit}
+          accessibilityHint="Abre la prenda para editarla."
           style={{
             height: ROW,
             backgroundColor: c.bg,
@@ -216,7 +220,7 @@ const StockStrip = memo(function StockStrip({
             }}
           >
             <View style={space.between}>
-              <T size={15} weight="600" lines={1} style={{ flex: 1 }}>{product.name}</T>
+              <T size={15} weight="600" lines={1} style={{ flex: 1 }}>{garmentName(product.name)}</T>
               {discounted && (
                 <T size={12} color={c.muted} style={{ textDecorationLine: "line-through", marginRight: 6 }}>{money(product.price)}</T>
               )}

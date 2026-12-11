@@ -361,6 +361,12 @@ function validateBlacklistEntry(entry: BlacklistEntry) {
 }
 export const STORAGE_KEY = "@haki/admin/forma-demo/v1";
 export const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+/** A garment's name as it is shown: lower case, only its first letter a
+ * capital (Mario, 11/12). The catalog keeps the name as it was written. */
+export const garmentName = (name: string | undefined) => {
+  const low = (name ?? "").trim().toLocaleLowerCase("es");
+  return low.charAt(0).toLocaleUpperCase("es") + low.slice(1);
+};
 export function localDate(date = new Date()): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }

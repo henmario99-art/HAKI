@@ -67,6 +67,7 @@ import {
   type Order,
   type Product,
   type Size,
+  garmentName,
 } from "./model";
 import { MotionPressable as Pressable, sheetSpring, useMotion } from "./motion";
 import { MotionSheet, withinScreen } from "./motion-sheet";
@@ -1369,7 +1370,7 @@ function AddGarmentSheet({
             >
               <Photo square uri={p.images?.[0]} index={p.photos[0]} size={48} />
               <T size={15} weight="600" lines={1} style={{ flex: 1 }}>
-                {p.name}
+                {garmentName(p.name)}
               </T>
               <T size={13} weight="600">
                 {money(cart.unit(p))}

@@ -15,7 +15,7 @@ import { CartSheet } from "./cart-sheet";
 import { DesktopDraftPane } from "./desktop/order-pane";
 import { useDesktopWeb } from "./desktop/use-desktop";
 import { headerFade, titleFade } from "./list-row";
-import { money, mostStockFirst, type Product } from "./model";
+import { money, mostStockFirst, type Product, garmentName } from "./model";
 import { MotionPressable as Pressable } from "./motion";
 import { MotionSheet, withinScreen } from "./motion-sheet";
 import { NewOrderForm } from "./order-form";
@@ -273,7 +273,7 @@ function GarmentCard({
     >
       <Photo square uri={p.images?.[0]} index={p.photos[0]} size={60} />
       <T size={15} weight="600" lines={2} style={{ flex: 1 }}>
-        {p.name}
+        {garmentName(p.name)}
       </T>
       <View style={{ height: 52, alignItems: "flex-end", justifyContent: "space-between" }}>
       <View style={[space.row, { gap: 6, paddingRight: 2 }]}>

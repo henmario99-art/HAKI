@@ -52,6 +52,7 @@ import {
   type Order,
   type Payment,
   type Size,
+  garmentName,
 } from "./model";
 import { goHome } from "./desktop/desk";
 import { useDesktopWeb } from "./desktop/use-desktop";
@@ -98,7 +99,7 @@ function DraftItems() {
           >
             <Photo uri={p?.images?.[0]} index={p?.photos?.[0]} size={36} />
             <T size={12} weight="700" style={{ flex: 1 }} lines={1}>
-              {p?.name}
+              {garmentName(p?.name)}
             </T>
             <T size={12}>
               {item.size} × {item.quantity}

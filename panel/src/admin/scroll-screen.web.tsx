@@ -45,8 +45,6 @@ const DAYS_GO = [4, 26] as const;
 const CHIPS_GO = 16;
 /** Height over which what leaves by the top of the page dissolves (pt). */
 const DISSOLVES = 30;
-/** Stillness after which a header left halfway goes to its nearest end (ms). */
-const HALFWAY = 110;
 const RESTS = 750;
 
 const mask = (stops: string) => ({
@@ -313,44 +311,15 @@ export function ScrollScreen({
         bar.style.opacity = "0";
       }, RESTS);
     };
-    // Left halfway, the header goes on to the nearest of its two ends.
-    let fingers = 0;
-    let still = 0;
-    const settle = () => {
-      if (fingers || !range) return;
-      const top = node.scrollTop;
-      const go = (to: number) => node.scroll({ top: to, behavior: "smooth" });
-      // Under a bar, the search bar and then the title, each on its own.
-      const [from, to] = hasBar && top < pin ? [0, pin] : [hasBar ? pin : 0, range];
-      if (top > from + 0.5 && top < to - 0.5) go(top < (from + to) / 2 ? from : to);
-      // Nor are the filters left half gone.
-      const under = top - range;
-      if (chips?.isConnected && under > 0.5 && under < CHIPS_GO)
-        go(range + (under < CHIPS_GO / 2 ? 0 : chips.offsetHeight));
-    };
-    const waitStill = () => {
-      clearTimeout(still);
-      still = window.setTimeout(settle, HALFWAY);
-    };
-    const moved = () => {
-      onScroll();
-      waitStill();
-    };
-    const onFingers = (event: TouchEvent) => {
-      fingers = event.touches.length;
-      if (fingers) clearTimeout(still);
-      else waitStill();
-    };
+    // Mario (11/12): the list stays wherever it is let go. It no longer
+    // carries a header left halfway on to its nearest end (that was the small
+    // scroll it made by itself).
     place();
     const passive = { passive: true };
-    node.addEventListener("scroll", moved, passive);
-    const touches = ["touchstart", "touchend", "touchcancel"] as const;
-    for (const type of touches) node.addEventListener(type, onFingers, passive);
+    node.addEventListener("scroll", onScroll, passive);
     return () => {
-      node.removeEventListener("scroll", moved);
-      for (const type of touches) node.removeEventListener(type, onFingers);
+      node.removeEventListener("scroll", onScroll);
       clearTimeout(timer);
-      clearTimeout(still);
     };
   }, [hasBar, height, range, paddingBottom, barHeight]);
 
