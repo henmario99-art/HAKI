@@ -203,30 +203,31 @@ const OrderRow = memo(function OrderRow({
         style={{
           flex: 1,
           alignSelf: "stretch",
-          paddingTop: 6,
+          justifyContent: "center",
+          gap: 6,
           marginRight: ROW.right,
           borderBottomWidth: StyleSheet.hairlineWidth,
           borderBottomColor: c.line,
         }}
       >
         <View style={space.between}>
-          <T weight="600" size={17} style={{ flex: 1, lineHeight: 22 }} lines={1}>{order.customer}</T>
-          <T size={15} color={c.muted} style={{ lineHeight: 22 }}>{money(order.total)}</T>
+          <T weight="600" size={15} style={{ flex: 1 }} lines={1}>{order.customer}</T>
+          <T size={13} weight="600">{money(order.total)}</T>
         </View>
-        <View style={[space.between, { height: 20 }]}>
+        <View style={space.between}>
           {collection ? (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6, minWidth: 0, flexShrink: 1 }}>
-              <T size={15} color={c.muted} lines={1} style={{ flexShrink: 1 }}>
+              <T size={13} color={c.muted} lines={1} style={{ flexShrink: 1 }}>
                 {`${order.carrier}${order.destination ? ` · ${order.destination}` : ""} ·`}
               </T>
               <View style={{ backgroundColor: paid ? "rgba(47,165,78,0.16)" : "rgba(217,150,26,0.16)", borderRadius: 5, paddingHorizontal: 7 }}>
-                <T size={12} weight="600" color={paid ? (c.dark ? "#63CB85" : "#23803B") : c.dark ? "#E3B765" : "#896323"}>
+                <T size={10} weight="600" color={paid ? (c.dark ? "#63CB85" : "#23803B") : c.dark ? "#E3B765" : "#896323"}>
                   {paid ? "Recibido" : "Pendiente"}
                 </T>
               </View>
             </View>
           ) : (
-            <OrderSubline order={order} size={15} color={c.muted} />
+            <OrderSubline order={order} size={13} color={c.muted} />
           )}
         </View>
       </Pressable>
