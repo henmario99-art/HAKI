@@ -98,8 +98,10 @@ const FOLLOW: Feel = [60, 0.9];
  * with nothing else of f022c31: only the motion. */
 const FRONT: Feel = [42, 0.85];
 const BACK: Feel = [10, 0.5];
-/** How much longer and shorter than itself the lens can get from that. */
-const ENDS = { longest: 0.4, shortest: 0.22 };
+/** How much longer and shorter than itself the lens can get from that.
+ * Shortest kept small (Mario, 11/12): stopped hard it barely squashes, yet a
+ * small move still bounces (tanh is nearly straight for small amounts). */
+const ENDS = { longest: 0.4, shortest: 0.1 };
 /** Held still, it never quite rests: a slow breathing of its length. */
 const BREATHE = { amount: 0.035, hz: 0.85 };
 /** How much longer it gets at full speed (and at most), and how much lower. */
