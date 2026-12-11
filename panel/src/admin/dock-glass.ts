@@ -106,21 +106,30 @@ vec2 pageAt(vec2 p) {
   return clamp(q / vec2(uRegion.x, uRegion.y + 2. * uReach), 0., 1.);
 }
 
-// The bar's own glass: nearly clear, and its edge squeezes the page in
-// towards the rim like a thick drop. Never so hard that it folds over: that
-// would show what is under the bar again, upside down and readable.
-vec3 glass(vec2 p, float d, vec2 n) {
+// How deep the bar's reflecting edge is, in points: thin along the top and
+// bottom, much deeper in the round ends, as in WhatsApp's (Mario's captures,
+// 11/12: about 7 pt below, the whole end at the sides).
+float rimBand(vec2 n) {
   float s = uBar.y / 62.;
-  float t = clamp(1. + d / (13. * s), 0., 1.);
-  // Its slope stays under one, so every point of the rim shows a different
-  // point of the page, in order.
-  vec2 uv = pageAt(p - n * t * t * 6.2 * s);
-  // Squeezed, the page also smears: softer the nearer the rim.
-  vec3 color = mix(pageAt3(uv), blurAt3(uv), (.28 + .5 * t) * (1. - clearness));
+  return mix(7., 17., smoothstep(.55, .95, abs(n.x))) * s;
+}
+
+// The bar's own glass: clear in the middle; its edge reflects what is just
+// inside it, upside down, like a thick drop seen from the side (WhatsApp
+// does: the line of text above the bottom edge shows again below it, turned
+// over, and the round ends fill with a large bent picture).
+vec3 glass(vec2 p, float d, vec2 n) {
+  float band = rimBand(n);
+  float depth = max(0., -d);
+  // Mirrored about the band's inner line: nothing moves there (no seam with
+  // the middle), and at the very edge it shows the page twice the band in.
+  vec2 uv = pageAt(p - n * 2. * max(0., band - depth));
+  // Reflected, the page is only a little softer.
+  vec3 color = mix(pageAt3(uv), blurAt3(uv), .15 * (1. - clearness));
   // The middle of the bar is the browser's: the same colours, so that the
   // two meet without a seam.
   color = clamp(mix(vec3(dot(color, vec3(.213, .715, .072))), color, ${SATURATION.toFixed(2)}), 0., 1.);
-  float rim = exp(d / 9.) * smoothstep(-8.4, -.5, d / s);
+  float rim = exp(d / 9.) * smoothstep(-8.4, -.5, d * 62. / uBar.y);
   return mix(color, material(), mix(tint, .78, rim * .55 * (1. - .85 * clearness)));
 }
 
@@ -162,11 +171,12 @@ void main() {
   vec2 bq = p - uMargin - uBar * .5;
   float br = uBar.y * .5;
   float bd = box(bq, uBar * .5, br);
-  if (bd < 1. && bd > -14.) {
+  if (bd < 1. && bd > -24.) {
     vec2 bn = normalOf(bq, uBar * .5, br);
     // Never as deep as the tabs, which are under it.
     // Mario (11/12): at rest too, like the native bar, whatever it costs.
-    float mask = smoothstep(-10.4, -8.4, bd * 62. / uBar.y) * (1. - smoothstep(-.6, .6, bd)) * uRim;
+    float band = rimBand(bn);
+    float mask = smoothstep(-band - 1.5, -band + .5, bd) * (1. - smoothstep(-.6, .6, bd)) * uRim;
     vec3 color = glass(p, bd, bn);
     // Light on the very edge.
     float lit = pow(abs(dot(bn, lightDir())), 2.);
