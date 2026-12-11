@@ -11,7 +11,8 @@ export const BAR = { width: 390, height: 63, side: 17, maxWidth: 430 };
 export const REST_HEIGHT = 54;
 /** The lens, before the bar's swell: 15 % wider than the tab and a fifth
  * taller than the bar, so it stands out above and below it (WhatsApp's). */
-const HELD = { grow: 0.15, height: 75 };
+// 11/12: 20 % (was 15): held still over Cobros it is 92 pt, WhatsApp's over Chats.
+const HELD = { grow: 0.2, height: 75 };
 const INSET = 4;
 /** A tab is as wide as its label plus this, and never narrower than that. */
 const CELL = { label: 42, min: 84 };
@@ -96,12 +97,19 @@ const FOLLOW: Feel = [60, 0.9];
  * slide a little: the same physics. Softened like a drop of water
  * (Mario, 10/12: "demasiado brusco"). Brought onto the 62e76e4 bar on 11/12
  * with nothing else of f022c31: only the motion. */
-const FRONT: Feel = [42, 0.85];
-const BACK: Feel = [10, 0.5];
+// Fitted on 11/12 to WhatsApp's lens, frame by frame, over the same drag
+// (EJEMPLO.mp4): it draws out at once as it sets off (up to 1.42 times),
+// shortens on the way, squashes about 9 % as it stops and is whole again in
+// some 400 ms. The front is firmer, the back looser; once the back has run
+// into the front (the lens is shorter than itself), both ends spring back
+// together with BUMP, quickly, with a small bounce.
+const FRONT: Feel = [68, 1.2];
+const BACK: Feel = [8.7, 0.3];
+const BUMP: Feel = [14, 0.53];
 /** How much longer and shorter than itself the lens can get from that.
  * Shortest kept small (Mario, 11/12): stopped hard it barely squashes, yet a
  * small move still bounces (tanh is nearly straight for small amounts). */
-const ENDS = { longest: 0.4, shortest: 0.1 };
+const ENDS = { longest: 0.5, shortest: 0.1 };
 /** Held still, it never quite rests: a slow breathing of its length. */
 const BREATHE = { amount: 0.035, hz: 0.85 };
 /** How much longer it gets at full speed (and at most), and how much lower. */
@@ -772,8 +780,10 @@ export class DockMotion {
         this.left.set(this.x.value - half);
         this.right.set(this.x.value + half);
       } else {
-        this.left.step(this.x.value - half, ...(this.heading < 0 ? FRONT : BACK), dt);
-        this.right.step(this.x.value + half, ...(this.heading > 0 ? FRONT : BACK), dt);
+        const bumped = this.right.value - this.left.value < half * 2;
+        const [front, back] = bumped ? [BUMP, BUMP] : [FRONT, BACK];
+        this.left.step(this.x.value - half, ...(this.heading < 0 ? front : back), dt);
+        this.right.step(this.x.value + half, ...(this.heading > 0 ? front : back), dt);
       }
       this.lift.step(lift, ...grow, dt);
       this.clear.step(clear, ...cloud, dt);
