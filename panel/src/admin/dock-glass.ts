@@ -38,11 +38,11 @@ type GlassPose = {
 };
 
 /** How opaque the bar's glass is; dock.web.tsx paints its middle. */
-// As clear as iOS's "Transparente" glass (the clearest of its three): what is
-// behind shows through, only lightly veiled.
+// Light: as veiled as WhatsApp's (Mario's capture of 11/12: black text behind
+// its bar shows at 195/255, grey text at about 220: a white veil of 72-78 %).
 // Dark: a mid grey like WhatsApp's (Mario's captures of 11/12: bar 53/255 on a
 // page of 10, so it stands out from the page and the cards).
-export const glassTint = (dark: boolean) => (dark ? 0.6 : 0.2);
+export const glassTint = (dark: boolean) => (dark ? 0.6 : 0.75);
 /** The bar's glass colour in dark mode (0–255), shared with dock.web.tsx. */
 export const DARK_GLASS = [85, 87, 86] as const;
 /** The held lens keeps this much of the bar's veil over what is behind the
