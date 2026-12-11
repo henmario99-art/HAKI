@@ -9,11 +9,9 @@ import { Spring, type Feel } from "./liquid-spring";
 // 17 pt), measured on Mario's video of 08/12 at 3.06 PM.
 export const BAR = { width: 390, height: 63, side: 17, maxWidth: 430 };
 export const REST_HEIGHT = 54;
-/** The lens, before the bar's swell: a quarter wider than the tab (WhatsApp's,
- * video of 09/12) and a fifth taller than the bar, so it stands out. */
-// About 118 × 70 pt over Comunidades on Mario's video of 29/11; on his
-// screenshots of 10/12 night it stands 1.19× the bar's height (75 for 63).
-const HELD = { grow: 0.25, height: 75 };
+/** The lens, before the bar's swell: 15 % wider than the tab and a fifth
+ * taller than the bar, so it stands out above and below it (WhatsApp's). */
+const HELD = { grow: 0.15, height: 75 };
 const INSET = 4;
 /** A tab is as wide as its label plus this, and never narrower than that. */
 const CELL = { label: 42, min: 84 };
@@ -75,7 +73,7 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 // let go in motion it runs a little past the tab (even past the bar's end)
 // and comes back once, softly.
 const GLIDE: Feel = [16, 0.82];
-const LAND: Feel = [11, 0.55];
+const LAND: Feel = [14, 0.72];
 // The capsule takes the width of the tab it is nearest to.
 const WIDTH: Feel = [28, 1];
 // The glass clears as it sets off, and clouds over as it arrives.
@@ -87,23 +85,15 @@ const SHRINK: Feel = [25, 1];
 // Stretch: it trails the motion and, like the native liquid, does not stop
 // dead with the finger: it overshoots, draws back and flows out once more,
 // slowly (no quick jiggle). Held, it is looser than when it settles.
-const JELLY: Feel = [8, 0.4];
-const JELLY_HELD: Feel = [7, 0.3];
-/** Held, the lens is tied to the finger by a firm spring: it stops with it. */
-const FOLLOW: Feel = [60, 0.9];
-/** Each end of the lens has its own spring (Mario, 10/12): the front is firm
- * and stops dead; the back is soft, so it trails, runs into the front when
- * it stops, bounces back and settles. A quick flick bounces a lot, a slow
- * slide a little: the same physics. */
-// Softened like a drop of water (Mario, 10/12: "demasiado brusco").
-const FRONT: Feel = [42, 0.85];
-const BACK: Feel = [10, 0.5];
-/** How much longer and shorter than itself the lens can get from that. */
-const ENDS = { longest: 0.4, shortest: 0.22 };
+const JELLY: Feel = [11, 0.6];
+const JELLY_HELD: Feel = [9.5, 0.42];
+/** Held, the lens is tied to the finger by a soft spring, not glued to it: when
+ * the finger stops it runs on a little past it and flows back. */
+const FOLLOW: Feel = [34, 0.5];
 /** Held still, it never quite rests: a slow breathing of its length. */
-const BREATHE = { amount: 0.06, hz: 0.8 };
+const BREATHE = { amount: 0.035, hz: 0.85 };
 /** How much longer it gets at full speed (and at most), and how much lower. */
-const STRETCH = { along: 0.42, most: 1.3, across: 0.06, squash: 0.25 };
+const STRETCH = { along: 0.3, most: 1.3, across: 0.04 };
 /** Tapped, the capsule does not rise out of the bar: it turns to glass and flows
  * to the tab, longer and flatter the further it goes, and fills out as it
  * arrives. Times in seconds, `reach` in points. */
@@ -121,7 +111,7 @@ const FLOW_FALL: Feel = [26, 1];
 const FLOW_STRETCH: Feel = [18, 1];
 const FLOW_SETTLE: Feel = [24, 1];
 /** The lens enlarges what it shows this much. */
-const ZOOM = 0; // Mario (10/12): the icons keep their size; only their colour splits.
+const ZOOM = 0.18;
 /** The tab opens as the capsule gets halfway, so both arrive together. On a phone where opening
  * sections holds the motion up for longer than `stall` milliseconds, it waits until
  * the capsule is nearly there. */
@@ -172,10 +162,6 @@ export class DockMotion {
   /** Growth of the whole bar. */
   private swell = new Spring();
   private jelly = new Spring();
-  /** The lens's two ends, and which way it last went (-1 left, 1 right). */
-  private left = new Spring();
-  private right = new Spring();
-  private heading = 1;
   private pull = new Spring();
   /** Where the light is, eased: x follows finger and speed. */
   private glow = new Spring();
@@ -728,9 +714,8 @@ export class DockMotion {
     const place = flow !== null ? GLIDE : LAND;
     let lift = up ? 1 : 0;
     let grow = up ? GROW : SHRINK;
-    // Its ends do the stretching (see FRONT, BACK); this is only for the
-    // breathing and for taps.
-    let stretch = 0;
+    // Only braking squashes it: held still at either end it is whole.
+    let stretch = Math.abs(push) - this.brake;
     let bend = JELLY;
     if (up) {
       bend = JELLY_HELD;
@@ -748,18 +733,11 @@ export class DockMotion {
       const filling = early && settle!.age > FLOW.rise;
       lift = filling ? FLOW.lift : 0;
       grow = filling ? FLOW_RISE : FLOW_FALL;
-      stretch = early ? flow * 0.5 : 0;
+      stretch = early ? flow : 0;
       bend = early ? FLOW_STRETCH : FLOW_SETTLE;
     }
     const width =
       layout.widths[settle ? settle.index : this.nearest(this.x.value)];
-    // The way it is going: which end is the front.
-    if (Math.abs(this.x.velocity) > 30 * scale)
-      this.heading = Math.sign(this.x.velocity);
-    // Hidden, or flowing to a tapped tab, the ends stay at the capsule's
-    // sides: the two-spring drop is only for the finger's drag and its
-    // release. A tap moves as before (Mario, 10/12: it went out of the bar).
-    const hidden = this.clear.value < 0.01 || flow !== null;
     // Small steps keep the springs exact at any frame rate.
     const steps = Math.ceil(elapsed / 0.004);
     const dt = elapsed / steps;
@@ -767,14 +745,6 @@ export class DockMotion {
       if (target !== null) this.x.step(target, ...FOLLOW, dt);
       else if (settle) this.x.step(settle.to, ...place, dt);
       this.rest.step(width, ...WIDTH, dt);
-      const half = this.half();
-      if (hidden) {
-        this.left.set(this.x.value - half);
-        this.right.set(this.x.value + half);
-      } else {
-        this.left.step(this.x.value - half, ...(this.heading < 0 ? FRONT : BACK), dt);
-        this.right.step(this.x.value + half, ...(this.heading > 0 ? FRONT : BACK), dt);
-      }
       this.lift.step(lift, ...grow, dt);
       this.clear.step(clear, ...cloud, dt);
       this.swell.step(up ? 1 : 0, ...(up ? GROW : SHRINK), dt);
@@ -809,9 +779,7 @@ export class DockMotion {
       const still =
         this.lift.value + this.clear.value + this.swell.value === 0 &&
         this.glow.near(0, 0.004) &&
-        this.jelly.near(0, 0.004) &&
-        this.left.near(this.x.value - this.half(), 0.3) &&
-        this.right.near(this.x.value + this.half(), 0.3);
+        this.jelly.near(0, 0.004);
       moving = !there || !still || settle.open !== null;
       if (!moving) {
         this.x.set(settle.to);
@@ -832,11 +800,6 @@ export class DockMotion {
     if (opens !== this.settings.active) this.forget();
     this.settings.open(opens);
   };
-
-  /** Half the lens's own width, without its stretch. */
-  private half() {
-    return (this.rest.value * (1 + HELD.grow * Math.max(0, this.lift.value))) / 2;
-  }
 
   private render() {
     const { scale: s, barWidth, layout } = this.settings;
@@ -867,23 +830,12 @@ export class DockMotion {
     // goes, a lot in length and only a little in height.
     const jelly =
       clamp(this.jelly.value, -1.05, FLOW.most) * Math.min(1, 3 * clear);
-    const along = jelly > 0 ? STRETCH.along * Math.min(jelly, STRETCH.most) : STRETCH.squash * jelly;
-    // Where its two ends are: longer when the back trails, shorter when it
-    // runs into the front. It keeps its volume, a little: taller when short.
-    const own = this.half() * 2;
-    // Eased into its limits, never stopped at them.
-    const raw = (this.right.value - this.left.value) / Math.max(1, own) - 1;
-    const most = raw > 0 ? ENDS.longest : ENDS.shortest;
-    const ends = most * Math.tanh(raw / most);
-    const middle = (this.left.value + this.right.value) / 2 - this.x.value;
+    const along = jelly > 0 ? STRETCH.along * Math.min(jelly, STRETCH.most) : 0.14 * jelly;
     this.glass?.draw({
-      x: x + middle,
-      width: own * (1 + ends) * (1 + along),
+      x,
+      width: rest * (1 + HELD.grow * lift) * (1 + along),
       height:
-        mix(REST_HEIGHT, HELD.height, lift) *
-        s *
-        (1 - STRETCH.across * jelly) *
-        (1 - 0.3 * ends),
+        mix(REST_HEIGHT, HELD.height, lift) * s * (1 - STRETCH.across * jelly),
       light,
       // Joined to the bar while it rises and sinks, free once it is up.
       neck: NECK * s * clamp(4 * lift * (1 - lift), 0, 1),

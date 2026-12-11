@@ -31,8 +31,7 @@ const items: [string, Href, DockIconName][] = [
 ];
 /** Widths of those labels at 10.5 pt DM Sans semibold. */
 const LABELS = [36, 52, 36, 37, 26];
-// WhatsApp's icons, measured on Mario's video (10/12): about 22 pt drawn.
-const ICON = 24.5;
+const ICON = 27;
 const LABEL = { size: 10.5, line: 12.6, gap: 1.9 };
 
 /** When the sections are made ready, and the calm they wait for (ms). */
@@ -43,7 +42,7 @@ const sectionOf = (path: string) =>
   items.findIndex(([, href]) => href === path);
 
 /** Like the native bar: it sits low, just over the home indicator. */
-const dockBottom = (inset: number) => Math.max(18, inset - 14);
+const dockBottom = (inset: number) => Math.max(12, inset - 20);
 
 const CSS = `
 .haki-dock-tab { appearance: none; -webkit-appearance: none; background: none; border: 0; margin: 0; cursor: pointer; touch-action: none; color: inherit; font: inherit; }
@@ -57,7 +56,7 @@ const CSS = `
 [aria-current="page"] .haki-dock-plain { visibility: hidden; }
 [data-held] .haki-dock-filled { visibility: hidden; }
 [data-held] .haki-dock-plain { visibility: visible; }
-.haki-dock-glass { -webkit-backdrop-filter: blur(2px) saturate(${SATURATION}); backdrop-filter: blur(2px) saturate(${SATURATION}); }
+.haki-dock-glass { -webkit-backdrop-filter: blur(1.5px) saturate(${SATURATION}); backdrop-filter: blur(1.5px) saturate(${SATURATION}); }
 .haki-dock-rim { -webkit-backdrop-filter: blur(2px) saturate(1.8) brightness(1.06); backdrop-filter: blur(2px) saturate(1.8) brightness(1.06); -webkit-mask-image: linear-gradient(to bottom, #000, transparent 8px, transparent calc(100% - 8px), #000), linear-gradient(to right, #000, transparent 14px, transparent calc(100% - 14px), #000); mask-image: linear-gradient(to bottom, #000, transparent 8px, transparent calc(100% - 8px), #000), linear-gradient(to right, #000, transparent 14px, transparent calc(100% - 14px), #000); }
 @media (prefers-reduced-transparency: reduce) { .haki-dock-glass { background: var(--haki-dock-solid) !important; } .haki-dock-rim { display: none; } }
 .haki-dock-shine { box-shadow: inset var(--haki-sx, .7px) var(--haki-sy, 1.22px) 1px -.3px rgba(255,255,255,var(--haki-sa)), inset calc(var(--haki-sx, .7px) * -.7) calc(var(--haki-sy, 1.22px) * -.7) 1px -.3px rgba(255,255,255,var(--haki-sb)); }

@@ -1,22 +1,7 @@
 // Web only. The glass of the bottom bar: the refracting edge of the bar itself
-// and the lens that travels over it. Drawn with WebGPU where the browser has
-// it (dock-gpu.ts), otherwise with WebGL; never with Chromium-only filters.
-// See dock.web.tsx.
-import { GPU_FLOATS, GpuLens, lensWgsl } from "./dock-gpu";
+// and the lens that travels over it. Drawn with WebGL so it does not depend on
+// Chromium-only filters. See dock.web.tsx.
 import { paintDom, type Area } from "./dock-paint";
-
-/** `?gpu=0` in the address draws it with WebGL, to compare. Read as the app
- * loads, before the router tidies the address. */
-const NO_GPU = (() => {
-  if (typeof location === "undefined") return false;
-  try {
-    if (/[?&]gpu=0/.test(location.search)) sessionStorage.setItem("haki-gpu", "0");
-    if (/[?&]gpu=1/.test(location.search)) sessionStorage.removeItem("haki-gpu");
-    return sessionStorage.getItem("haki-gpu") === "0";
-  } catch {
-    return false;
-  }
-})();
 
 /** Room around the bar for the grown capsule and its shadow. */
 export const GLASS_MARGIN = 26;
@@ -51,17 +36,11 @@ type GlassPose = {
 };
 
 /** How opaque the bar's glass is; dock.web.tsx paints its middle. */
-// As WhatsApp's bar on Mario's video (10/12): what is behind shows through
-// pale and soft, a milky veil of about 60 % (black text behind reads 176/255).
-export const glassTint = (dark: boolean) => (dark ? 0.6 : 0.6);
-/** How much of the bar's veil the lens keeps: about half, so what is behind
- * shows through it, as in WhatsApp's (Mario's screenshots, 10/12 night; the
- * white lens of 8bcc298 hid it). */
-const LENS_CLEAR = 0.5;
-/** The middle of the lens enlarges what is in the bar this much… */
-export const LENS_ZOOM = 0.2;
-/** …and its rim pulls in, squeezed, what is up to this many points outside. */
-export const LENS_REACH = 16;
+// As clear as iOS's "Transparente" glass (the clearest of its three): what is
+// behind shows through, only lightly veiled.
+export const glassTint = (dark: boolean) => (dark ? 0.4 : 0.2);
+/** The held lens keeps this much of the bar's veil: nearly none. */
+const LENS_CLEAR = 0.25;
 /** How much it strengthens the colours behind, there and here. */
 export const SATURATION = 1.5;
 
@@ -69,8 +48,6 @@ const VERTEX = `attribute vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }
 
 const FRAGMENT = `
 #define LENS_CLEAR ${LENS_CLEAR.toFixed(2)}
-#define LENS_ZOOM ${LENS_ZOOM.toFixed(2)}
-#define LENS_REACH ${LENS_REACH.toFixed(1)}
 precision highp float;
 uniform sampler2D uPage, uBlur, uInk;
 uniform vec2 uRegion, uBar, uCenter, uHalf, uView, uLight;
@@ -92,8 +69,6 @@ vec2 normalOf(vec2 p, vec2 h, float r) {
 }
 // How milky the glass is where it is drawn: the lens is clearer than the bar.
 float tint;
-// 1 inside the held lens: there the page shows sharp, not frosted.
-float clearness;
 // Two shapes melted into one, with a rounded neck k wide between them.
 float smin(float a, float b, float k) {
   float h = max(k - abs(a - b), 0.) / max(k, .001);
@@ -126,15 +101,14 @@ vec3 glass(vec2 p, float d, vec2 n) {
   float t = clamp(1. + d / (13. * s), 0., 1.);
   // Its slope stays under one, so every point of the rim shows a different
   // point of the page, in order.
-  // Under the lens nothing behind is bent (Mario, 10/12): only the bar's own.
-  vec2 uv = pageAt(p - n * t * t * 6.2 * s * (1. - clearness));
+  vec2 uv = pageAt(p - n * t * t * 6.2 * s);
   // Squeezed, the page also smears: softer the nearer the rim.
-  vec3 color = mix(pageAt3(uv), blurAt3(uv), (.28 + .5 * t) * (1. - clearness));
+  vec3 color = mix(pageAt3(uv), blurAt3(uv), .28 + .5 * t);
   // The middle of the bar is the browser's: the same colours, so that the
   // two meet without a seam.
   color = clamp(mix(vec3(dot(color, vec3(.213, .715, .072))), color, ${SATURATION.toFixed(2)}), 0., 1.);
   float rim = exp(d / 9.) * smoothstep(-8.4, -.5, d / s);
-  return mix(color, material(), mix(tint, .78, rim * .55 * (1. - .85 * clearness)));
+  return mix(color, material(), mix(tint, .78, rim * .55));
 }
 
 // Page and bar at one point, without the tabs.
@@ -144,10 +118,8 @@ vec3 ground(vec2 p) {
   float d = box(q, uBar * .5, r);
   vec3 color = pageAt3(pageAt(p));
   if (d < .6) color = mix(color, glass(p, d, normalOf(q, uBar * .5, r)), 1. - smoothstep(-.6, .6, d));
-  // Where the lens bulges past the bar it keeps its own light veil.
-  color = mix(color, material(), clearness * tint * smoothstep(-.6, .6, d));
-  // The bar's outline, stronger below; gone inside the lens.
-  float line = (1. - smoothstep(.1, .8, abs(d))) * mix(.06, .16, smoothstep(0., r, q.y)) * (1. - clearness);
+  // The bar's outline, stronger below.
+  float line = (1. - smoothstep(.1, .8, abs(d))) * mix(.06, .16, smoothstep(0., r, q.y));
   return mix(color, vec3(.35 * uDark), line);
 }
 
@@ -171,15 +143,12 @@ void main() {
   vec2 p = vec2(gl_FragCoord.x, uRegion.y * uScale - gl_FragCoord.y) / uScale;
   vec4 result = vec4(0.);
   tint = uTint;
-  clearness = 0.;
 
   // The bar's edge: only its rim is drawn, the middle is the page's own blur.
   vec2 bq = p - uMargin - uBar * .5;
   float br = uBar.y * .5;
   float bd = box(bq, uBar * .5, br);
-  // The bar's rim no longer bends the page behind while the bubble is up:
-  // the bubble deforms only what is in the bar (Mario, 10/12).
-  if (false && bd < 1. && bd > -14.) {
+  if (bd < 1. && bd > -14.) {
     vec2 bn = normalOf(bq, uBar * .5, br);
     // Never as deep as the tabs, which are under it.
     // Only while the bubble is open: at rest the page under the bar is never bent.
@@ -193,9 +162,8 @@ void main() {
   }
 
   if (uLift > .001) {
-    // Up, the drop is clearer than the bar: what is behind shows through.
+    // Held up, the drop is nearly clear, like the native one.
     tint = uTint * mix(1., LENS_CLEAR, uLift);
-    clearness = uLift;
     vec2 q = p - uCenter;
     float radius = 38.;
     float own = box(q, uHalf, radius);
@@ -210,49 +178,40 @@ void main() {
       vec4 over = vec4(0., 0., 0., shade * (1. - body));
       if (body > 0.) {
         vec2 n = normalOf(q, uHalf, radius);
+        // The tabs bend inwards: strokes stretch out to the edge.
+        float t = clamp(1. + d / 15., 0., 1.);
         // A lower lens has a thinner edge, below most of all: the labels stay
         // readable while the icons run into the edge above.
         float low = min(1., uHalf.y / 38.5);
         float thin = mix(sqrt(low), max(.3, 2. * low - 1.), max(0., n.y));
+        float bend = pow(clamp(1. + d / (12. * thin), 0., 1.), 1.35) * 12.5 * thin;
+        // What is below bends outwards, except at the very edge.
         float depth = max(0., -d);
-        // Like WhatsApp's (Mario's screenshots, 10/12 night): the middle
-        // enlarges what is in the bar, and the rim pulls in what is just
-        // outside the lens, squeezed and with its colours apart. The page
-        // behind is never bent (Mario, 10/12): only the bar's own.
+        // A dome, not a flat pane: it enlarges most in the middle and less and
+        // less towards the rim, with no step between the two.
+        float dome = 1. - .09 * uLift * sqrt(clamp(depth / max(uHalf.y, 1.), 0., 1.));
+        p = uCenter + q * dome;
         float wet = 1. - smoothstep(0., 4., own);
-        vec2 unbent = p;
-        vec2 seen = uCenter + q / (1. + LENS_ZOOM * uLift * wet);
-        float rimWidth = max(8., min(uHalf.x, uHalf.y) * .55);
-        float edge = clamp(1. - depth / rimWidth, 0., 1.);
-        float reach = edge * edge * LENS_REACH * thin * uLift * wet;
-        // As the lens passes over an icon its colours come apart, more
-        // towards the lens's sides and the faster it goes; its black stays.
-        vec2 across = q / max(uHalf, vec2(1.));
-        vec2 split = (vec2(across.x * (1.2 + 2. * abs(uMotion)), across.y * .6) + vec2(uMotion * 1.5, 0.)) * uLift;
         vec3 color;
         // Soft shade inside, above and on the sides; white on the very edge.
-        float ring = exp(-pow((depth - 10.5) / 5., 2.)) * mix(.04, .07, uDark) * smoothstep(.55, -.4, n.y) * uLift;
-        float wash = smoothstep(-3.5, -.5, d) * mix(.1, .05, uDark) * (.4 + .6 * abs(n.y)) * uLift;
-        if (edge <= 0.) {
-          vec3 under = mix(ground(unbent), vec3(.2 * uDark), ring);
-          vec4 ir = strokes(seen + split);
-          vec4 ig = strokes(seen);
-          vec4 ib = strokes(seen - split);
-          color = vec3(
-            under.r * (1. - ir.a) + ir.r,
-            under.g * (1. - ig.a) + ig.g,
-            under.b * (1. - ib.a) + ib.b);
+        float ring = exp(-pow((depth - 10.5) / 5., 2.)) * mix(.085, .12, uDark) * smoothstep(.55, -.4, n.y) * uLift;
+        float wash = smoothstep(-5., -.5, d) * mix(.28, .12, uDark) * (.4 + .6 * abs(n.y)) * uLift;
+        if (depth > 20.) {
+          vec4 ink = strokes(p);
+          color = mix(ground(p), vec3(.2 * uDark), ring) * (1. - ink.a) + ink.rgb;
         } else {
-          // A small spectrum: each colour bends a little differently, most
-          // where the rim bends most.
+          // A small spectrum: each colour bends a little differently.
           vec3 sum = vec3(0.), weight = vec3(0.);
-          vec3 c = ground(unbent);
-          c = mix(mix(c, vec3(.2 * uDark), ring), vec3(1.), wash);
           for (int i = 0; i < 9; i++) {
             float k = float(i) / 8.;
             vec3 w = max(vec3(0.), 1. - abs(vec3(k) - vec3(.1, .5, .9)) * 1.9);
             float turn = (k - .5) * 2.;
-            vec4 ink = strokes(seen + n * reach * (1. + .3 * turn) + turn * split * (1. + 2. * edge));
+            vec2 skew = n.yx * turn * t * t * t * 4. * thin;
+            // The neck is thin glass: it barely bends what is under it.
+            vec4 ink = strokes(p - (n * bend + skew) * uLift * wet);
+            float out_ = 5. * sin(3.1416 * clamp(depth / 20., 0., 1.)) - 5. * exp(-depth / 1.2);
+            vec3 c = ground(p + (n * out_ - skew) * uLift * wet);
+            c = mix(mix(c, vec3(.2 * uDark), ring), vec3(1.), wash);
             sum += (c * (1. - ink.a) + ink.rgb) * w;
             weight += w;
           }
@@ -264,7 +223,7 @@ void main() {
         // Faint iridescence all along the rim.
         vec3 rainbow = .5 + .5 * cos(6.2832 * (d * .11 + n.x * .22 + n.y * .3 + vec3(0., .33, .67)));
         float film = smoothstep(-9., -5., d) * (1. - smoothstep(-2., -.6, d));
-        color = mix(color, color * (.8 + .4 * rainbow), film * (.14 + .24 * abs(uMotion)) * uLift);
+        color = mix(color, color * (.8 + .4 * rainbow), film * (.1 + .2 * abs(uMotion)) * uLift);
         // A glint on the rim facing the light, a fainter one opposite.
         vec2 sun = lightDir();
         float band = smoothstep(-7., -1.6, d) * (1. - smoothstep(-1., -.2, d));
@@ -273,7 +232,7 @@ void main() {
         color = mix(color, vec3(1.), band * glint * uLift);
         // Hairline outline.
         float line = smoothstep(-.9, -.4, d);
-        color = mix(color, vec3(.5), line * uLift * (.2 + .1 * n.y));
+        color = mix(color, vec3(.5), line * uLift * (.34 + .14 * n.y));
         over = vec4(clamp(color, 0., 1.) * body, body + over.a);
       }
       result = over + result * (1. - over.a);
@@ -310,11 +269,6 @@ type Uniform = (typeof UNIFORMS)[number];
 
 export class DockGlass {
   private gl: WebGLRenderingContext | null = null;
-  private gpu: GpuLens | null = null;
-  /** Asking the browser for WebGPU: nothing draws until it answers. */
-  private asking = false;
-  private gone = false;
-  private gpuTries = 0;
   private uniforms = new Map<Uniform, WebGLUniformLocation | null>();
   private textures: WebGLTexture[] = [];
   /** Page, blurred page, strokes. */
@@ -334,38 +288,12 @@ export class DockGlass {
   ) {
     canvas.addEventListener("webglcontextlost", this.onLost);
     canvas.addEventListener("webglcontextrestored", this.onBack);
-    if (!NO_GPU && typeof navigator !== "undefined" && navigator.gpu) this.askGpu();
-    else this.setup();
-  }
-
-  /** WebGPU if it can draw the lens; otherwise WebGL, as before. */
-  private askGpu() {
-    this.asking = true;
-    this.gpuTries++;
-    void GpuLens.create(this.canvas, lensWgsl(LENS_CLEAR, SATURATION, LENS_ZOOM, LENS_REACH), this.onGpuLost).then((lens) => {
-      this.asking = false;
-      if (this.gone) return lens?.dispose();
-      if (lens) this.gpu = lens;
-      // The canvas is still free only if WebGPU never took it.
-      else if (!this.canvas.dataset.engine) this.setup();
-      this.canvas.dataset.engine = lens ? "webgpu" : this.gl ? "webgl" : "";
-      this.onRestored();
-    });
-  }
-  private onGpuLost = () => {
-    this.gpu = null;
-    this.hasPage = this.hasInk = false;
-    // Lost once (the phone freed the GPU): asked again, on the same canvas.
-    if (!this.gone && this.gpuTries < 3) this.askGpu();
-  };
-  /** Something can draw. */
-  private drawable() {
-    return (!!this.gl && !this.lost) || (!!this.gpu && !this.gpu.lost);
+    this.setup();
   }
 
   /** The page under the bar has been pictured. */
   get ready() {
-    return this.drawable() && this.hasPage;
+    return !!this.gl && !this.lost && this.hasPage;
   }
   /** And the lens too. */
   get lensReady() {
@@ -437,11 +365,9 @@ export class DockGlass {
     this.gl = gl;
     this.lost = false;
     this.hasPage = this.hasInk = false;
-    this.canvas.dataset.engine = "webgl";
   }
 
   private upload(unit: number, layer: HTMLCanvasElement) {
-    if (this.gpu) return this.gpu.upload(unit, layer);
     const gl = this.gl;
     if (!gl) return;
     gl.activeTexture(gl.TEXTURE0 + unit);
@@ -467,7 +393,7 @@ export class DockGlass {
     background: string,
     dark: boolean,
   ) {
-    if (!this.drawable()) return;
+    if (!this.gl || this.lost) return;
     const area = this.area(frame);
     const tall = {
       ...area,
@@ -512,7 +438,7 @@ export class DockGlass {
 
   /** Pictures the tabs as the lens shows them. */
   captureInk(frame: DOMRect, ink: Element) {
-    if (!this.drawable()) return;
+    if (!this.gl || this.lost) return;
     // Sharper than the screen: the lens enlarges it.
     const detail = Math.min(3, window.devicePixelRatio || 1) * 1.25;
     try {
@@ -526,10 +452,8 @@ export class DockGlass {
   }
 
   draw(pose: GlassPose) {
-    if (!this.ready) return;
-    if (this.gpu) return this.drawGpu(pose);
     const gl = this.gl;
-    if (!gl) return;
+    if (!gl || !this.ready) return;
     const { region } = this;
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     gl.uniform2f(this.at("uRegion"), region.width, region.height);
@@ -562,29 +486,7 @@ export class DockGlass {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
-  /** The same numbers as the WebGL uniforms, in the order of dock-gpu.ts. */
-  private drawGpu(pose: GlassPose) {
-    const { region } = this;
-    const v = new Float32Array(GPU_FLOATS);
-    v.set([
-      region.width, region.height, pose.bar.width, pose.bar.height,
-      GLASS_MARGIN + pose.x, GLASS_MARGIN + pose.bar.height / 2, pose.width / 2, pose.height / 2,
-      pose.swell, pose.shift, pose.light[0], pose.light[1],
-      pose.neck, this.scale, GLASS_MARGIN, this.hasInk ? pose.lift : 0,
-      pose.motion, this.dark ? 1 : 0, REACH, pose.scroll,
-      pose.zoom, glassTint(this.dark), pose.page, 0,
-      ...this.ground, 0,
-    ]);
-    // Each tab's centre, left and right; an empty one ends the list.
-    for (let i = 0; i < 8 && i * 3 + 2 < pose.tabs.length; i++)
-      v.set(pose.tabs.slice(i * 3, i * 3 + 3), 28 + i * 4);
-    this.gpu!.draw(v);
-  }
-
   dispose() {
-    this.gone = true;
-    this.gpu?.dispose();
-    this.gpu = null;
     this.canvas.removeEventListener("webglcontextlost", this.onLost);
     this.canvas.removeEventListener("webglcontextrestored", this.onBack);
     this.textures.forEach((texture) => this.gl?.deleteTexture(texture));
