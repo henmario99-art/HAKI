@@ -14,7 +14,9 @@ import {
 /** Points a held control gains: a 44 pt one becomes 60 pt. */
 const GROWTH = { points: 16, most: 0.37 };
 /** How far it leans, how soon, and how much longer it gets when it does. */
-const LEAN = { most: 11, reach: 60, stretch: 0.08 };
+// Mario (11/12): it stretched far too much (up to 1.32 times as long as
+// wide); only a little: about 1.13 at most, and less travel.
+const LEAN = { most: 7, reach: 60, stretch: 0.035 };
 const SWELL: Feel = [27, 0.74];
 const SHRINK: Feel = [36, 0.64];
 const FOLLOW: Feel = [52, 0.9];
