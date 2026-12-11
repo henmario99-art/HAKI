@@ -23,16 +23,16 @@ export function CrashScreen({ error, retry }: ErrorBoundaryProps) {
     <View
       style={{
         flex: 1,
-        backgroundColor: "#0B0D0C",
+        backgroundColor: "#0A0A0A",
         justifyContent: "center",
         padding: 30,
         gap: 16,
       }}
     >
-      <Text style={{ fontSize: 28, fontWeight: "700", color: "#F1F3F0" }}>
+      <Text style={{ fontSize: 28, fontWeight: "700", color: "#FFFFFF" }}>
         Algo falló al abrir esta pantalla
       </Text>
-      <Text style={{ fontSize: 15, color: "#ABB4AE" }}>
+      <Text style={{ fontSize: 15, color: "#AAAAAA" }}>
         Lo que ya habías guardado no se borró. Recarga para seguir.
       </Text>
       <Pressable
@@ -41,16 +41,16 @@ export function CrashScreen({ error, retry }: ErrorBoundaryProps) {
         style={{
           minHeight: 50,
           borderRadius: 25,
-          backgroundColor: "#F1F3F0",
+          backgroundColor: "#FFFFFF",
           alignItems: "center",
           justifyContent: "center",
         }}
       >
-        <Text style={{ fontSize: 15, fontWeight: "700", color: "#0B0D0C" }}>
+        <Text style={{ fontSize: 15, fontWeight: "700", color: "#0A0A0A" }}>
           Recargar
         </Text>
       </Pressable>
-      <Text selectable style={{ fontSize: 11, color: "#7C857F" }}>
+      <Text selectable style={{ fontSize: 11, color: "#828282" }}>
         {String(error?.message ?? error)}
       </Text>
     </View>

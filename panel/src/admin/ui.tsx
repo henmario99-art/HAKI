@@ -437,7 +437,7 @@ export function SearchField({
       : "rgba(60,60,67,.6)"
     : plain
       ? c.muted
-      : "#68716B";
+      : "#6E6E6E";
   return (
     <View
       style={
@@ -479,7 +479,7 @@ export function SearchField({
           minWidth: 0,
           fontFamily: "DM Sans",
           fontSize: bare ? 17 : 13,
-          color: plain || bare ? c.ink : "#171817",
+          color: plain || bare ? c.ink : "#000000",
           height: "100%",
         }}
       />
@@ -596,7 +596,7 @@ export function Toggle({
         accessibilityLabel={title}
         value={value}
         onValueChange={onChange}
-        trackColor={{ false: c.dark ? "#5B625D" : "#BCC4BF", true: desktop ? d.strong : "#18508C" }}
+        trackColor={{ false: c.dark ? "#6D6D72" : "#C7C7CC", true: desktop ? d.strong : "#18508C" }}
         thumbColor="#fff"
       />
     </View>

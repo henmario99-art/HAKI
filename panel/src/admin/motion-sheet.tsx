@@ -315,7 +315,7 @@ export function MotionSheet({
                       width: 38,
                       height: 4,
                       borderRadius: 2,
-                      backgroundColor: c.dark ? "#6E7670" : "#BCC3BE",
+                      backgroundColor: c.dark ? "#737373" : "#C0C0C0",
                     }}
                   />
                 </View>

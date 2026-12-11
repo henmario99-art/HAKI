@@ -133,7 +133,7 @@ function LiquidMenu({
                 motionKind: "icon" as const,
                 glass: true,
                 glassDark: c.dark,
-                glassTint: c.dark ? "#1C1F1D" : "#F4F5F3",
+                glassTint: c.dark ? "#222222" : "#F2F2F7",
                 barSide: "left" as const,
                 style: {
                   width: BAR_BUTTON,

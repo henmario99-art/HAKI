@@ -157,7 +157,7 @@ const StockStrip = memo(function StockStrip({
             // Wider than the screen edge: no gap while it is pulled further.
             width: ACTION + 14 + TUCK + 60,
             marginRight: -60,
-            backgroundColor: c.dark ? "#3A3E3B" : "#C9CDC8",
+            backgroundColor: c.dark ? "#3C3C3C" : "#CBCBCB",
           },
           action,
         ]}
@@ -316,7 +316,7 @@ function StorePhotos({
               <Photo uri={uri} size={106} />
             </Pressable>
             <View style={{ position: "absolute", right: 3, top: 3 }}>
-              <IconButton size={30} icon={X} label={`Quitar foto ${i + 1}`} background="#fff" color="#171817" onPress={() => onChange(images.filter((_, index) => index !== i))} />
+              <IconButton size={30} icon={X} label={`Quitar foto ${i + 1}`} background="#fff" color="#000000" onPress={() => onChange(images.filter((_, index) => index !== i))} />
             </View>
           </View>
         ))}
@@ -473,7 +473,7 @@ export function EditProductScreen() {
                         position: "absolute",
                         top: 6,
                         left: 6,
-                        backgroundColor: "#171817",
+                        backgroundColor: "#000000",
                         borderRadius: 5,
                         padding: 4,
                       }}
@@ -490,7 +490,7 @@ export function EditProductScreen() {
                     icon={X}
                     label={`Quitar foto ${i + 1}`}
                     background="#fff"
-                    color="#171817"
+                    color="#000000"
                     onPress={() =>
                       update({
                         photos: product.photos.filter(
@@ -650,7 +650,7 @@ export function EditProductScreen() {
           </T>
           <View style={{ flexDirection: "row", gap: 12 }}>
             {[
-              "#171817",
+              "#000000",
               "#672C86",
               "#D5C7AF",
               "#C43239",

@@ -66,7 +66,7 @@ export const matchesSearch = (query: string, ...texts: string[]) => {
   return !q || texts.some((t) => plainText(t).includes(q));
 };
 /** The strips of a list without a status colour of their own. */
-export const stripFill = (dark: boolean) => (dark ? "#141614" : "#F6F7F5");
+export const stripFill = (dark: boolean) => (dark ? "#171717" : "#F2F2F7");
 
 function Day({
   day,
@@ -327,7 +327,7 @@ function BarButtons({
 }) {
   const c = usePalette();
   const { state } = useAdmin();
-  const round = c.dark ? "#1C1F1D" : "#F4F5F3";
+  const round = c.dark ? "#222222" : "#F2F2F7";
   return (
     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: BAR_BUTTON }}>
       <View style={{ width: BAR_BUTTON }}>
@@ -577,7 +577,7 @@ export function useCalendarHeading({
               label={weekShown ? "Mostrar búsqueda" : "Mostrar semana"}
               barSide="right"
               color={c.ink}
-              background={c.dark ? "#1C1F1D" : "#F4F5F3"}
+              background={c.dark ? "#222222" : "#F2F2F7"}
               size={BAR_BUTTON}
               onPress={toggleWeek}
             >

@@ -5,8 +5,8 @@ import type { Enrollment, HttpApi } from "./remote-api";
 
 /** Plain colours: it shows before the data (and its palette) are loaded. It follows
  * the phone's light or dark mode. */
-const light = { bg: "#FFFFFF", field: "#F4F5F3", line: "#E2E5E1", focus: "#0B0D0C", ink: "#0B0D0C", muted: "#6B716D", hint: "#A3A9A5", error: "#C2412D", button: "#0B0D0C", buttonInk: "#FFFFFF" };
-const dark = { bg: "#0B0D0C", field: "#171A18", line: "#2A2E2B", focus: "#F1F3F0", ink: "#F1F3F0", muted: "#9AA39D", hint: "#5B625D", error: "#F3A59C", button: "#F1F3F0", buttonInk: "#0B0D0C" };
+const light = { bg: "#FFFFFF", field: "#F2F2F7", line: "#E4E4E4", focus: "#0A0A0A", ink: "#0A0A0A", muted: "#6F6F6F", hint: "#A7A7A7", error: "#C2412D", button: "#0A0A0A", buttonInk: "#FFFFFF" };
+const dark = { bg: "#0A0A0A", field: "#171717", line: "#2C2C2C", focus: "#FFFFFF", ink: "#FFFFFF", muted: "#A0A0A0", hint: "#6D6D72", error: "#F3A59C", button: "#FFFFFF", buttonInk: "#0A0A0A" };
 type Colors = typeof light;
 const font = { fontFamily: "DM Sans" } as const;
 

@@ -415,7 +415,7 @@ function ThemePreview({ dark }: { dark: boolean }) {
       style={{
         height: 116,
         borderRadius: 10,
-        backgroundColor: dark ? "#2B3130" : "#ECEFEC",
+        backgroundColor: dark ? "#2F2F2F" : "#E5E5EA",
         paddingVertical: 12,
         paddingHorizontal: 24,
       }}
@@ -433,7 +433,7 @@ function ThemePreview({ dark }: { dark: boolean }) {
           style={{
             width: 36,
             height: 5,
-            backgroundColor: dark ? "#E6ECE7" : "#282E2B",
+            backgroundColor: dark ? "#EAEAEA" : "#2C2C2C",
             borderRadius: 3,
           }}
         />
@@ -442,7 +442,7 @@ function ThemePreview({ dark }: { dark: boolean }) {
             key={n}
             style={{
               height: 18,
-              backgroundColor: dark ? "#3C4541" : "#E2E7E3",
+              backgroundColor: dark ? "#424242" : "#E5E5E5",
               padding: 5,
               borderRadius: 3,
             }}
@@ -451,7 +451,7 @@ function ThemePreview({ dark }: { dark: boolean }) {
               style={{
                 height: 3,
                 width: n ? 30 : 40,
-                backgroundColor: dark ? "#DFE5E0" : "#303632",
+                backgroundColor: dark ? "#E3E3E3" : "#343434",
                 borderRadius: 2,
               }}
             />
@@ -571,13 +571,13 @@ export function AppearanceScreen() {
  * and two list rows, in the current light or dark theme. */
 function DesignPreview({ design, dark }: { design: Design; dark: boolean }) {
   const air = design === "Aire";
-  const page = dark ? (air ? "#0B0C0B" : "#000000") : "#FFFFFF";
-  const header = air ? (dark ? "#1B1E1C" : "#EEF1EE") : dark ? "#FFFFFF" : "#000000";
-  const ink = air ? (dark ? "#F3F5F3" : "#171817") : dark ? "#000000" : "#FFFFFF";
+  const page = dark ? (air ? "#0A0A0A" : "#000000") : "#FFFFFF";
+  const header = air ? (dark ? "#171717" : "#F2F2F7") : dark ? "#FFFFFF" : "#000000";
+  const ink = air ? (dark ? "#FFFFFF" : "#000000") : dark ? "#000000" : "#FFFFFF";
   const capsule = air ? (dark ? "rgba(255,255,255,.14)" : "rgba(0,0,0,.1)") : dark ? "rgba(0,0,0,.29)" : "rgba(255,255,255,.29)";
-  const row = dark ? "#2A2E2C" : "#ECEFEC";
+  const row = dark ? "#2F2F2F" : "#E5E5EA";
   return (
-    <View style={{ height: 132, borderRadius: 10, overflow: "hidden", backgroundColor: page, borderWidth: 1, borderColor: dark ? "#262A28" : "#E4E7E2" }}>
+    <View style={{ height: 132, borderRadius: 10, overflow: "hidden", backgroundColor: page, borderWidth: 1, borderColor: dark ? "#222222" : "#E5E5EA" }}>
       <View style={{ backgroundColor: header, paddingHorizontal: 10, paddingTop: 10, paddingBottom: 8, borderBottomLeftRadius: 14, borderBottomRightRadius: 14, gap: 8 }}>
         <View style={{ width: 40, height: 6, borderRadius: 3, backgroundColor: ink }} />
         <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
@@ -591,7 +591,7 @@ function DesignPreview({ design, dark }: { design: Design; dark: boolean }) {
       <View style={{ padding: 10, gap: 6 }}>
         {[38, 28].map((w) => (
           <View key={w} style={{ height: 14, borderRadius: 4, backgroundColor: row, justifyContent: "center", paddingHorizontal: 5 }}>
-            <View style={{ width: w, height: 3, borderRadius: 2, backgroundColor: dark ? "#DFE5E0" : "#303632" }} />
+            <View style={{ width: w, height: 3, borderRadius: 2, backgroundColor: dark ? "#E3E3E3" : "#343434" }} />
           </View>
         ))}
       </View>

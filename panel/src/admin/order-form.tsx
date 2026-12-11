@@ -144,14 +144,14 @@ function useFormLook() {
   const c = usePalette();
   return {
     ...look,
-    page: c.dark ? c.bg : "#F3F5F0",
+    page: c.dark ? c.bg : "#F4F4F4",
     // Read at length, over two backgrounds: a little stronger than elsewhere.
-    muted: c.dark ? look.muted : "#60665E",
-    faint: c.dark ? look.faint : "#7C8279",
-    soft: c.dark ? "#262A28" : "#F3F5F0",
-    line: c.dark ? "#2F3431" : "#E5E9E1",
-    button: c.dark ? "#3A403C" : "#E5E9E1",
-    clear: c.dark ? "#6B736E" : "#A9AFA6",
+    muted: c.dark ? look.muted : "#636363",
+    faint: c.dark ? look.faint : "#7F7F7F",
+    soft: c.dark ? "#222222" : "#F4F4F4",
+    line: c.dark ? "#323232" : "#E7E7E7",
+    button: c.dark ? "#3E3E3E" : "#E7E7E7",
+    clear: c.dark ? "#707070" : "#ACACAC",
   };
 }
 

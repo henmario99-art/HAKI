@@ -57,7 +57,7 @@ export function GlassSurface({
         {
               backgroundColor:
                 (!reduceTransparency && tint) ||
-                (isDark ? "#242928" : "#F4F6F4"),
+                (isDark ? "#222222" : "#F2F2F7"),
             },
       ]}
     />

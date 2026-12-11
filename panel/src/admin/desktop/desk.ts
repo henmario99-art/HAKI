@@ -8,8 +8,8 @@ export function useDesk() {
   const c = usePalette();
   return c.dark
     // Dark: WhatsApp-like charcoal greys instead of absolute black (PC only).
-    ? { ...c, line: "#2A2C2C", rail: "#1D1F1F", list: "#161717", pane: "#121313", card: "#1F2121", bubble: "#222424", outgoing: "#2E3030", hover: "#232525", selected: "#2E2F2F", search: "#262828", strong: "#F3F5F3", onStrong: "#000000" }
-    : { ...c, rail: "#F4F6F4", list: "#FFFFFF", pane: "#F2F3F1", card: "#FFFFFF", bubble: "#FFFFFF", outgoing: "#E3E6E2", hover: "#F6F7F6", selected: "#ECEFEC", search: "#F1F3F1", strong: "#171817", onStrong: "#FFFFFF" };
+    ? { ...c, line: "#2B2B2B", rail: "#1E1E1E", list: "#171717", pane: "#131313", card: "#202020", bubble: "#232323", outgoing: "#2F2F2F", hover: "#242424", selected: "#2F2F2F", search: "#272727", strong: "#FFFFFF", onStrong: "#000000" }
+    : { ...c, rail: "#F2F2F7", list: "#FFFFFF", pane: "#F2F2F2", card: "#FFFFFF", bubble: "#FFFFFF", outgoing: "#E5E5E5", hover: "#F7F7F7", selected: "#E5E5EA", search: "#F2F2F2", strong: "#000000", onStrong: "#FFFFFF" };
 }
 
 export const sectionHomes = ["/", "/inventario", "/gastos", "/cobros", "/perfil"];

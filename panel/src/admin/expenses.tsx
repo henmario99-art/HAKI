@@ -143,7 +143,7 @@ export const ExpensesScreen = memo(function ExpensesScreen() {
                 },
               ]}
             >
-              <View style={{ width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", backgroundColor: c.dark ? c.subtle : "#ECEEEA" }}>
+              <View style={{ width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", backgroundColor: c.dark ? c.subtle : "#EDEDED" }}>
                 <ReceiptText size={23} strokeWidth={1.6} color={c.muted} />
               </View>
               <View style={{ flex: 1, gap: 6 }}>

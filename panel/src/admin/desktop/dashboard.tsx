@@ -114,19 +114,19 @@ export function DesktopDashboard() {
       </View>
 
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
-        <View testID="dashboard-left" style={{ flexGrow: 1, flexBasis: 280, minHeight: 348, padding: 24, borderRadius: 20, borderCurve: "continuous", backgroundColor: d.dark ? "#F3F5F3" : "#111211", justifyContent: "space-between", gap: 10 }}>
-          <T size={12} weight="700" color={d.dark ? "#5B625D" : "#AEB5B0"} style={{ letterSpacing: 1 }}>TOTAL QUE QUEDA</T>
+        <View testID="dashboard-left" style={{ flexGrow: 1, flexBasis: 280, minHeight: 348, padding: 24, borderRadius: 20, borderCurve: "continuous", backgroundColor: d.dark ? "#FFFFFF" : "#121212", justifyContent: "space-between", gap: 10 }}>
+          <T size={12} weight="700" color={d.dark ? "#6D6D72" : "#AAAAAA"} style={{ letterSpacing: 1 }}>TOTAL QUE QUEDA</T>
           <T size={48} weight="700" color={d.dark ? "#000000" : "#FFFFFF"} style={{ letterSpacing: -1.4, fontVariant: ["tabular-nums"] }}>{money(now.left)}</T>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
             <Delta value={change(now.left, before.left)} light={!d.dark} />
-            <T size={12} color={d.dark ? "#5B625D" : "#AEB5B0"}>Prendas {money(now.net)} − C807 {money(now.commissions)} − gastos {money(now.expenses)}</T>
+            <T size={12} color={d.dark ? "#6D6D72" : "#AAAAAA"}>Prendas {money(now.net)} − C807 {money(now.commissions)} − gastos {money(now.expenses)}</T>
           </View>
-          <View testID="dashboard-c807" style={{ gap: 4, paddingTop: 12, borderTopWidth: 1, borderColor: d.dark ? "#C9CEC9" : "#2A2D2B" }}>
+          <View testID="dashboard-c807" style={{ gap: 4, paddingTop: 12, borderTopWidth: 1, borderColor: d.dark ? "#CCCCCC" : "#2C2C2C" }}>
             <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 10 }}>
-              <T size={12} weight="700" color={d.dark ? "#5B625D" : "#AEB5B0"} style={{ letterSpacing: 1 }}>COMISIONES C807</T>
+              <T size={12} weight="700" color={d.dark ? "#6D6D72" : "#AAAAAA"} style={{ letterSpacing: 1 }}>COMISIONES C807</T>
               <T size={20} weight="700" color={d.dark ? "#000000" : "#FFFFFF"} style={{ fontVariant: ["tabular-nums"] }}>{money(now.commissions)}</T>
             </View>
-            <T size={12} color={d.dark ? "#5B625D" : "#AEB5B0"}>
+            <T size={12} color={d.dark ? "#6D6D72" : "#AAAAAA"}>
               4% del total (o $1 si es de $25 o menos) en pedidos C807 por cobrar · {now.c807Orders} {now.c807Orders === 1 ? "pedido" : "pedidos"} C807. Se resta de lo que recibes.
             </T>
           </View>
@@ -160,13 +160,13 @@ export function DesktopDashboard() {
               caption="Total del periodo"
               segments={[
                 { label: "En caja", value: now.inCash, color: d.strong },
-                { label: "Pendiente", value: now.pending, color: d.dark ? "#5B625D" : "#BCC4BF" },
+                { label: "Pendiente", value: now.pending, color: d.dark ? "#6D6D72" : "#C7C7CC" },
               ]}
             />
             <Legend
               items={[
                 { label: "En caja", value: money(now.inCash), color: d.strong },
-                { label: "Pendiente", value: money(now.pending), color: d.dark ? "#5B625D" : "#BCC4BF" },
+                { label: "Pendiente", value: money(now.pending), color: d.dark ? "#6D6D72" : "#C7C7CC" },
                 { label: "Envíos cobrados", value: money(now.shipping), color: "transparent" },
               ]}
             />
@@ -258,11 +258,11 @@ function Card({ title, note, style, children }: { title?: string; note?: string;
 function Delta({ value, invert = false, light = false }: { value: number | null; invert?: boolean; light?: boolean }) {
   const d = useDesk();
   if (value === null)
-    return <T size={12} weight="700" color={light ? "#AEB5B0" : d.muted}>Nuevo</T>;
+    return <T size={12} weight="700" color={light ? "#AAAAAA" : d.muted}>Nuevo</T>;
   const up = value > 0;
   const flat = Math.abs(value) < 0.005;
   const good = invert ? !up : up;
-  const color = flat ? (light ? "#AEB5B0" : d.muted) : good ? (light ? "#8FD3A0" : UP) : light ? "#F2A29F" : DOWN;
+  const color = flat ? (light ? "#AAAAAA" : d.muted) : good ? (light ? "#8FD3A0" : UP) : light ? "#F2A29F" : DOWN;
   const Icon = up ? TrendingUp : TrendingDown;
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>

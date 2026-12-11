@@ -313,26 +313,26 @@ function DataProvider({ children, onReady }: ProviderProps) {
       <View
         style={{
           flex: 1,
-          backgroundColor: "#0B0D0C",
+          backgroundColor: "#0A0A0A",
           justifyContent: "center",
           padding: 30,
           gap: 20,
         }}
       >
-        <Text style={{ fontSize: 32, fontWeight: "700", color: "#F1F3F0" }}>
+        <Text style={{ fontSize: 32, fontWeight: "700", color: "#FFFFFF" }}>
           HAKI Admin
         </Text>
         {error ? (
           <>
-            <Text style={{ color: "#F1F3F0" }}>{error}</Text>
-            <Text style={{ color: "#F1F3F0" }}>
+            <Text style={{ color: "#FFFFFF" }}>{error}</Text>
+            <Text style={{ color: "#FFFFFF" }}>
               No se ha sobrescrito el almacenamiento local.
             </Text>
             <Pressable
               accessibilityRole="button"
               onPress={() => setAttempt((a) => a + 1)}
             >
-              <Text style={{ color: "#F1F3F0" }}>Reintentar</Text>
+              <Text style={{ color: "#FFFFFF" }}>Reintentar</Text>
             </Pressable>
             {/* The saved text, exactly as it is, so it can be looked at or
                 recovered while the app cannot open it. */}
@@ -350,12 +350,12 @@ function DataProvider({ children, onReady }: ProviderProps) {
                   )
               }
             >
-              <Text style={{ color: "#F1F3F0" }}>Guardar una copia de los datos</Text>
+              <Text style={{ color: "#FFFFFF" }}>Guardar una copia de los datos</Text>
             </Pressable>
-            {exportNote ? <Text style={{ color: "#ABB4AE" }}>{exportNote}</Text> : null}
+            {exportNote ? <Text style={{ color: "#AAAAAA" }}>{exportNote}</Text> : null}
           </>
         ) : (
-          <ActivityIndicator color="#F1F3F0" />
+          <ActivityIndicator color="#FFFFFF" />
         )}
       </View>
     );
@@ -388,6 +388,9 @@ export function useDraft() {
   if (!draft) throw new Error("AdminProvider ausente");
   return { draft, setDraft };
 }
+/** Colours (11/12): WhatsApp's greys, measured on Mario's dark captures (page
+ * 0A, search 22, buttons 2F, text AA) and iOS's own for light; never its green.
+ * HAKI's blue stays for the main buttons. */
 /** "Aire" keeps every surface, function and animation of the classic look;
  * only the header changes: a soft surface instead of the black (or, in dark
  * mode, white) block. `headerLight` says whether ink on the header is dark. */
@@ -396,17 +399,17 @@ const AIR = {
     dark: true,
     headerLight: false,
     design: "Aire" as const,
-    headerBg: "#1B1E1C",
-    headerInk: "#F3F5F3",
-    headerMuted: "#ABB4AE",
-    headerControl: "#2A2E2C",
-    bg: "#0B0C0B",
-    surface: "#141614",
-    field: "#1C1F1D",
-    ink: "#F3F5F3",
-    muted: "#ABB4AE",
-    line: "#262A28",
-    subtle: "#2A2E2C",
+    headerBg: "#171717",
+    headerInk: "#FFFFFF",
+    headerMuted: "#AAAAAA",
+    headerControl: "#2F2F2F",
+    bg: "#0A0A0A",
+    surface: "#171717",
+    field: "#222222",
+    ink: "#FFFFFF",
+    muted: "#AAAAAA",
+    line: "#222222",
+    subtle: "#2F2F2F",
     blue: "#7BAFE4",
     action: "#18508C",
   },
@@ -414,17 +417,17 @@ const AIR = {
     dark: false,
     headerLight: true,
     design: "Aire" as const,
-    headerBg: "#EEF1EE",
-    headerInk: "#171817",
-    headerMuted: "#5B625D",
+    headerBg: "#F2F2F7",
+    headerInk: "#000000",
+    headerMuted: "#6D6D72",
     headerControl: "#FFFFFF",
     bg: "#FFFFFF",
-    surface: "#F4F6F4",
-    field: "#F7F8F6",
-    ink: "#171817",
-    muted: "#5B625D",
-    line: "#E4E7E2",
-    subtle: "#ECEFEC",
+    surface: "#F2F2F7",
+    field: "#F2F2F7",
+    ink: "#000000",
+    muted: "#6D6D72",
+    line: "#E5E5EA",
+    subtle: "#E5E5EA",
     blue: "#18508C",
     action: "#18508C",
   },
@@ -438,13 +441,13 @@ const CLASSIC = {
     headerInk: "#000000",
     headerMuted: "#555555",
     headerControl: "#EEEEEE",
-    bg: "#000000",
-    surface: "#000000",
-    field: "#242928",
-    ink: "#F3F5F3",
-    muted: "#ABB4AE",
-    line: "#282828",
-    subtle: "#333A37",
+    bg: "#0A0A0A",
+    surface: "#0A0A0A",
+    field: "#222222",
+    ink: "#FFFFFF",
+    muted: "#AAAAAA",
+    line: "#222222",
+    subtle: "#2F2F2F",
     blue: "#7BAFE4",
     action: "#18508C",
   },
@@ -454,15 +457,15 @@ const CLASSIC = {
     design: "Clásico" as const,
     headerBg: "#000000",
     headerInk: "#FFFFFF",
-    headerMuted: "#C5C9C5",
-    headerControl: "#282B29",
+    headerMuted: "#C7C7C7",
+    headerControl: "#2A2A2A",
     bg: "#FFFFFF",
-    surface: "#F4F6F4",
-    field: "#F7F8F6",
-    ink: "#171817",
-    muted: "#5B625D",
-    line: "#E4E7E2",
-    subtle: "#ECEFEC",
+    surface: "#F2F2F7",
+    field: "#F2F2F7",
+    ink: "#000000",
+    muted: "#6D6D72",
+    line: "#E5E5EA",
+    subtle: "#E5E5EA",
     blue: "#18508C",
     action: "#18508C",
   },

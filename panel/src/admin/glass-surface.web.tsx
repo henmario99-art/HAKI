@@ -30,7 +30,7 @@ export function GlassSurface({
   const { reduceTransparency } = useMotion();
   const desktop = useDesktopWeb();
   const isDark = dark ?? c.dark;
-  const solid = isDark ? "#242928" : "#F4F6F4";
+  const solid = isDark ? "#222222" : "#F2F2F7";
   const fill = (!reduceTransparency && tint) || solid;
   if (desktop)
     return (

@@ -179,7 +179,7 @@ export function Dock() {
   };
   const glass = {
     ...fill,
-    "--haki-dock-solid": c.dark ? "#353636" : "#FFFFFF",
+    "--haki-dock-solid": c.dark ? "#363636" : "#FFFFFF",
     background: c.dark
       ? `rgba(${DARK_GLASS.join(",")},${glassTint(true)})`
       : `rgba(255,255,255,${glassTint(false)})`,

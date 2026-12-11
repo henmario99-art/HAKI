@@ -21,7 +21,7 @@ export function PasteQuoteButton({ bar = false, size = 44 }: { /** At the right 
         size={size}
         barSide={bar ? "right" : undefined}
         color={bar ? c.ink : undefined}
-        background={bar ? (c.dark ? "#1C1F1D" : "#FFFFFF") : undefined}
+        background={bar ? (c.dark ? "#222222" : "#FFFFFF") : undefined}
         onPress={() => setOpen(true)}
       />
       {open && <PasteQuoteSheet onClose={() => setOpen(false)} />}
