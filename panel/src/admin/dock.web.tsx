@@ -9,7 +9,7 @@ import {
 import { useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ProfileImage } from "./avatar";
-import { GLASS_MARGIN, glassTint, SATURATION } from "./dock-glass";
+import { DARK_GLASS, GLASS_MARGIN, glassTint, SATURATION } from "./dock-glass";
 import { DockIcon, type DockIconName } from "./dock-icons";
 import {
   BAR,
@@ -179,12 +179,12 @@ export function Dock() {
   };
   const glass = {
     ...fill,
-    "--haki-dock-solid": c.dark ? "#1C1E1D" : "#FFFFFF",
+    "--haki-dock-solid": c.dark ? "#353636" : "#FFFFFF",
     background: c.dark
-      ? `rgba(26,28,27,${glassTint(true)})`
+      ? `rgba(${DARK_GLASS.join(",")},${glassTint(true)})`
       : `rgba(255,255,255,${glassTint(false)})`,
     boxShadow: c.dark
-      ? "0 0 0 .5px rgba(255,255,255,.16), 0 6px 22px rgba(0,0,0,.35)"
+      ? "0 0 0 .5px rgba(255,255,255,.3), 0 6px 22px rgba(0,0,0,.35)"
       : "0 0 0 .33px rgba(0,0,0,.12), 0 .5px .4px rgba(0,0,0,.12), 0 8px 26px rgba(0,0,0,.07)",
   } as CSSProperties;
 
@@ -294,7 +294,7 @@ export function Dock() {
               width: layout.widths[active],
               height: REST_HEIGHT * scale,
               borderRadius: 999,
-              background: c.dark ? "rgba(255,255,255,.15)" : "rgba(0,0,0,.09)",
+              background: c.dark ? "rgba(255,255,255,.06)" : "rgba(0,0,0,.09)",
               pointerEvents: "none",
               willChange: "transform",
             }}

@@ -38,10 +38,17 @@ type GlassPose = {
 /** How opaque the bar's glass is; dock.web.tsx paints its middle. */
 // As clear as iOS's "Transparente" glass (the clearest of its three): what is
 // behind shows through, only lightly veiled.
-export const glassTint = (dark: boolean) => (dark ? 0.4 : 0.2);
+// Dark: a mid grey like WhatsApp's (Mario's captures of 11/12: bar 53/255 on a
+// page of 10, so it stands out from the page and the cards).
+export const glassTint = (dark: boolean) => (dark ? 0.6 : 0.2);
+/** The bar's glass colour in dark mode (0–255), shared with dock.web.tsx. */
+export const DARK_GLASS = [85, 87, 86] as const;
 /** The held lens keeps this much of the bar's veil: nearly none. */
 // Mario (11/12): "super transparente": none of the veil inside the lens.
 const LENS_CLEAR = 0.;
+/** Dark: a clear lens would be a black hole in the grey bar; WhatsApp's is a
+ * little lighter than its bar (74–80 against 53), so it keeps a bit more veil. */
+const LENS_CLEAR_DARK = 1.2;
 /** How much it strengthens the colours behind, there and here. */
 export const SATURATION = 1.5;
 
@@ -49,6 +56,7 @@ const VERTEX = `attribute vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }
 
 const FRAGMENT = `
 #define LENS_CLEAR ${LENS_CLEAR.toFixed(2)}
+#define LENS_CLEAR_DARK ${LENS_CLEAR_DARK.toFixed(2)}
 precision highp float;
 uniform sampler2D uPage, uBlur, uInk;
 uniform vec2 uRegion, uBar, uCenter, uHalf, uView, uLight;
@@ -79,7 +87,7 @@ float smin(float a, float b, float k) {
 }
 // Where the light comes from: above on the left, moved by finger and tilt.
 vec2 lightDir() { return normalize(vec2(-.5, -.87) + uLight); }
-vec3 material() { return mix(vec3(1.), vec3(.1, .107, .103), uDark); }
+vec3 material() { return mix(vec3(1.), vec3(${DARK_GLASS.map((v) => (v / 255).toFixed(3)).join(", ")}), uDark); }
 // Thickness of a rounded glass edge: flat, then falling away at the rim.
 float bezel(float t) { return 1. - sqrt(max(0., 1. - t * t)); }
 
@@ -167,7 +175,7 @@ void main() {
 
   if (uLift > .001) {
     // Held up, the drop is nearly clear, like the native one.
-    tint = uTint * mix(1., LENS_CLEAR, uLift);
+    tint = uTint * mix(1., mix(LENS_CLEAR, LENS_CLEAR_DARK, uDark), uLift);
     clearness = uLift;
     vec2 q = p - uCenter;
     float radius = 38.;
@@ -177,7 +185,7 @@ void main() {
     float d = mix(own, smin(own, bd, uNeck), smoothstep(-2., 1., bd));
     // Soft shadow, dropped below the lens.
     float below = box(q - vec2(0., 10.), uHalf - 6., radius);
-    float shade = uLift * mix(.07, .3, uDark) * (1. - smoothstep(-3., 14., below));
+    float shade = uLift * mix(.07, .15, uDark) * (1. - smoothstep(-3., 14., below));
     float body = 1. - smoothstep(-.5, .5, d);
     if (d < 26.) {
       vec4 over = vec4(0., 0., 0., shade * (1. - body));
