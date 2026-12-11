@@ -63,8 +63,9 @@ const CSS = `
 .haki-dock-shine { box-shadow: inset var(--haki-sx, .7px) var(--haki-sy, 1.22px) 1px -.3px rgba(255,255,255,var(--haki-sa)), inset calc(var(--haki-sx, .7px) * -.7) calc(var(--haki-sy, 1.22px) * -.7) 1px -.3px rgba(255,255,255,var(--haki-sb)); }
 `;
 
-/** Phone web: a floating glass bar like the native iOS one. At rest it is the
- * page's own live glass; the capsule that travels over it refracts. */
+/** Phone web: a floating glass bar like the native iOS one. Its middle is the
+ * page's own live glass; its edge bends the page under it, at rest too, and
+ * the capsule that travels over it refracts. */
 export function Dock() {
   const c = usePalette();
   const { animate } = useMotion();
@@ -171,6 +172,8 @@ export function Dock() {
   const row: CSSProperties = {
     position: "absolute",
     inset: 0,
+    // Above the refraction at rest (dock-motion.ts lifts it over them when held).
+    zIndex: 1,
     color: c.ink,
     fontFamily: '"DM Sans", system-ui, sans-serif',
     fontWeight: 600,
@@ -278,6 +281,7 @@ export function Dock() {
             style={
               {
                 ...fill,
+                zIndex: 1,
                 pointerEvents: "none",
                 "--haki-sa": c.dark ? 0.2 : 0.9,
                 "--haki-sb": c.dark ? 0.07 : 0.4,
@@ -297,6 +301,7 @@ export function Dock() {
               background: c.dark ? "rgba(255,255,255,.06)" : "rgba(0,0,0,.09)",
               pointerEvents: "none",
               willChange: "transform",
+              zIndex: 1,
             }}
           />
           <div style={row}>

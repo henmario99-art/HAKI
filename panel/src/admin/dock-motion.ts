@@ -272,6 +272,8 @@ export class DockMotion {
     cancelAnimationFrame(this.frame);
     cancelAnimationFrame(this.paint);
     cancelAnimationFrame(this.arrival);
+    cancelAnimationFrame(this.retake);
+    this.changes?.disconnect();
     clearTimeout(this.hold);
     clearTimeout(this.warmUp);
     this.later.forEach((id) => clearTimeout(id));
@@ -322,8 +324,10 @@ export class DockMotion {
     if (
       settings.dark !== before.dark ||
       settings.background !== before.background
-    )
+    ) {
       this.stale = true;
+      this.refreshSoon(30);
+    }
     if (settings.active === before.active) return;
     // Another section shows through from its first frame on, and may still be
     // arriving. Pictured once that frame is out: never together with it.
@@ -427,7 +431,7 @@ export class DockMotion {
   }
   /** The first picture of a section cannot wait, however long it takes. */
   private arrive = () => {
-    if (!this.old || !this.showing() || !this.visible()) return;
+    if (!this.old || !this.drawing() || !this.visible()) return;
     this.capture();
     if (!this.frame) this.render();
   };
@@ -451,11 +455,10 @@ export class DockMotion {
     this.later.forEach((id) => clearTimeout(id));
     this.later = delays.map((ms) => window.setTimeout(this.refresh, ms));
   }
-  /** Only while the lens shows the picture: at rest nothing is drawn from it,
-   * so the page under a still bar is never bent, and no reflection of an
-   * earlier order can stay behind. */
+  /** While anything is drawn from the picture: the lens, and since 11/12 the
+   * bar's bending edge at rest. Never while a screen slides over it. */
   private refresh = () => {
-    if (!this.showing() || !this.visible()) return;
+    if (!this.drawing() || !this.visible()) return;
     // On a slow phone a picture would make the motion stumble: after it.
     if (this.frame && this.cost > 8 && !this.old) {
       this.later.push(window.setTimeout(this.refresh, 80));
@@ -468,11 +471,50 @@ export class DockMotion {
   private showing() {
     return this.clear.value > 0;
   }
+  /** At rest the bar's edge bends the page too (Mario, 11/12: "sin importar lo
+   * caro que sea"): its picture is kept fresh all the time, scrolling or not. */
+  private still() {
+    return (
+      this.settings.animate &&
+      this.visible() &&
+      !matchMedia("(prefers-reduced-transparency: reduce)").matches
+    );
+  }
+  private drawing() {
+    return this.showing() || this.still();
+  }
 
   private prepare = () => {
     if (this.glass || !this.settings.animate) return;
     this.glass = new DockGlass(this.parts.canvas, () => (this.stale = this.inkStale = true));
+    this.refresh();
+    this.watch();
   };
+
+  /** Anything that changes on the page (not only a scroll) is pictured again
+   * on the next frame, so the edge never shows an old picture. */
+  private changes: MutationObserver | null = null;
+  private retake = 0;
+  private watch() {
+    if (this.changes || typeof MutationObserver === "undefined") return;
+    const own = this.parts.frame.parentElement;
+    this.changes = new MutationObserver((records) => {
+      if (records.every((r) => own?.contains(r.target))) return;
+      this.stale = true;
+      if (this.retake || !this.still() || this.showing()) return;
+      this.retake = requestAnimationFrame(() => {
+        this.retake = 0;
+        // Once a frame is enough: a scroll may have pictured it already.
+        if (performance.now() - this.captured > 6) this.refresh();
+      });
+    });
+    this.changes.observe(this.page(), {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+    });
+  }
 
   private onScroll = (event: Event) => {
     const el =
@@ -481,7 +523,7 @@ export class DockMotion {
         : document.scrollingElement;
     if (!el) return;
     this.stale = true;
-    if (!this.glass || !this.showing()) return;
+    if (!this.glass || !this.drawing()) return;
     if (el !== this.scroll.from) {
       // A row sliding sideways elsewhere does not move what is under the bar.
       const r = el.getBoundingClientRect();
@@ -495,8 +537,12 @@ export class DockMotion {
     if (!this.paint)
       this.paint = requestAnimationFrame(() => {
         this.paint = 0;
-        // On a slow phone the slide alone must do until it stops.
-        if (this.cost < 10 && performance.now() - this.captured > REFRESH_MS)
+        // At rest, a fresh picture every frame, whatever it costs (Mario,
+        // 11/12). Held, on a slow phone the slide alone must do until it stops.
+        if (
+          (this.still() && !this.showing() && performance.now() - this.captured > 6) ||
+          (this.cost < 10 && performance.now() - this.captured > REFRESH_MS)
+        )
           this.capture();
         if (!this.frame) this.render();
       });
@@ -867,12 +913,14 @@ export class DockMotion {
     capsule.style.width = `${rest}px`;
     capsule.style.transform = `translate3d(${x - rest / 2}px,0,0)`;
     capsule.style.opacity = lens ? "0" : "1";
-    // Nothing of the picture is seen at rest: the bar is live glass, and only
-    // the icons and the opening bubble bend.
-    canvas.style.opacity = lens ? "1" : "0";
+    // At rest the canvas draws only the bar's bending edge, under the capsule
+    // and the tabs; held, it draws the lens over them.
+    const still = this.still() && !!this.glass?.ready;
+    canvas.style.opacity = lens || still ? "1" : "0";
+    canvas.style.zIndex = lens ? "2" : "0";
     const light = this.light();
     this.shine(light);
-    if (!lens) return;
+    if (!lens && !still) return;
     // Like a liquid, as in the native bar: it draws out along the way it
     // goes, a lot in length and only a little in height.
     const jelly =
@@ -897,6 +945,7 @@ export class DockMotion {
       light,
       // Joined to the bar while it rises and sinks, free once it is up.
       neck: NECK * s * clamp(4 * lift * (1 - lift), 0, 1),
+      rim: still ? 1 : clear,
       lift: clear,
       zoom: 1 + ZOOM * clear,
       motion: clamp(this.speed / (800 * s), -1, 1),

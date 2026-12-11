@@ -31,6 +31,8 @@ type GlassPose = {
   light: [number, number];
   /** How wide the neck joining lens and bar is, in points: 0 once it is up. */
   neck: number;
+  /** 0…1: the bar's own edge bends the page under it (always, at rest too). */
+  rim: number;
   /** Each tab's centre, left and right, and the height of their icons. */
   tabs: number[];
 };
@@ -60,7 +62,7 @@ const FRAGMENT = `
 precision highp float;
 uniform sampler2D uPage, uBlur, uInk;
 uniform vec2 uRegion, uBar, uCenter, uHalf, uView, uLight;
-uniform float uNeck, uScale, uMargin, uLift, uMotion, uDark, uReach, uScroll, uZoom, uTint, uSeen;
+uniform float uNeck, uScale, uMargin, uLift, uMotion, uDark, uReach, uScroll, uZoom, uTint, uSeen, uRim;
 uniform vec3 uGround;
 // Centre, left and right of each tab.
 uniform vec3 uTabs[8];
@@ -163,8 +165,8 @@ void main() {
   if (bd < 1. && bd > -14.) {
     vec2 bn = normalOf(bq, uBar * .5, br);
     // Never as deep as the tabs, which are under it.
-    // Only while the bubble is open: at rest the page under the bar is never bent.
-    float mask = smoothstep(-10.4, -8.4, bd * 62. / uBar.y) * (1. - smoothstep(-.6, .6, bd)) * uLift;
+    // Mario (11/12): at rest too, like the native bar, whatever it costs.
+    float mask = smoothstep(-10.4, -8.4, bd * 62. / uBar.y) * (1. - smoothstep(-.6, .6, bd)) * uRim;
     vec3 color = glass(p, bd, bn);
     // Light on the very edge.
     float lit = pow(abs(dot(bn, lightDir())), 2.);
@@ -277,6 +279,7 @@ const UNIFORMS = [
   "uSeen",
   "uGround",
   "uTabs",
+  "uRim",
 ] as const;
 type Uniform = (typeof UNIFORMS)[number];
 
@@ -489,6 +492,7 @@ export class DockGlass {
     gl.uniform1f(this.at("uScroll"), pose.scroll);
     gl.uniform1f(this.at("uZoom"), pose.zoom);
     gl.uniform1f(this.at("uSeen"), pose.page);
+    gl.uniform1f(this.at("uRim"), pose.rim);
     const [red, green, blue] = this.ground;
     gl.uniform3f(this.at("uGround"), red, green, blue);
     gl.uniform1f(this.at("uTint"), glassTint(this.dark));
