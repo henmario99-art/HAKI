@@ -45,9 +45,11 @@ type GlassPose = {
 export const glassTint = (dark: boolean) => (dark ? 0.6 : 0.2);
 /** The bar's glass colour in dark mode (0–255), shared with dock.web.tsx. */
 export const DARK_GLASS = [85, 87, 86] as const;
-/** The held lens keeps this much of the bar's veil: nearly none. */
-// Mario (11/12): "super transparente": none of the veil inside the lens.
-const LENS_CLEAR = 0.;
+/** The held lens keeps this much of the bar's veil over what is behind the
+ * bar: all of it. The lens itself adds no milk of its own ("super
+ * transparente"), but it must not uncover the page either. */
+// Mario (11/12, night): grey text under the bar turned black under the bubble.
+const LENS_CLEAR = 1.;
 /** Dark: a clear lens would be a black hole in the grey bar; WhatsApp's is a
  * little lighter than its bar (74–80 against 53), so it keeps a bit more veil. */
 const LENS_CLEAR_DARK = 1.2;
@@ -80,8 +82,6 @@ vec2 normalOf(vec2 p, vec2 h, float r) {
 }
 // How milky the glass is where it is drawn: the lens is clearer than the bar.
 float tint;
-// 1 inside the held lens: there the page shows sharp, not frosted.
-float clearness;
 // Two shapes melted into one, with a rounded neck k wide between them.
 float smin(float a, float b, float k) {
   float h = max(k - abs(a - b), 0.) / max(k, .001);
@@ -125,12 +125,12 @@ vec3 glass(vec2 p, float d, vec2 n) {
   // the middle), and at the very edge it shows the page twice the band in.
   vec2 uv = pageAt(p - n * 2. * max(0., band - depth));
   // Reflected, the page is only a little softer.
-  vec3 color = mix(pageAt3(uv), blurAt3(uv), .15 * (1. - clearness));
+  vec3 color = mix(pageAt3(uv), blurAt3(uv), .15);
   // The middle of the bar is the browser's: the same colours, so that the
   // two meet without a seam.
   color = clamp(mix(vec3(dot(color, vec3(.213, .715, .072))), color, ${SATURATION.toFixed(2)}), 0., 1.);
   float rim = exp(d / 9.) * smoothstep(-8.4, -.5, d * 62. / uBar.y);
-  return mix(color, material(), mix(tint, .78, rim * .55 * (1. - .85 * clearness)));
+  return mix(color, material(), mix(tint, .78, rim * .55));
 }
 
 // Page and bar at one point, without the tabs.
@@ -165,7 +165,6 @@ void main() {
   vec2 p = vec2(gl_FragCoord.x, uRegion.y * uScale - gl_FragCoord.y) / uScale;
   vec4 result = vec4(0.);
   tint = uTint;
-  clearness = 0.;
 
   // The bar's edge: only its rim is drawn, the middle is the page's own blur.
   vec2 bq = p - uMargin - uBar * .5;
@@ -188,7 +187,6 @@ void main() {
   if (uLift > .001) {
     // Held up, the drop is nearly clear, like the native one.
     tint = uTint * mix(1., mix(LENS_CLEAR, LENS_CLEAR_DARK, uDark), uLift);
-    clearness = uLift;
     vec2 q = p - uCenter;
     float radius = 38.;
     float own = box(q, uHalf, radius);
