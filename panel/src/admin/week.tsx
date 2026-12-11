@@ -8,9 +8,16 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type ComponentRef,
   type ReactNode,
 } from "react";
-import { Keyboard, Platform, StyleSheet, View, type ViewStyle } from "react-native";
+import {
+  Keyboard,
+  Platform,
+  StyleSheet,
+  View,
+  type ViewStyle,
+} from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, {
   cancelAnimation,
@@ -24,6 +31,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { CalendarDays, Ellipsis, Plus, Search, UserRound } from "@/admin/icons";
 import { ProfileImage } from "./avatar";
+import { useButtonGlass } from "./button-glass";
 import { useHeaderFocused, weekRowHeight } from "./header";
 import { barTitle, headerFade, headerWeek, titleFade } from "./list-row";
 import { localDate, shiftDate, weekDates } from "./model";
@@ -36,7 +44,13 @@ import {
 import { SelectMenu } from "./select-menu";
 import { EntranceSection } from "./startup";
 import { useAdmin, usePalette } from "./store";
-import { BAR_BUTTON, BAR_GAP, LARGE_TITLE, SEARCH_BAR, TITLE } from "./bar-button";
+import {
+  BAR_BUTTON,
+  BAR_GAP,
+  LARGE_TITLE,
+  SEARCH_BAR,
+  TITLE,
+} from "./bar-button";
 import { useDesktopWeb } from "./desktop/use-desktop";
 import { CalendarPicker, IconButton, SearchField, T } from "./ui";
 
@@ -59,7 +73,10 @@ const within = (v: number) => {
 };
 /** Accents and capitals aside, as people type a name. */
 const plainText = (text: string) =>
-  text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
 /** Whether any of the texts holds what was typed. */
 export const matchesSearch = (query: string, ...texts: string[]) => {
   const q = plainText(query.trim());
@@ -100,23 +117,25 @@ function Day({
       onPress={onPress}
       style={{ flex: 1, height: DAY_ROW, alignItems: "center" }}
     >
-      <Animated.View style={[StyleSheet.absoluteFill, { alignItems: "center" }, comes]}>
-      <T
-        size={11}
-        weight="500"
-        color={c.muted}
-        style={{ position: "absolute", top: DAY.letterTop }}
+      <Animated.View
+        style={[StyleSheet.absoluteFill, { alignItems: "center" }, comes]}
       >
-        {["L", "M", "M", "J", "V", "S", "D"][index]}
-      </T>
-      <T
-        size={17}
-        weight={selected ? "700" : "500"}
-        color={dimmed ? c.muted : c.ink}
-        style={{ position: "absolute", top: DAY.numberTop }}
-      >
-        {Number(day.slice(-2))}
-      </T>
+        <T
+          size={11}
+          weight="500"
+          color={c.muted}
+          style={{ position: "absolute", top: DAY.letterTop }}
+        >
+          {["L", "M", "M", "J", "V", "S", "D"][index]}
+        </T>
+        <T
+          size={17}
+          weight={selected ? "700" : "500"}
+          color={dimmed ? c.muted : c.ink}
+          style={{ position: "absolute", top: DAY.numberTop }}
+        >
+          {Number(day.slice(-2))}
+        </T>
       </Animated.View>
     </Pressable>
   );
@@ -267,22 +286,22 @@ function Week({
           style={{ flexDirection: "row" }}
         >
           {cell > 0 && (
-              <Animated.View
-                pointerEvents="none"
-                testID="week-circle"
-                style={[
-                  {
-                    position: "absolute",
-                    left: 0,
-                    top: DAY.dotTop,
-                    width: DAY.dot,
-                    height: DAY.dot,
-                    borderRadius: DAY.dot / 2,
-                    backgroundColor: c.ink,
-                  },
-                  circle,
-                ]}
-              />
+            <Animated.View
+              pointerEvents="none"
+              testID="week-circle"
+              style={[
+                {
+                  position: "absolute",
+                  left: 0,
+                  top: DAY.dotTop,
+                  width: DAY.dot,
+                  height: DAY.dot,
+                  borderRadius: DAY.dot / 2,
+                  backgroundColor: c.ink,
+                },
+                circle,
+              ]}
+            />
           )}
           {days.map((d, i) => (
             <Day
@@ -329,7 +348,14 @@ function BarButtons({
   const { state } = useAdmin();
   const round = c.dark ? "#222222" : "#F2F2F7";
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: BAR_BUTTON }}>
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        minHeight: BAR_BUTTON,
+      }}
+    >
       <View style={{ width: BAR_BUTTON }}>
         <SelectMenu
           actions
@@ -357,33 +383,47 @@ function BarButtons({
         </SelectMenu>
       </View>
       {children}
-      <View style={{ flexDirection: "row", alignItems: "center", gap: BAR_GAP }}>
-      {extra}
-      <IconButton
-        icon={UserRound}
-        label="Abrir perfil"
-        barSide="right"
-        color={c.ink}
-        background={round}
-        size={BAR_BUTTON}
-        onPress={() => router.push("/perfil")}
+      <View
+        style={{ flexDirection: "row", alignItems: "center", gap: BAR_GAP }}
       >
-        {state.profile.photo ? <ProfileImage size={BAR_BUTTON} /> : undefined}
-      </IconButton>
+        {extra}
+        <IconButton
+          icon={UserRound}
+          label="Abrir perfil"
+          barSide="right"
+          color={c.ink}
+          background={round}
+          size={BAR_BUTTON}
+          onPress={() => router.push("/perfil")}
+        >
+          {state.profile.photo ? <ProfileImage size={BAR_BUTTON} /> : undefined}
+        </IconButton>
       </View>
     </View>
   );
 }
 
 /** Calendar and magnifier in one place: as one turns away the other turns in. */
-function SwapGlyph({ progress, color }: { progress: SharedValue<number>; color: string }) {
+function SwapGlyph({
+  progress,
+  color,
+}: {
+  progress: SharedValue<number>;
+  color: string;
+}) {
   const calendar = useAnimatedStyle(() => {
     const p = progress.get();
-    return { opacity: within(1 - p * 1.6), transform: [{ rotate: `${-45 * p}deg` }, { scale: 1 - 0.35 * p }] };
+    return {
+      opacity: within(1 - p * 1.6),
+      transform: [{ rotate: `${-45 * p}deg` }, { scale: 1 - 0.35 * p }],
+    };
   });
   const search = useAnimatedStyle(() => {
     const p = progress.get();
-    return { opacity: within(p * 1.6 - 0.6), transform: [{ rotate: `${45 * (1 - p)}deg` }, { scale: 0.65 + 0.35 * p }] };
+    return {
+      opacity: within(p * 1.6 - 0.6),
+      transform: [{ rotate: `${45 * (1 - p)}deg` }, { scale: 0.65 + 0.35 * p }],
+    };
   });
   const glyph = { position: "absolute", left: 0, top: 0 } as const;
   return (
@@ -399,7 +439,13 @@ function SwapGlyph({ progress, color }: { progress: SharedValue<number>; color: 
 }
 
 /** The title of a screen, under its buttons. */
-function TitleLine({ children, large = false }: { children: ReactNode; large?: boolean }) {
+function TitleLine({
+  children,
+  large = false,
+}: {
+  children: ReactNode;
+  large?: boolean;
+}) {
   return (
     <View
       {...titleFade}
@@ -427,7 +473,13 @@ function TitleLine({ children, large = false }: { children: ReactNode; large?: b
  * list, while what it holds stays where it was (`data-pin`, made sticky by
  * scroll-screen.web.tsx), for `RAIL` pt: so its lower edge eats it from below
  * on the compositor, never behind the finger. */
-function PinnedRoom({ height, children }: { height: number; children: ReactNode }) {
+function PinnedRoom({
+  height,
+  children,
+}: {
+  height: number;
+  children: ReactNode;
+}) {
   return (
     <View
       pointerEvents="box-none"
@@ -445,7 +497,13 @@ function PinnedRoom({ height, children }: { height: number; children: ReactNode 
     >
       <View
         pointerEvents="box-none"
-        style={{ position: "absolute", top: 0, left: 0, right: 0, height: height + RAIL }}
+        style={{
+          position: "absolute",
+          top: 0,
+          left: 0,
+          right: 0,
+          height: height + RAIL,
+        }}
       >
         {children}
       </View>
@@ -621,7 +679,9 @@ export function useCalendarHeading({
                   {...({ dataSet: { pin: "", weekDay: "" } } as object)}
                   pointerEvents={weekShown ? "auto" : "none"}
                   aria-hidden={!weekShown}
-                  importantForAccessibility={weekShown ? "auto" : "no-hide-descendants"}
+                  importantForAccessibility={
+                    weekShown ? "auto" : "no-hide-descendants"
+                  }
                 >
                   <Week {...week} reveal={swap} />
                 </View>
@@ -629,9 +689,16 @@ export function useCalendarHeading({
               <Animated.View
                 pointerEvents={weekShown ? "none" : "box-none"}
                 aria-hidden={weekShown}
-                importantForAccessibility={weekShown ? "no-hide-descendants" : "auto"}
+                importantForAccessibility={
+                  weekShown ? "no-hide-descendants" : "auto"
+                }
                 style={[
-                  { position: "absolute", right: 0, top: 0, height: SEARCH_BAR.height },
+                  {
+                    position: "absolute",
+                    right: 0,
+                    top: 0,
+                    height: SEARCH_BAR.height,
+                  },
                   bar,
                 ]}
               >
@@ -639,7 +706,12 @@ export function useCalendarHeading({
                   {/* Loses height from below as the list moves (its round
                       ends stay round); the words, which fade first, stay. */}
                   <View
-                    {...({ dataSet: { pin: "shrinks", tall: String(SEARCH_BAR.height) } } as object)}
+                    {...({
+                      dataSet: {
+                        pin: "shrinks",
+                        tall: String(SEARCH_BAR.height),
+                      },
+                    } as object)}
                     style={{
                       height: SEARCH_BAR.height,
                       borderRadius: SEARCH_BAR.height / 2,
@@ -647,7 +719,12 @@ export function useCalendarHeading({
                       overflow: "hidden",
                     }}
                   >
-                    <SearchField bare value={query} onChangeText={setQuery} placeholder={searchPlaceholder} />
+                    <SearchField
+                      bare
+                      value={query}
+                      onChangeText={setQuery}
+                      placeholder={searchPlaceholder}
+                    />
                   </View>
                 </PinnedRoom>
               </Animated.View>
@@ -657,7 +734,11 @@ export function useCalendarHeading({
         {/* The rest of the room under the search bar, which goes up with the
             list once the title leaves (less the air the filters bring: the
             header's padding and their own, 8 pt). */}
-        <View style={{ height: SEARCH_BAR.height + SEARCH_BAR.below - SEARCH_BAR.pin - 8 }} />
+        <View
+          style={{
+            height: SEARCH_BAR.height + SEARCH_BAR.below - SEARCH_BAR.pin - 8,
+          }}
+        />
         {picker}
       </>
     ) : (
@@ -674,14 +755,18 @@ export function useCalendarHeading({
             <View
               pointerEvents={weekShown ? "auto" : "none"}
               aria-hidden={!weekShown}
-              importantForAccessibility={weekShown ? "auto" : "no-hide-descendants"}
+              importantForAccessibility={
+                weekShown ? "auto" : "no-hide-descendants"
+              }
             >
               <Week {...week} reveal={swap} />
             </View>
             <Animated.View
               pointerEvents={weekShown ? "none" : "auto"}
               aria-hidden={weekShown}
-              importantForAccessibility={weekShown ? "no-hide-descendants" : "auto"}
+              importantForAccessibility={
+                weekShown ? "no-hide-descendants" : "auto"
+              }
               style={[
                 {
                   position: "absolute",
@@ -693,7 +778,12 @@ export function useCalendarHeading({
                 bar,
               ]}
             >
-              <SearchField plain value={query} onChangeText={setQuery} placeholder={searchPlaceholder} />
+              <SearchField
+                plain
+                value={query}
+                onChangeText={setQuery}
+                placeholder={searchPlaceholder}
+              />
             </Animated.View>
           </View>
         </EntranceSection>
@@ -735,36 +825,45 @@ export function AddButton({
   onPress: () => void;
 }) {
   const c = usePalette();
+  const self = useRef<ComponentRef<typeof View>>(null);
+  // Its rim bends what is behind it, like the bottom bar's (Mario, 11/12).
+  useButtonGlass(self, {
+    tint: c.dark ? [28, 31, 29, 0.42] : [244, 245, 243, 0.42],
+    background: c.bg,
+    dark: c.dark,
+  });
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={afterPaint(onPress)}
-      {...(isWeb
-        ? {
-            motionKind: "icon",
-            glass: true,
-            glassDark: c.dark,
-            glassTint: c.dark ? "rgba(28,31,29,.42)" : "rgba(244,245,243,.42)",
-            melts: true,
-          }
-        : null)}
-      style={{
-        width: 58,
-        height: 58,
-        borderRadius: 29,
-        alignItems: "center",
-        justifyContent: "center",
-      }}
-    >
-      {/* Degraded blur where the glass is unavailable. */}
-      {!isWeb && (
-        <GlassSurface radius={29} dark={c.dark} clear interactive />
-      )}
-      {/* Above the absolutely positioned glass layer. */}
-      <View style={{ zIndex: 1 }}>
-        <Plus size={26} strokeWidth={2.2} color={c.ink} />
-      </View>
-    </Pressable>
+    <View ref={self}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        onPress={afterPaint(onPress)}
+        {...(isWeb
+          ? {
+              motionKind: "icon",
+              glass: true,
+              glassDark: c.dark,
+              glassTint: c.dark
+                ? "rgba(28,31,29,.42)"
+                : "rgba(244,245,243,.42)",
+              melts: true,
+            }
+          : null)}
+        style={{
+          width: 58,
+          height: 58,
+          borderRadius: 29,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        {/* Degraded blur where the glass is unavailable. */}
+        {!isWeb && <GlassSurface radius={29} dark={c.dark} clear interactive />}
+        {/* Above the absolutely positioned glass layer. */}
+        <View style={{ zIndex: 1 }}>
+          <Plus size={26} strokeWidth={2.2} color={c.ink} />
+        </View>
+      </Pressable>
+    </View>
   );
 }
