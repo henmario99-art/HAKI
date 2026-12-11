@@ -674,9 +674,11 @@ export function useProgressive(total: number, first = 12, delay = 760, step = 10
 export const ENTRANCE_ROWS = 8;
 /** A garment photo: its address on the server (`uri`), one of the bundled
  * example images (`index`), or a placeholder. */
-export function Photo({ index, uri, size = 62, square = false }: { index?: number; uri?: string; size?: number; square?: boolean }) {
+export function Photo({ index, uri, size = 62, square = false, round = false }: { index?: number; uri?: string; size?: number; square?: boolean; round?: boolean }) {
   const c = usePalette();
-  const box = { width: size, height: square ? size : size * 1.08, borderRadius: square ? 14 : 10 };
+  const box = round
+    ? { width: size, height: size, borderRadius: size / 2 }
+    : { width: size, height: square ? size : size * 1.08, borderRadius: square ? 14 : 10 };
   // Three device pixels per point covers every iPhone screen.
   const src = storeImageUrl(uri, Math.ceil(size * 3));
   return src || index !== undefined ? (

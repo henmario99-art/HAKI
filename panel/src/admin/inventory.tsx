@@ -2,7 +2,7 @@ import { MotionPressable as Pressable, useMotion } from "./motion";
 import { router, useLocalSearchParams } from "expo-router";
 import { Check, Pencil, Plus, X } from "@/admin/icons";
 import { memo, useMemo, useState } from "react";
-import { ScrollView, TextInput, View } from "react-native";
+import { ScrollView, StyleSheet, TextInput, View } from "react-native";
 import {
   GestureDetector,
   usePanGesture,
@@ -34,7 +34,7 @@ import { useAdmin, usePalette } from "./store";
 import { listRowStyle } from "./list-row";
 import { EntranceSection } from "./startup";
 import { TITLE } from "./bar-button";
-import { AddButton, stripFill, TopBar } from "./week";
+import { AddButton, TopBar } from "./week";
 import {
   Button,
   Card,
@@ -68,13 +68,19 @@ function parseStock(values: Record<Size, string>) {
   return stock;
 }
 
-/** How far a strip moves to show its action, and how much of the action stays
- * tucked behind the strip's rounded corner (pt). */
+/** How far a strip moves to show its action (pt). */
 const ACTION = 90;
-const TUCK = 20;
+/** A garment laid out like a WhatsApp chat (Mario's capture, 11/12): a row of
+ * 74 pt, a round photo of 51 pt 18 pt from the edge, the text 11 pt after it,
+ * and a hairline under the text that ends 15 pt from the right. */
+const ROW = 74;
+const AVATAR = 51;
+const EDGE = 18;
+const GAP = 11;
+const RIGHT = 15;
 
-/** A garment as a strip: photo, name, price and the sizes in stock. Swiping it
- * to the left, as in WhatsApp, shows "Editar". One strip is open at a time. */
+/** A garment as a chat row: photo, name, price and the sizes in stock. Swiping
+ * it to the left, as in WhatsApp, shows "Editar". One row is open at a time. */
 const StockStrip = memo(function StockStrip({
   product,
   storeDiscount,
@@ -146,7 +152,7 @@ const StockStrip = memo(function StockStrip({
   const price = money(salePrice({ storeDiscount }, product));
   const discounted = productDiscount({ storeDiscount }, product) > 0;
   return (
-    <View style={[listRowStyle, { height: 76, marginBottom: 9, overflow: "hidden" }]}>
+    <View style={[listRowStyle, { height: ROW, overflow: "hidden" }]}>
       <Animated.View
         style={[
           {
@@ -155,7 +161,7 @@ const StockStrip = memo(function StockStrip({
             bottom: 0,
             right: 0,
             // Wider than the screen edge: no gap while it is pulled further.
-            width: ACTION + 14 + TUCK + 60,
+            width: ACTION + 60,
             marginRight: -60,
             backgroundColor: c.dark ? "#3C3C3C" : "#CBCBCB",
           },
@@ -167,7 +173,7 @@ const StockStrip = memo(function StockStrip({
           accessibilityRole="button"
           accessibilityLabel={`Editar ${product.name}`}
           onPress={edit}
-          style={{ marginLeft: TUCK, width: ACTION + 14, height: 76, alignItems: "center", justifyContent: "center", gap: 6 }}
+          style={{ width: ACTION, height: ROW, alignItems: "center", justifyContent: "center", gap: 6 }}
         >
           <Pencil size={22} strokeWidth={2} color={c.ink} />
           <T size={12} weight="600">Editar</T>
@@ -186,28 +192,35 @@ const StockStrip = memo(function StockStrip({
           accessibilityActions={[{ name: "activate", label: "Editar" }]}
           onAccessibilityAction={edit}
           style={{
-            height: 76,
-            marginHorizontal: 14,
-            borderRadius: 20,
-            borderCurve: "continuous",
-            backgroundColor: stripFill(c.dark),
+            height: ROW,
+            backgroundColor: c.bg,
             flexDirection: "row",
-            alignItems: "center",
-            paddingLeft: 8,
-            paddingRight: 11,
-            gap: 12,
+            alignItems: "flex-start",
+            paddingLeft: EDGE,
+            gap: GAP,
           }}
         >
-          <Photo square uri={product.images?.[0]} index={product.photos[0]} size={60} />
-          <View style={{ flex: 1, gap: 6 }}>
+          <View style={{ marginTop: 8.5 }}>
+            <Photo round uri={product.images?.[0]} index={product.photos[0]} size={AVATAR} />
+          </View>
+          <View
+            style={{
+              flex: 1,
+              alignSelf: "stretch",
+              paddingTop: 6,
+              marginRight: RIGHT,
+              borderBottomWidth: StyleSheet.hairlineWidth,
+              borderBottomColor: c.line,
+            }}
+          >
             <View style={space.between}>
-              <T size={15} weight="600" lines={1} style={{ flex: 1 }}>{product.name}</T>
+              <T size={17} weight="600" lines={1} style={{ flex: 1, lineHeight: 22 }}>{product.name}</T>
               {discounted && (
-                <T size={12} color={c.muted} style={{ textDecorationLine: "line-through", marginRight: 6 }}>{money(product.price)}</T>
+                <T size={13} color={c.muted} style={{ textDecorationLine: "line-through", marginRight: 6 }}>{money(product.price)}</T>
               )}
-              <T size={13} weight="600">{price}</T>
+              <T size={15} color={c.muted} style={{ lineHeight: 22 }}>{price}</T>
             </View>
-            <T size={13} color={c.muted} lines={1}>{sizes || "Agotada"}</T>
+            <T size={15} color={c.muted} lines={1} style={{ lineHeight: 20 }}>{sizes || "Agotada"}</T>
           </View>
         </Pressable>
         </Animated.View>
