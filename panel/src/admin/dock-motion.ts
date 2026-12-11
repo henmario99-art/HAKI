@@ -63,6 +63,13 @@ const HOLD_MS = 90;
 const DRAG_START = 5;
 /** The page is pictured again at most this often while it scrolls. */
 const REFRESH_MS = 110;
+/** At rest the page is never measured while it scrolls: on the iPhone that
+ * nudged the list by itself (Mario, 11/12, under a product name). The picture
+ * slides with it, and is taken again this long after it stops... */
+const CALM_MS = 120;
+/** ...or, on a long scroll, before it runs out (it reaches 130 pt past the
+ * bar, dock-glass.ts). */
+const RUN_OUT = 100;
 
 const clamp = (value: number, low: number, high: number) =>
   Math.min(high, Math.max(low, value));
@@ -231,6 +238,9 @@ export class DockMotion {
   private hold = 0;
   private dragged = false;
   private captured = 0;
+  /** When the page last scrolled, and the picture waiting for it to stop. */
+  private scrolled = 0;
+  private calm = 0;
   private cost = 0;
   private scroll = { from: null as Element | null, top: 0, by: 0 };
   private warmUp = 0;
@@ -273,6 +283,7 @@ export class DockMotion {
     cancelAnimationFrame(this.paint);
     cancelAnimationFrame(this.arrival);
     cancelAnimationFrame(this.retake);
+    clearTimeout(this.calm);
     this.changes?.disconnect();
     clearTimeout(this.hold);
     clearTimeout(this.warmUp);
@@ -472,7 +483,8 @@ export class DockMotion {
     return this.clear.value > 0;
   }
   /** At rest the bar's edge bends the page too (Mario, 11/12: "sin importar lo
-   * caro que sea"): its picture is kept fresh all the time, scrolling or not. */
+   * caro que sea"): its picture slides with a scroll and is taken again once
+   * it stops, and whenever the page changes. */
   private still() {
     return (
       this.settings.animate &&
@@ -502,6 +514,8 @@ export class DockMotion {
       if (records.every((r) => own?.contains(r.target))) return;
       this.stale = true;
       if (this.retake || !this.still() || this.showing()) return;
+      // Scrolling, it is pictured once it stops.
+      if (performance.now() - this.scrolled < CALM_MS) return;
       this.retake = requestAnimationFrame(() => {
         this.retake = 0;
         // Once a frame is enough: a scroll may have pictured it already.
@@ -537,15 +551,20 @@ export class DockMotion {
     if (!this.paint)
       this.paint = requestAnimationFrame(() => {
         this.paint = 0;
-        // At rest, a fresh picture every frame, whatever it costs (Mario,
-        // 11/12). Held, on a slow phone the slide alone must do until it stops.
+        // Held, on a slow phone the slide alone must do until it stops.
+        const rest = !this.showing();
         if (
-          (this.still() && !this.showing() && performance.now() - this.captured > 6) ||
-          (this.cost < 10 && performance.now() - this.captured > REFRESH_MS)
+          rest
+            ? Math.abs(this.scroll.by) > RUN_OUT
+            : this.cost < 10 && performance.now() - this.captured > REFRESH_MS
         )
           this.capture();
         if (!this.frame) this.render();
       });
+    // At rest: a fresh picture once it has stopped.
+    this.scrolled = performance.now();
+    clearTimeout(this.calm);
+    this.calm = window.setTimeout(this.refresh, CALM_MS);
   };
 
   // ---- Gesture ---------------------------------------------------------
