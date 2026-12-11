@@ -41,8 +41,9 @@ const QUIET = 700;
 const sectionOf = (path: string) =>
   items.findIndex(([, href]) => href === path);
 
-/** Like the native bar: it sits low, just over the home indicator. */
-const dockBottom = (inset: number) => Math.max(12, inset - 20);
+/** Like WhatsApp's bar: about 19 pt over the screen's bottom edge on an
+ * iPhone with a home indicator (Mario's captures of 11/12: 35 px of 1600). */
+const dockBottom = (inset: number) => Math.max(18, inset - 15);
 
 const CSS = `
 .haki-dock-tab { appearance: none; -webkit-appearance: none; background: none; border: 0; margin: 0; cursor: pointer; touch-action: none; color: inherit; font: inherit; }

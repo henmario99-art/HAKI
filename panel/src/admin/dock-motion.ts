@@ -592,7 +592,10 @@ export class DockMotion {
 
   // ---- Tilt ------------------------------------------------------------
 
-  /** On the first tap: iPhone shows its own question; elsewhere it is free. */
+  /** The light follows the phone's tilt where that needs no question. On the
+   * iPhone it would ask for motion access on every opening of the app (the web
+   * cannot keep the answer), so there it is not asked: the light follows the
+   * finger and the motion only (Mario, 11/12). */
   private askTilt = () => {
     const { tilt } = this;
     if (tilt.asked || !this.settings.animate) return;
@@ -608,12 +611,7 @@ export class DockMotion {
       tilt.listening = true;
       window.addEventListener("deviceorientation", this.onTilt);
     };
-    if (typeof ask !== "function") return listen();
-    // Said no: the light stays where it is, nothing else changes.
-    ask.call(DeviceOrientationEvent).then(
-      (answer) => answer === "granted" && listen(),
-      () => {},
-    );
+    if (typeof ask !== "function") listen();
   };
 
   private onTilt = (event: DeviceOrientationEvent) => {
