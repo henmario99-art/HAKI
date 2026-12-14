@@ -344,6 +344,9 @@ export class DockMotion {
             this.parts.frame.getClientRects().length > 0);
     }
     capture = () => {
+        // Tienda (14/12): sin refracción, la barra no fotografía la página.
+        if (this.settings.refract === false)
+            return;
         const { background, dark } = this.settings;
         const { frame, canvas } = this.parts;
         const start = performance.now();
@@ -421,7 +424,7 @@ export class DockMotion {
         return this.showing() || this.still();
     }
     prepare = () => {
-        if (this.glass || !this.settings.animate)
+        if (this.glass || !this.settings.animate || this.settings.refract === false)
             return;
         this.glass = new DockGlass(this.parts.canvas, () => (this.stale = this.inkStale = true));
         this.refresh();

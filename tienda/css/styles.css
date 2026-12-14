@@ -779,6 +779,10 @@ img { display: block; max-width: 100%; }
    y Me gusta; arriba solo queda el logo (y la flecha al abrir una prenda). */
 .modo-app .cab__grupo--inicio, .modo-app .cab__btn--gustos, .modo-app .cab__btn--bolsa,
 .modo-app .cab__buscar-pc { display: none; }
+/* Sin logo (Mario, 14/12): en Inicio solo queda la franja de la hora; en una prenda, la flecha. */
+.modo-app .cab__logo { display: none; }
+html.modo-app[data-modo="inicio"] { --cab: 0px; }
+html.modo-app[data-modo="inicio"] .cab.is-oculta { transform: none; visibility: visible; }
 .modo-app .pantallas { padding-bottom: calc(var(--dock-h, 63px) + var(--dock-abajo, 18px) + 8px); }
 /* Buscar, Carrito y Me gusta ocupan toda la pantalla, sin la «×» ni los íconos de arriba. */
 .modo-app .capa--buscar .capa__panel, .modo-app .capa--gustos .capa__panel { top: 0; border-radius: 0; padding-top: var(--st); }

@@ -127,6 +127,8 @@ const ajustes = () => ({
   background: "#FFFFFF",
   scale: medida.escala,
   barWidth: medida.ancho,
+  // Mario (14/12): en la tienda la barra no refracta; la burbuja se desliza sin lente.
+  refract: false,
   open: abrirTab,
 });
 

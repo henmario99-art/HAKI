@@ -222,6 +222,7 @@ async function arrancar() {
     traducir: enlaceViejo,
     despues: (vista, el) => {
       document.getElementById("cab").dataset.modo = vista.cabecera;
+      document.documentElement.dataset.modo = vista.cabecera; // la app quita la cabecera en Inicio
       const ruta = location.hash.split("?")[0];
       document.querySelectorAll(".cab__nav a").forEach((enlace) => {
         if (enlace.hash === ruta) enlace.setAttribute("aria-current", "page");
