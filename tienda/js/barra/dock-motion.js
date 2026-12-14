@@ -344,9 +344,6 @@ export class DockMotion {
             this.parts.frame.getClientRects().length > 0);
     }
     capture = () => {
-        // Tienda (14/12): sin refracción, la barra no fotografía la página.
-        if (this.settings.refract === false)
-            return;
         const { background, dark } = this.settings;
         const { frame, canvas } = this.parts;
         const start = performance.now();
@@ -416,7 +413,10 @@ export class DockMotion {
      * caro que sea"): its picture slides with a scroll and is taken again once
      * it stops, and whenever the page changes. */
     still() {
-        return (this.settings.animate &&
+        // Tienda (Mario, 14/12): la barra quieta no dobla el fondo; solo la
+        // burbuja, al tocar o arrastrar. Quieta no fotografía la página.
+        return (this.settings.refractRest !== false &&
+            this.settings.animate &&
             this.visible() &&
             !matchMedia("(prefers-reduced-transparency: reduce)").matches);
     }
@@ -424,7 +424,7 @@ export class DockMotion {
         return this.showing() || this.still();
     }
     prepare = () => {
-        if (this.glass || !this.settings.animate || this.settings.refract === false)
+        if (this.glass || !this.settings.animate)
             return;
         this.glass = new DockGlass(this.parts.canvas, () => (this.stale = this.inkStale = true));
         this.refresh();
