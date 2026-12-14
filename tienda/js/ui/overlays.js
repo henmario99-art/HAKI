@@ -9,7 +9,7 @@ import {
 } from "../catalog.js";
 import {
   lineas, cantidadTotal, cambiarCantidad, quitar, urlWhatsApp, alCambiar,
-  favoritosLista, alternarFavorito, totales, descuento, revisarCodigo,
+  favoritosLista, alternarFavorito, totales, descuento, revisarCodigo, calentarCodigo,
 } from "../store.js";
 import { irDesdeCapa } from "../router.js";
 import { esc, imagen, desplegable, parrafos, tarjetaRejilla, alternarDesplegable, enlacePagina, servicio } from "./components.js";
@@ -233,7 +233,10 @@ function pintar(tipo, datos) {
   if (tipo === "buscar") el.querySelector(".barra").outerHTML = barra("buscar", ["gustos", "bolsa"]);
   if (tipo === "gustos") pintarGustos();
   if (tipo === "menu") el.querySelector(".capa__cuerpo").innerHTML = contenidoMenu();
-  if (tipo === "bolsa") pintarBolsa();
+  if (tipo === "bolsa") {
+    pintarBolsa();
+    calentarCodigo();
+  }
   if (tipo === "hoja") el.querySelector(".capa__cuerpo").innerHTML = datos?.html || "";
 }
 
@@ -364,6 +367,15 @@ function pintarBolsa() {
     return;
   }
   const tt = totales();
+  // Al volver a pintar (código revisado, cantidad…) no se pierde dónde estabas:
+  // la lista se queda en su lugar y el campo del código conserva lo que escribías.
+  const antes = {
+    lista: cuerpo.querySelector(".bolsa__lista")?.scrollTop || 0,
+    sug: cuerpo.querySelector(".bsug__fila")?.scrollLeft || 0,
+    campo: cuerpo.querySelector("#codigo-descuento"),
+  };
+  const enFoco = antes.campo && document.activeElement === antes.campo;
+  const sel = enFoco ? [antes.campo.selectionStart, antes.campo.selectionEnd] : null;
   cuerpo.innerHTML = `
     ${cabecera(`${t("bolsa.titulo")} (${n})`)}
     ${barraEnvio(tt)}
@@ -399,6 +411,18 @@ function pintarBolsa() {
       <div class="bolsa__total"><span>${t("envio.total")}</span><strong>${precio(tt.total)}</strong></div>
       <a class="bolsa__pedir" href="${esc(urlWhatsApp())}" target="_blank" rel="noopener">${icon.whatsapp}<span>${t("bolsa.pedir")}</span></a>
     </div>`;
+  const lista = cuerpo.querySelector(".bolsa__lista");
+  if (lista) lista.scrollTop = antes.lista;
+  const fila = cuerpo.querySelector(".bsug__fila");
+  if (fila) fila.scrollLeft = antes.sug;
+  const campo = cuerpo.querySelector("#codigo-descuento");
+  if (campo && antes.campo) {
+    campo.value = antes.campo.value; // lo que está escrito ahora, aunque aún no se haya revisado
+    if (enFoco) {
+      campo.focus({ preventScroll: true });
+      campo.setSelectionRange(sel[0], sel[1]);
+    }
+  }
 }
 
 // Barra de envío gratis (como la web actual): cuánto falta para llegar a la meta.
@@ -561,6 +585,11 @@ export function iniciarCapas() {
     const campo = form.querySelector("input");
     campo.blur();
     revisarCodigo(campo.value);
+  });
+  // Si el código no sirvió, al tocar el campo queda todo seleccionado para escribir encima.
+  capas.bolsa.addEventListener("focusin", (e) => {
+    if (e.target.id === "codigo-descuento" && !descuento.ok && descuento.estado && e.target.value)
+      setTimeout(() => e.target.setSelectionRange(0, e.target.value.length), 0);
   });
 }
 

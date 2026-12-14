@@ -85,6 +85,21 @@ export function totales() {
 }
 
 let revisando = 0;
+// Respuestas ya conocidas en esta visita: el mismo código no se vuelve a preguntar.
+const revisados = new Map();
+let calentada = false;
+/**
+  La función del código «duerme» si nadie la usa y la primera respuesta tarda.
+  Al abrir el carrito se despierta con una consulta vacía (no cuenta como intento).
+*/
+export function calentarCodigo() {
+  if (calentada) return;
+  calentada = true;
+  fetch("/.netlify/functions/discount-code", {
+    method: "POST", headers: { "content-type": "application/json" }, body: '{"code":""}',
+  }).catch(() => {});
+}
+
 /** Revisa el código con la función de la web (/.netlify/functions/discount-code). */
 export async function revisarCodigo(crudo) {
   const codigo = String(crudo || "").normalize("NFKC").replace(/\s+/g, "").toUpperCase().slice(0, 30);
@@ -98,22 +113,28 @@ export async function revisarCodigo(crudo) {
   if (codigo === descuento.codigo && descuento.valido) return;
   Object.assign(descuento, { estado: t("codigo.revisando"), ok: false });
   oyentes.forEach((fn) => fn());
-  let r = null;
-  try {
-    const resp = await fetch("/.netlify/functions/discount-code", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ code: codigo }),
-      signal: AbortSignal.timeout(10000),
-    });
-    r = resp.ok ? await resp.json() : null;
-  } catch { /* sin conexión */ }
-  if (turno !== revisando) return; // siguió escribiendo
+  let r = revisados.has(codigo) ? { valid: revisados.get(codigo), code: codigo } : null;
+  let espera = false;
+  if (!r) {
+    try {
+      const resp = await fetch("/.netlify/functions/discount-code", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ code: codigo }),
+        signal: AbortSignal.timeout(10000),
+      });
+      espera = resp.status === 429; // demasiados intentos seguidos
+      r = resp.ok ? await resp.json() : null;
+      if (r && typeof r.valid === "boolean") revisados.set(codigo, r.valid);
+    } catch { /* sin conexión */ }
+  }
+  if (turno !== revisando) return; // ya escribió otro código
   if (r?.valid === true) {
     Object.assign(descuento, { codigo: r.code || codigo, valido: true, estado: t("codigo.aplicado"), ok: true });
     try { localStorage.setItem(CLAVE_CODIGO, descuento.codigo); } catch { /* nada */ }
   } else {
-    Object.assign(descuento, { codigo: "", valido: false, estado: t(r ? "codigo.invalido" : "codigo.sinConexion"), ok: false });
+    const estado = espera ? "codigo.espera" : r ? "codigo.invalido" : "codigo.sinConexion";
+    Object.assign(descuento, { codigo: "", valido: false, estado: t(estado), ok: false });
     try { localStorage.removeItem(CLAVE_CODIGO); } catch { /* nada */ }
   }
   guardar();
