@@ -5,6 +5,7 @@ import { cargarCatalogo, todas, urlPrenda } from "./catalog.js";
 import { alCambiar, cantidadTotal, sanearBolsa, alternarFavorito, iniciarDescuento } from "./store.js";
 import { iniciarRouter, ir, atras } from "./router.js";
 import { iniciarCapas, abrir, capaAbierta, abrirIdiomas } from "./ui/overlays.js";
+import { iniciarInstalar } from "./ui/instalar.js";
 import { t, aplicarIdioma } from "./i18n.js";
 import { icon, logo } from "./ui/icons.js";
 import { esc, parrafos, alternarDesplegable } from "./ui/components.js";
@@ -237,4 +238,5 @@ async function arrancar() {
   if (app) iniciarBarraApp();
 }
 
+iniciarInstalar(); // antes de todo: el aviso de instalar llega temprano
 arrancar();

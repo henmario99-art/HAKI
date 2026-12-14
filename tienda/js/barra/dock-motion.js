@@ -344,6 +344,9 @@ export class DockMotion {
             this.parts.frame.getClientRects().length > 0);
     }
     capture = () => {
+        // Tienda, modo ligero (14/12): sin lente de vidrio, la burbuja se desliza sola.
+        if (this.settings.lens === false)
+            return;
         const { background, dark } = this.settings;
         const { frame, canvas } = this.parts;
         const start = performance.now();
@@ -424,7 +427,7 @@ export class DockMotion {
         return this.showing() || this.still();
     }
     prepare = () => {
-        if (this.glass || !this.settings.animate)
+        if (this.glass || !this.settings.animate || this.settings.lens === false)
             return;
         this.glass = new DockGlass(this.parts.canvas, () => (this.stale = this.inkStale = true));
         this.refresh();

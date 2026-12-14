@@ -87,7 +87,43 @@ function dibujo(nombre, tam, lleno) {
     <g${d.detalles ? ` mask="url(#${id})"` : ""}>${d.cuerpo}</g>${d.aparte || ""}</svg>`;
 }
 
+/*
+  Modo ligero (Mario, 14/12): en celulares de gama baja la barra es blanca y
+  sólida, sin desenfoque, y la burbuja se desliza sin lente de vidrio.
+  - Por el celular: 2 GB de memoria o menos, Android con 4 núcleos o menos, o
+    el ahorro de datos encendido (Chrome y Samsung Internet lo dicen).
+  - Por cómo se mueve: si dos toques seguidos van a tirones, pasa a ligero el
+    resto de la visita (así un iPhone en ahorro de batería no queda ligero).
+  - Para probar: `?ligero=1` lo fuerza, `?ligero=0` lo quita, `?ligero=auto` vuelve a decidir solo.
+*/
+const LIGERO = "haki.ligero";
+function guardado(clave, valor, sesion = false) {
+  try {
+    const s = sesion ? sessionStorage : localStorage;
+    if (valor === undefined) return s.getItem(clave);
+    if (valor === null) s.removeItem(clave);
+    else s.setItem(clave, valor);
+  } catch {}
+  return null;
+}
+function celularLigero() {
+  const prueba = new URLSearchParams(location.search).get("ligero");
+  if (prueba === "1" || prueba === "0") guardado(LIGERO, prueba);
+  if (prueba === "auto") { guardado(LIGERO, null); guardado(LIGERO, null, true); }
+  const forzado = guardado(LIGERO);
+  if (forzado) return forzado === "1";
+  if (guardado(LIGERO, undefined, true) === "1") return true;
+  const memoria = navigator.deviceMemory;
+  const nucleos = navigator.hardwareConcurrency;
+  const android = /Android/i.test(navigator.userAgent);
+  if (navigator.connection?.saveData) return true;
+  if (memoria && memoria <= 2) return true;
+  if (android && nucleos && nucleos <= 4) return true;
+  return false;
+}
+
 const reducido = matchMedia("(prefers-reduced-motion: reduce)");
+let ligero = false;
 let nav = null;
 let motion = null;
 let activo = 0;
@@ -129,8 +165,61 @@ const ajustes = () => ({
   barWidth: medida.ancho,
   // Mario (14/12): la barra quieta no dobla el fondo; la burbuja de vidrio sí está.
   refractRest: false,
+  lens: !ligero,
   open: abrirTab,
 });
+
+/*
+  Mide los cuadros mientras el dedo está en la barra. Va a tirones si la mitad
+  de los cuadros tarda más de 36 ms (menos de 28 por segundo) o si un tercio
+  pasa de 50 ms. Dos toques así seguidos → modo ligero.
+*/
+let lentos = 0;
+function vigilarFluidez(barra) {
+  let midiendo = false;
+  let fin = 0;
+  barra.addEventListener("pointerdown", () => {
+    if (ligero || midiendo || document.visibilityState !== "visible") return;
+    midiendo = true;
+    fin = Infinity;
+    const cuadros = [];
+    let antes = performance.now();
+    const paso = (ahora) => {
+      cuadros.push(ahora - antes);
+      antes = ahora;
+      if (ahora < fin) return requestAnimationFrame(paso);
+      midiendo = false;
+      cuadros.shift(); // el primero incluye la espera hasta el toque
+      if (cuadros.length < 12) return;
+      const orden = [...cuadros].sort((a, b) => a - b);
+      const mediana = orden[orden.length >> 1];
+      const muyLentos = cuadros.filter((c) => c > 50).length / cuadros.length;
+      if (mediana > 36 || muyLentos > 0.33) lentos++;
+      else lentos = 0;
+      if (lentos >= 2) {
+        guardado(LIGERO, "1", true);
+        setTimeout(() => ponerLigero(true), 400);
+      }
+    };
+    requestAnimationFrame(paso);
+    const soltar = () => {
+      fin = performance.now() + 600; // y la burbuja que baja
+      removeEventListener("pointerup", soltar, true);
+      removeEventListener("pointercancel", soltar, true);
+    };
+    addEventListener("pointerup", soltar, true);
+    addEventListener("pointercancel", soltar, true);
+  });
+}
+
+function ponerLigero(si) {
+  if (si === ligero && nav?.firstChild) return;
+  ligero = si;
+  document.documentElement.classList.toggle("dock-ligero", si);
+  if (!nav) return;
+  motion?.dispose();
+  pintar();
+}
 
 function abrirTab(i) {
   const tab = TABS[i].id;
@@ -218,6 +307,7 @@ function pintar() {
     </div>`;
 
   const q = (s) => nav.querySelector(s);
+  vigilarFluidez(q(".dock-app__barra"));
   motion = new DockMotion(
     { frame: q(".dock-app__marco"), bar: q(".dock-app__barra"), ink: q(".dock-app__tinta"), capsule: q(".dock-app__capsula"), canvas: q(".dock-app__lente") },
     ajustes()
@@ -253,6 +343,8 @@ export async function iniciarBarraApp() {
   document.body.appendChild(nav);
   activo = Math.max(0, TABS.findIndex((tab) => tab.id === capaAbierta()));
   medida = medir();
+  ligero = celularLigero();
+  document.documentElement.classList.toggle("dock-ligero", ligero);
   pintar();
 
   nav.addEventListener("click", (e) => {

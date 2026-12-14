@@ -14,6 +14,7 @@ import {
 import { irDesdeCapa } from "../router.js";
 import { esc, imagen, desplegable, parrafos, tarjetaRejilla, alternarDesplegable, enlacePagina, servicio } from "./components.js";
 import { icon } from "./icons.js";
+import { yaInstalada, sistema, pedirInstalar } from "./instalar.js";
 import { t, tn, IDIOMAS, idioma, nombreIdioma, cambiarIdioma } from "../i18n.js";
 
 const EASE = "cubic-bezier(.32,.72,0,1)";
@@ -287,6 +288,7 @@ function contenidoMenu() {
       ${desplegable(t("pie.envios"), s.envios, { estilo: "menu" })}
       ${desplegable(t("pie.cambios"), s.cambios, { estilo: "menu" })}
       ${desplegable(t("pie.redes"), s.redes, { estilo: "menu" })}
+      ${yaInstalada() ? "" : `<button class="menu__instalar" type="button" data-accion="instalar">${t("app.instalar")}${icon.instalar}</button>`}
       <p class="menu__grupo">${t("pie.legal")}</p>
       ${desplegable(t("pie.terminos"), enlacePagina(tienda.legal.terminos, t("pie.leerTerminos")), { estilo: "menu" })}
       ${desplegable(t("pie.privacidad"), enlacePagina(tienda.legal.privacidad, t("pie.leerPrivacidad")), { estilo: "menu" })}
@@ -497,6 +499,23 @@ const campoCodigo = () => `<li class="bcodigo">
     ${descuento.estado ? `<p class="bcodigo__estado ${descuento.ok ? "is-ok" : ""}" role="status">${esc(descuento.estado)}</p>` : ""}
   </li>`;
 
+// ---------- instalar la app (cuando el navegador no ofrece su aviso) ----------
+export function abrirInstalar() {
+  const so = sistema();
+  const pasos = {
+    ios: [t("app.iosPaso1", { icono: `<span class="instalar__ico">${icon.compartir}</span>` }), t("app.iosPaso2"), t("app.iosPaso3")],
+    android: [t("app.androidPaso1"), t("app.androidPaso2"), t("app.androidPaso3")],
+    otro: [t("app.otroPaso1"), t("app.otroPaso2")],
+  }[so];
+  abrir("hoja", {
+    html: `${cabecera(t("app.instalarTitulo"))}
+      <div class="instalar">
+        <p class="instalar__intro">${t("app.instalarIntro")}</p>
+        <ol class="instalar__pasos">${pasos.map((p) => `<li>${p}</li>`).join("")}</ol>
+      </div>`,
+  });
+}
+
 // ---------- idioma ----------
 export function abrirIdiomas() {
   abrir("hoja", {
@@ -556,6 +575,8 @@ export function iniciarCapas() {
     if (accion === "acc") alternarDesplegable(b);
     if (accion === "abrir-capa") abrir(b.dataset.capa);
     if (accion === "idioma") abrirIdiomas();
+    // El aviso del navegador si lo hay (Android, Chrome); si no, los pasos.
+    if (accion === "instalar") pedirInstalar().then((hecho) => (hecho ? cerrar() : abrirInstalar()));
     if (accion === "elegir-idioma") {
       if (b.dataset.id === idioma()) return cerrar();
       return cambiarIdioma(b.dataset.id);
