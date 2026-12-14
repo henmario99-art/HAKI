@@ -21,8 +21,17 @@ export function iniciarInstalar() {
   });
 }
 
-export const yaInstalada = () =>
-  instalada || matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+/*
+  Abierta desde el ícono. En Android la app va a pantalla completa (Mario,
+  14/12: sin los botones del sistema; manifest display_override). La pantalla
+  completa solo cuenta en Android: en la computadora F11 también la activa.
+*/
+export const abiertaComoApp = () =>
+  matchMedia("(display-mode: standalone)").matches ||
+  (matchMedia("(display-mode: fullscreen)").matches && /Android/i.test(navigator.userAgent)) ||
+  navigator.standalone === true;
+
+export const yaInstalada = () => instalada || abiertaComoApp();
 
 /** El aviso propio del navegador. false si no hay (entonces van los pasos). */
 export async function pedirInstalar() {

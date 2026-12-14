@@ -11,6 +11,7 @@ import { abrir, cerrar, capaAbierta } from "./overlays.js";
 import { ir } from "../router.js";
 import { cantidadTotal, alCambiar } from "../store.js";
 import { t } from "../i18n.js";
+import { abiertaComoApp } from "./instalar.js";
 
 /** Abierta desde el ícono de la pantalla de inicio. `?app=1` la simula para probarla. */
 export function esApp() {
@@ -21,7 +22,7 @@ export function esApp() {
   } catch {}
   let simulada = false;
   try { simulada = sessionStorage.getItem("haki.app") === "1"; } catch {}
-  return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true || simulada;
+  return abiertaComoApp() || simulada;
 }
 
 const TABS = [
