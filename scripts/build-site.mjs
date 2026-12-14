@@ -45,4 +45,20 @@ if (site === 'tienda') {
   const rules = fs.readFileSync(path.join(root, '_redirects'), 'utf8').split(/\r?\n/).filter(l => !/^\/admin/.test(l));
   fs.writeFileSync(path.join(out, '_redirects'), `${rules.join('\n')}\n${['/admin', '/admin/*', '/admin-nuevo', '/admin-nuevo/*'].map(p => `${p}  ${url}/admin-nuevo/  302!`).join('\n')}\n`);
 }
+// Netlify añade a cada página el anuncio «Powered by Netlify» (un iframe
+// #nl-badge-frame). Mario (14/12/2026) lo quiere fuera de todas: se oculta en
+// cada .html publicado, también en las páginas legales y en el admin.
+const ANUNCIO = '<style>#nl-badge-frame{display:none!important}</style>';
+const conAnuncioOculto = (dir) => {
+  for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, f.name);
+    if (f.isDirectory()) conAnuncioOculto(p);
+    else if (f.name.endsWith('.html')) {
+      const html = fs.readFileSync(p, 'utf8');
+      if (!html.includes('#nl-badge-frame') && /<\/head>/i.test(html))
+        fs.writeFileSync(p, html.replace(/<\/head>/i, `${ANUNCIO}</head>`));
+    }
+  }
+};
+conAnuncioOculto(out);
 console.log(`dist (${site}): ${count} archivos`);
