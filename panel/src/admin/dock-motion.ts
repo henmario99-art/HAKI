@@ -161,6 +161,9 @@ export type DockSettings = {
   background: string;
   scale: number;
   barWidth: number;
+  /** false: at rest the bar does not bend the page (Mario, 14/12); the bubble
+   * still does when touched or dragged. */
+  refractRest?: boolean;
   open: (index: number) => void;
 };
 
@@ -487,6 +490,7 @@ export class DockMotion {
    * it stops, and whenever the page changes. */
   private still() {
     return (
+      this.settings.refractRest !== false &&
       this.settings.animate &&
       this.visible() &&
       !matchMedia("(prefers-reduced-transparency: reduce)").matches

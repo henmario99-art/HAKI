@@ -21,6 +21,52 @@ const ROW = 44;
 const PAD = 8;
 /** A finger that stays this long on the button opens the menu under it (ms). */
 const HOLD = 320;
+/** Touched just after writing, the keyboard leaves and the form slides back
+ * into place (form-keyboard.web.ts): the menu waits for its button to be
+ * still, or it would open where the button was (Mario, 14/12: "la tarjeta
+ * aparece arriba y el texto abajo"). `recent`: how long after a field lost the
+ * focus that may happen; `least`: never before; `frames`: still for that many
+ * frames; `most`: never later (ms). */
+const SETTLE = { recent: 900, least: 90, frames: 4, most: 800 };
+
+/** When a field last lost the focus. */
+let leftField = -Infinity;
+if (typeof document !== "undefined")
+  document.addEventListener(
+    "focusout",
+    (event) => {
+      if (
+        event.target instanceof HTMLElement &&
+        event.target.matches("input, textarea")
+      )
+        leftField = performance.now();
+    },
+    true,
+  );
+const leftFieldLately = () => performance.now() - leftField < SETTLE.recent;
+
+/** Calls `then` as soon as `top()` stays put (see SETTLE); returns a way to
+ * give up waiting. */
+function whenStill(top: () => number, then: () => void) {
+  const begun = performance.now();
+  let last = NaN;
+  let calm = 0;
+  let frame = 0;
+  const watch = () => {
+    const now = top();
+    calm = Math.abs(now - last) < 0.5 ? calm + 1 : 0;
+    last = now;
+    const at = performance.now();
+    if (
+      (calm >= SETTLE.frames && at - leftField > SETTLE.least) ||
+      at - begun > SETTLE.most
+    )
+      then();
+    else frame = requestAnimationFrame(watch);
+  };
+  frame = requestAnimationFrame(watch);
+  return () => cancelAnimationFrame(frame);
+}
 
 const CSS = `
 .haki-menu { position: fixed; inset: 0; z-index: 2147482000; touch-action: none; }
@@ -66,7 +112,11 @@ function LiquidMenu({
   }>();
   const hold = useRef(0);
   const held = useRef(false);
+  /** Where the button was as it was touched, and the wait for it to settle. */
+  const touchedAt = useRef<number | null>(null);
+  const waiting = useRef<(() => void) | null>(null);
   const button = () => trigger.current as unknown as HTMLElement | null;
+  const face = () => button()?.firstElementChild ?? button();
 
   // The glass is made ready once, long after the screen has settled.
   useEffect(() => {
@@ -74,12 +124,35 @@ function LiquidMenu({
     return () => {
       clearTimeout(timer);
       clearTimeout(hold.current);
+      waiting.current?.();
     };
   }, []);
 
   const show = (finger: number | null) => {
-    const el = button()?.firstElementChild ?? button();
-    if (!el || open) return;
+    if (open || waiting.current) return;
+    const typing = document.activeElement;
+    if (typing instanceof HTMLElement && typing.matches("input, textarea"))
+      typing.blur();
+    const top = face()?.getBoundingClientRect().top;
+    const moved =
+      top !== undefined &&
+      touchedAt.current !== null &&
+      Math.abs(top - touchedAt.current) > 1;
+    if (!moved && !leftFieldLately()) {
+      place(finger);
+      return;
+    }
+    waiting.current = whenStill(
+      () => face()?.getBoundingClientRect().top ?? NaN,
+      () => {
+        waiting.current = null;
+        place(finger);
+      },
+    );
+  };
+  const place = (finger: number | null) => {
+    const el = face();
+    if (!el) return;
     // As it looks right now, swollen by the finger.
     const r = el.getBoundingClientRect();
     // And as it is at rest, where the menu flows back to.
@@ -100,6 +173,7 @@ function LiquidMenu({
   const onDown = (event: React.PointerEvent) => {
     held.current = false;
     clearTimeout(hold.current);
+    touchedAt.current = face()?.getBoundingClientRect().top ?? null;
     if (!actions) return;
     const { pointerId } = event;
     hold.current = window.setTimeout(() => {

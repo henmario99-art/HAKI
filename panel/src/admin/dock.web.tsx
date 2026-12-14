@@ -103,6 +103,9 @@ export function Dock() {
     background: c.bg,
     scale,
     barWidth,
+    // Mario (14/12): scrolling, the page under the bar is not bent; the bubble
+    // is still glass when touched or dragged.
+    refractRest: false,
     open,
   };
   useLayoutEffect(() => {
