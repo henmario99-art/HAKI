@@ -29,6 +29,40 @@
   <link rel="preload" href="fonts/poppins-600.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/poppins-700.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="modulepreload" href="js/main.js">
+  <!--
+    Pantalla de entrada de la app instalada (Mario, 14/12): blanca con el ícono
+    negro de la marca; aparece suave y se va suave en cuanto la tienda está
+    lista (main.js → quitarEntrada). En el navegador normal no sale.
+  -->
+  <script>
+    (function () {
+      var d = document.documentElement, p = new URLSearchParams(location.search).get("app"), prueba = false;
+      try {
+        if (p === "1") sessionStorage.setItem("haki.app", "1");
+        if (p === "0") sessionStorage.removeItem("haki.app");
+        prueba = sessionStorage.getItem("haki.app") === "1";
+      } catch (e) {}
+      var app = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true || prueba ||
+        (matchMedia("(display-mode: fullscreen)").matches && /Android/i.test(navigator.userAgent));
+      if (!app) return;
+      d.classList.add("con-entrada");
+      // Por si algo falla al cargar: nunca se queda tapando la tienda.
+      setTimeout(function () { d.classList.add("entrada-fuera"); }, 6000);
+    })();
+  </script>
+  <style>
+    .entrada { display: none; }
+    html.con-entrada .entrada {
+      position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center;
+      background: #fff; transition: opacity .4s ease;
+    }
+    /* La H del ícono de la app, en negro (assets/marca-haki.png). */
+    .entrada > * { width: 57px; height: 80px; color: #000; animation: entrada-sube .45s ease-out both; }
+    html.entrada-fuera .entrada { opacity: 0; pointer-events: none; }
+    @keyframes entrada-sube { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { .entrada > * { animation-name: entrada-aparece; } }
+    @keyframes entrada-aparece { from { opacity: 0; } to { opacity: 1; } }
+  </style>
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/escritorio.css" media="(min-width: 960px)">
 </head>
@@ -45,6 +79,7 @@
       <path fill="currentColor" d="M0 0H72L73 70H163L164 0H236L237 165L350 87H444L321 171L444 259H351L277 201L233 231V259H162L161 102H73L72 172H0V0Z"/>
     </symbol>
   </svg>
+  <div class="entrada" aria-hidden="true"><img src="assets/marca-haki.png" width="57" height="80" alt="" fetchpriority="high" decoding="sync"></div>
 
   <header class="cab" id="cab" data-modo="inicio"></header>
   <main class="pantallas" id="pantallas"></main>

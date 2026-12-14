@@ -236,6 +236,34 @@ async function arrancar() {
   });
   document.documentElement.classList.add("listo");
   if (app) iniciarBarraApp();
+  quitarEntrada();
+}
+
+/*
+  La pantalla de entrada (index.html) se va suave cuando la tienda está lista:
+  después de que el logo terminó de aparecer y, si ya viene, con la primera foto
+  pintada (sin esperarla más de 1,2 s).
+*/
+function quitarEntrada() {
+  const el = document.querySelector(".entrada");
+  const raiz = document.documentElement;
+  if (!el) return;
+  if (!raiz.classList.contains("con-entrada")) return el.remove();
+  // La foto de portada que se ve al abrir (las de carga diferida no cuentan).
+  const foto = document.querySelector('#pantallas img:not([loading="lazy"])');
+  const pintada = foto && !foto.complete
+    ? Promise.race([
+        new Promise((listo) => { foto.addEventListener("load", listo, { once: true }); foto.addEventListener("error", listo, { once: true }); }),
+        new Promise((listo) => setTimeout(listo, 1200)),
+      ])
+    : Promise.resolve();
+  const logo = new Promise((listo) => setTimeout(listo, Math.max(0, 600 - performance.now())));
+  Promise.all([pintada, logo]).then(() =>
+    requestAnimationFrame(() => {
+      raiz.classList.add("entrada-fuera");
+      setTimeout(() => el.remove(), 450);
+    })
+  );
 }
 
 iniciarInstalar(); // antes de todo: el aviso de instalar llega temprano

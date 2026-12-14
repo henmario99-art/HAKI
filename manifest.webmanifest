@@ -7,8 +7,8 @@
   "scope": "/",
   "display_override": ["fullscreen", "standalone"],
   "display": "standalone",
-  "background_color": "#111111",
-  "theme_color": "#111111",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
   "lang": "es-SV",
   "icons": [
     {
