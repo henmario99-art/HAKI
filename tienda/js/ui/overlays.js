@@ -45,7 +45,24 @@ const MOV = {
   hoja: [{ transform: "translate3d(0,100%,0)" }, { transform: "translate3d(0,0,0)" }],
 };
 
+/** App instalada: buscar, carrito y me gusta son pestañas de la barra de abajo. */
+const PESTANAS = ["buscar", "bolsa", "gustos"];
+const esPestana = (tipo) => document.documentElement.classList.contains("modo-app") && PESTANAS.includes(tipo);
+
+/** Avisa qué capa queda abierta (la barra de la app sigue a la pestaña). Una vez por cambio. */
+let aviso = false;
+function avisarCapa() {
+  if (aviso) return;
+  aviso = true;
+  queueMicrotask(() => {
+    aviso = false;
+    document.dispatchEvent(new CustomEvent("haki:capa", { detail: abierta?.tipo || null }));
+  });
+}
+
 function animar(el, tipo, entrar) {
+  // Como las pestañas de iOS: se cambia de una a otra al instante.
+  if (esPestana(tipo)) return Promise.resolve();
   if (tipo === "menu") return animarMenu(el, entrar);
   if (tipo === "buscar" || tipo === "gustos") return animarSubida(el, entrar);
   const panel = el.querySelector(".capa__panel");
@@ -148,6 +165,7 @@ export function abrir(tipo, datos) {
   el.hidden = false;
   el.setAttribute("aria-hidden", "false");
   abierta = { tipo, el };
+  avisarCapa();
   const estado = { ...(history.state || {}), capa: tipo };
   if (cambio && history.state?.capa) history.replaceState(estado, "", location.href);
   else history.pushState(estado, "", location.href);
@@ -173,7 +191,9 @@ function cerrarVisual(inmediato = false) {
   if (!abierta) return;
   const { tipo, el } = abierta;
   abierta = null;
-  document.activeElement?.blur?.();
+  avisarCapa();
+  // El campo invisible de la barra de la app guarda el teclado para el buscador.
+  if (!document.activeElement?.classList?.contains("dock-app__teclado")) document.activeElement?.blur?.();
   desbloquear();
   const fin = () => {
     if (abierta?.el === el) return; // se volvió a abrir durante el cierre

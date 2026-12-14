@@ -773,3 +773,68 @@ img { display: block; max-width: 100%; }
 /* «Guía de tallas» es más largo que «Size chart»: en una línea, alineado a la derecha. */
 .ficha__guia { justify-self: end; white-space: nowrap; }
 .pie__region { margin-top: -9px; }
+
+/* ============ App instalada (HAKI desde la pantalla de inicio) ============
+   Barra de vidrio abajo (la del admin: js/barra/) con Inicio, Buscar, Carrito
+   y Me gusta; arriba solo queda el logo (y la flecha al abrir una prenda). */
+.modo-app .cab__grupo--inicio, .modo-app .cab__btn--gustos, .modo-app .cab__btn--bolsa,
+.modo-app .cab__buscar-pc { display: none; }
+.modo-app .pantallas { padding-bottom: calc(var(--dock-h, 63px) + var(--dock-abajo, 18px) + 8px); }
+/* Buscar, Carrito y Me gusta ocupan toda la pantalla, sin la «×» ni los íconos de arriba. */
+.modo-app .capa--buscar .capa__panel, .modo-app .capa--gustos .capa__panel { top: 0; border-radius: 0; padding-top: var(--st); }
+.modo-app .capa--buscar .barra, .modo-app .capa--gustos .barra,
+.modo-app .capa--bolsa .capa__cerrar { display: none; }
+.modo-app .capa--buscar .buscar__form { margin-top: 18px; }
+.modo-app .capa__cuerpo { padding-bottom: calc(var(--dock-h, 63px) + var(--dock-abajo, 18px) + 24px); }
+.modo-app .capa--bolsa .capa__cuerpo { padding-bottom: 0; }
+.modo-app .bolsa__pie { padding-bottom: calc(var(--dock-h, 63px) + var(--dock-abajo, 18px) + 14px); }
+.modo-app .bolsa__vacia { padding-bottom: calc(var(--dock-h, 63px) + var(--dock-abajo, 18px)); }
+/* La guía de tallas sube por encima de la barra, como las hojas de iOS. */
+html[data-capa="hoja"] .dock-app, html[data-capa="menu"] .dock-app { display: none; }
+
+.dock-app {
+  position: fixed; left: 0; right: 0; bottom: var(--dock-abajo, 18px); height: var(--dock-h, 63px); z-index: 60;
+  overflow-x: clip; overflow-y: visible; pointer-events: none; /* la lente puede salirse del borde */
+}
+.dock-app__marco { position: absolute; top: 0; left: 50%; }
+.dock-app__barra { position: absolute; inset: 0; border-radius: 999px; touch-action: none; pointer-events: auto; -webkit-user-select: none; user-select: none; }
+.dock-app__vidrio, .dock-app__borde, .dock-app__brillo { position: absolute; inset: 0; border-radius: 999px; pointer-events: none; }
+.dock-app__vidrio { box-shadow: 0 0 0 .33px rgba(0,0,0,.12), 0 .5px .4px rgba(0,0,0,.12), 0 8px 26px rgba(0,0,0,.07); }
+/* El borde grueso del vidrio: vivo, nunca se atrasa con la página. */
+.dock-app__borde {
+  -webkit-backdrop-filter: blur(2px) saturate(1.8) brightness(1.06); backdrop-filter: blur(2px) saturate(1.8) brightness(1.06);
+  -webkit-mask-image: linear-gradient(to bottom, #000, transparent 8px, transparent calc(100% - 8px), #000), linear-gradient(to right, #000, transparent 14px, transparent calc(100% - 14px), #000);
+  mask-image: linear-gradient(to bottom, #000, transparent 8px, transparent calc(100% - 8px), #000), linear-gradient(to right, #000, transparent 14px, transparent calc(100% - 14px), #000);
+}
+@media (prefers-reduced-transparency: reduce) { .dock-app__vidrio { background: #fff !important; } .dock-app__borde { display: none; } }
+/* Luz en el borde, movida por el dedo y la inclinación del teléfono. */
+.dock-app__brillo {
+  z-index: 1; --haki-sa: .9; --haki-sb: .4;
+  box-shadow: inset var(--haki-sx, .7px) var(--haki-sy, 1.22px) 1px -.3px rgba(255,255,255,var(--haki-sa)), inset calc(var(--haki-sx, .7px) * -.7) calc(var(--haki-sy, 1.22px) * -.7) 1px -.3px rgba(255,255,255,var(--haki-sb));
+}
+.dock-app__capsula { position: absolute; left: 0; border-radius: 999px; background: rgba(0,0,0,.09); pointer-events: none; will-change: transform; z-index: 1; }
+.dock-app__fila { position: absolute; inset: 0; z-index: 1; color: var(--tinta); font-family: var(--sans); font-weight: 600; }
+.dock-app__tinta { clip-path: inset(50%); pointer-events: none; }
+.dock-app__lente { position: absolute; opacity: 0; pointer-events: none; }
+.dock-app__tab { appearance: none; -webkit-appearance: none; background: none; border: 0; margin: 0; cursor: pointer; touch-action: none; color: inherit; font: inherit; }
+.dock-app__tab, .dock-app__copia {
+  position: absolute; top: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 999px;
+}
+.dock-app__tab:focus { outline: none; }
+.dock-app__tab:focus-visible { outline: 2px solid currentColor; outline-offset: -5px; }
+.dock-app__icono { position: relative; display: grid; place-items: center; }
+.dock-app__icono > span:not(.dock-app__cuenta) { grid-area: 1 / 1; display: grid; }
+.dock-app__texto { white-space: nowrap; }
+.dock-app__lleno { visibility: hidden; }
+[aria-current="page"] .dock-app__lleno { visibility: visible; }
+[aria-current="page"] .dock-app__linea { visibility: hidden; }
+[data-held] .dock-app__lleno { visibility: hidden; }
+[data-held] .dock-app__linea { visibility: visible; }
+.dock-app__cuenta {
+  /* Borde blanco: así se separa de la bolsa rellena de la pestaña elegida. */
+  position: absolute; right: -8px; top: -5px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px;
+  border: 1.5px solid #fff; background: #171717; color: #fff; font: 600 9px/15px var(--sans); text-align: center;
+}
+.dock-app__cuenta[hidden] { display: none; }
+/* Toma el foco en el toque para que el buscador abra el teclado (iPhone). */
+.dock-app__teclado { position: fixed; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; font-size: 16px; border: 0; padding: 0; pointer-events: none; }

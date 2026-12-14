@@ -13,6 +13,7 @@ import { ficha } from "./pages/product.js";
 import { coleccion } from "./pages/collection.js";
 import { garantia } from "./pages/guarantee.js";
 import { montarCarruseles, moverCarrusel, marcarCargadas } from "./ui/carousel.js";
+import { esApp, iniciarBarraApp } from "./ui/barra-app.js";
 
 const reducido = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -189,6 +190,9 @@ async function arrancar() {
   if (history.state?.capa) history.replaceState({ idx: history.state.idx ?? 0 }, "", location.href);
 
   aplicarIdioma(); // antes de pintar nada
+  // App instalada: barra de vidrio abajo y la cabecera solo con el logo.
+  const app = esApp();
+  document.documentElement.classList.toggle("modo-app", app);
   pintarCabecera();
   await cargarCatalogo();
   sanearBolsa();
@@ -229,6 +233,7 @@ async function arrancar() {
     },
   });
   document.documentElement.classList.add("listo");
+  if (app) iniciarBarraApp();
 }
 
 arrancar();
