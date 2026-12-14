@@ -279,9 +279,10 @@ function WeekSummary({ date, onPick }: { date: string; onPick: (status: string) 
 /** Memoised: opening or leaving the tab does not draw its content again. */
 export const SalesScreen = memo(function SalesScreen() {
   const { state, startOrder } = useAdmin();
-  // Both follow the new day after midnight unless another one was chosen.
+  // The week follows the new day after midnight unless another was chosen.
+  // It opens on "Todos", the whole week, not today alone (Mario, 14/12).
   const [date, setDate] = useDayState();
-  const [selected, setSelected] = useDayState();
+  const [selected, setSelected] = useDayState("none");
   const [status, setStatus] = useState("");
   const days = weekDates(date);
   // Archived sales live in Perfil → Ventas archivadas.

@@ -2,6 +2,7 @@ import { router, usePathname, type Href } from "expo-router";
 import {
   Archive,
   Repeat,
+  CalendarDays,
   ChartColumn,
   Check,
   ChevronLeft,
@@ -384,6 +385,31 @@ function ListHeader({ title, action, onBack, extra }: { title: string; action?: 
   );
 }
 
+/** As in the phone app, the week is behind a button (Mario, 14/12): the list
+ * opens on the whole week, with the calendar out of the way. */
+function WeekButton({ shown, onToggle }: { shown: boolean; onToggle: () => void }) {
+  const d = useDesk();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={shown ? "Ocultar semana" : "Mostrar semana"}
+      accessibilityState={{ expanded: shown }}
+      onPress={onToggle}
+      style={(state) => ({
+        width: 36,
+        height: 36,
+        borderRadius: 18,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: shown ? d.selected : (state as { hovered?: boolean }).hovered ? d.hover : d.search,
+        opacity: state.pressed ? 0.7 : 1,
+      })}
+    >
+      <CalendarDays size={18} color={d.ink} strokeWidth={shown ? 2.2 : 1.8} />
+    </Pressable>
+  );
+}
+
 function SearchBox({ inputRef, value, onChange, placeholder }: { inputRef: React.RefObject<SearchInput | null>; value: string; onChange: (v: string) => void; placeholder: string }) {
   const d = useDesk();
   return (
@@ -611,10 +637,13 @@ function SalesList({ searchRef, listRef }: ListProps) {
   const [selected, setSelected] = useState("");
   const [status, setStatus] = useState<SalesFilter>("");
   const [query, setQuery] = useState("");
+  const [weekShown, setWeekShown] = useState(false);
   useIntent("ventas", (filter, week) => {
     setDate(week);
     setSelected("");
     setStatus(filter);
+    // Another week than this one: the calendar says which.
+    if (!weekDates(week).includes(localDate())) setWeekShown(true);
   });
   const days = weekDates(date);
   const q = query.trim().toLowerCase();
@@ -630,8 +659,8 @@ function SalesList({ searchRef, listRef }: ListProps) {
   useEffect(() => listView.set({ section: "ventas", week: date, day: selected }), [date, selected]);
   return (
     <>
-      <ListHeader title="Ventas" action={{ label: "Nuevo pedido", onPress: () => { startOrder(selected || undefined); openDetail(path, "/nuevo"); } }} />
-      <WeekStrip date={date} selected={selected} onSelect={setSelected} onChangeWeek={(next) => { setDate(next); setSelected(""); }} />
+      <ListHeader title="Ventas" extra={<WeekButton shown={weekShown} onToggle={() => setWeekShown(!weekShown)} />} action={{ label: "Nuevo pedido", onPress: () => { startOrder(selected || undefined); openDetail(path, "/nuevo"); } }} />
+      {weekShown && <WeekStrip date={date} selected={selected} onSelect={setSelected} onChangeWeek={(next) => { setDate(next); setSelected(""); }} />}
       <SearchBox inputRef={searchRef} value={query} onChange={setQuery} placeholder="Buscar cliente o pedido" />
       <Pills>
         <Pill label="Todos" selected={!status} onPress={() => setStatus("")} />
@@ -727,10 +756,12 @@ function CollectionsList({ searchRef, listRef }: ListProps) {
   // Collected orders stay in the list (they turn green); the pills only narrow it.
   const [payment, setPayment] = useState<"" | "Pendiente" | "En caja">("");
   const [query, setQuery] = useState("");
+  const [weekShown, setWeekShown] = useState(false);
   useIntent("cobros", (_, week) => {
     setDate(week);
     setSelected("");
     setPayment("");
+    if (!weekDates(week).includes(localDate())) setWeekShown(true);
   });
   const days = weekDates(date);
   const q = query.trim().toLowerCase();
@@ -745,8 +776,8 @@ function CollectionsList({ searchRef, listRef }: ListProps) {
   useEffect(() => listView.set({ section: "cobros", week: date, day: selected }), [date, selected]);
   return (
     <>
-      <ListHeader title="Cobros" />
-      <WeekStrip date={date} selected={selected} onSelect={setSelected} onChangeWeek={(next) => { setDate(next); setSelected(""); }} />
+      <ListHeader title="Cobros" extra={<WeekButton shown={weekShown} onToggle={() => setWeekShown(!weekShown)} />} />
+      {weekShown && <WeekStrip date={date} selected={selected} onSelect={setSelected} onChangeWeek={(next) => { setDate(next); setSelected(""); }} />}
       <SearchBox inputRef={searchRef} value={query} onChange={setQuery} placeholder="Buscar cliente o destino" />
       <Pills>
         {CARRIERS.map((value) => (
@@ -776,6 +807,7 @@ function ExpensesList({ searchRef, listRef }: ListProps) {
   const [selected, setSelected] = useState("");
   const [category, setCategory] = useState("");
   const [query, setQuery] = useState("");
+  const [weekShown, setWeekShown] = useState(false);
   const days = weekDates(date);
   const q = query.trim().toLowerCase();
   const weekly = state.expenses.filter((e) => days.includes(e.date));
@@ -790,8 +822,8 @@ function ExpensesList({ searchRef, listRef }: ListProps) {
   useEffect(() => listView.set({ section: "gastos", week: date, day: selected }), [date, selected]);
   return (
     <>
-      <ListHeader title="Gastos" action={{ label: "Nuevo gasto", onPress: () => openDetail(path, { pathname: "/gasto/[id]", params: { id: "nuevo" } }) }} />
-      <WeekStrip date={date} selected={selected} onSelect={setSelected} onChangeWeek={(next) => { setDate(next); setSelected(""); setCategory(""); }} />
+      <ListHeader title="Gastos" extra={<WeekButton shown={weekShown} onToggle={() => setWeekShown(!weekShown)} />} action={{ label: "Nuevo gasto", onPress: () => openDetail(path, { pathname: "/gasto/[id]", params: { id: "nuevo" } }) }} />
+      {weekShown && <WeekStrip date={date} selected={selected} onSelect={setSelected} onChangeWeek={(next) => { setDate(next); setSelected(""); setCategory(""); }} />}
       <SearchBox inputRef={searchRef} value={query} onChange={setQuery} placeholder="Buscar gasto" />
       <Pills>
         <Pill label="Todos" selected={!category} onPress={() => setCategory("")} />
