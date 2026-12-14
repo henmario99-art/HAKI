@@ -1,0 +1,298 @@
+/*
+  Idiomas de la tienda: español (predeterminado) e inglés.
+  En español se mantienen en inglés las palabras que ya lo estaban
+  (New Arrivals, Best sellers, Explore, Recently viewed, Size chart, Drop 01…).
+  Los textos de la interfaz viven aquí; los de la tienda, en data/tienda.js (español)
+  y data/tienda.en.js (inglés).
+*/
+import { tienda } from "../data/tienda.js";
+import { tiendaEn } from "../data/tienda.en.js";
+
+// HAKI: solo español por ahora (el inglés de VERUM queda abajo sin usarse).
+const CLAVE = "haki.idioma.v1";
+export const IDIOMAS = [{ id: "es", nombre: "Español" }];
+
+function leer() {
+  try {
+    const v = localStorage.getItem(CLAVE);
+    if (IDIOMAS.some((i) => i.id === v)) return v;
+  } catch {}
+  return "es";
+}
+let actual = leer();
+
+export const idioma = () => actual;
+export const nombreIdioma = (id = actual) => IDIOMAS.find((i) => i.id === id)?.nombre || id;
+
+/** Guarda el idioma y recarga en la misma página. */
+export function cambiarIdioma(id) {
+  if (id === actual) return;
+  try {
+    localStorage.setItem(CLAVE, id);
+  } catch {}
+  location.reload();
+}
+
+const TEXTOS = {
+  es: {
+    // cabecera
+    "cab.inicio": "{tienda}, inicio",
+    "cab.menu": "Abrir menú",
+    "cab.buscar": "Buscar",
+    "cab.volver": "Volver",
+    "cab.gustos": "Tus me gusta",
+    "cab.bolsa": "Carrito",
+    "cab.bolsaN": "Carrito, {n} prendas",
+    // comunes
+    cerrar: "Cerrar",
+    "fav.guardar": "Guardar en me gusta",
+    "carr.anterior": "Anterior",
+    "carr.siguiente": "Siguiente",
+    seguir: "Seguir comprando",
+    "guia.titulo": "Guía de tallas",
+    idioma: "Idioma",
+    // pie
+    "pie.servicio": "Servicio al cliente",
+    "pie.contacto": "Contáctanos",
+    "pie.escribir": "Escribir por WhatsApp",
+    "pie.envios": "Envíos y entregas",
+    "pie.cambios": "Cambios y devoluciones",
+    "pie.redes": "Redes sociales",
+    "pie.leerTerminos": "Leer los términos y condiciones",
+    "pie.leerPrivacidad": "Leer la política de privacidad",
+    "pie.leerCookies": "Leer la política de cookies",
+    "pie.reclamos": "Contacto y reclamos",
+    "pie.encomiendas": "Encomiendas",
+    "pie.domicilios": "Domicilios",
+    "pie.leerEnvios": "Leer la política de envíos",
+    "pie.leerCambios": "Leer cambios, devoluciones y garantías",
+    "pie.legal": "Información legal",
+    agotada: "Agotada",
+    "info.verTodo": "Ver envíos y cambios",
+    "pie.terminos": "Términos y condiciones",
+    "pie.privacidad": "Política de privacidad",
+    "pie.cookies": "Política de cookies",
+    "pie.prefCookies": "Preferencias de cookies",
+    // inicio
+    "portada.pausar": "Pausar video de portada",
+    "portada.reproducir": "Reproducir video de portada",
+    "inicio.marcas": "Colecciones",
+    "inicio.nuevos": "Novedades",
+    "inicio.vendidos": "Más vendidos",
+    "inicio.explorar": "Explorar",
+    "inicio.vistos": "Vistos recientemente",
+    "portada.nombre": "Portadas HAKI",
+    "portada.comprar": "Comprar: {nombre}",
+    "portada.ver": "Ver portada {n}: {nombre}",
+    "ficha.guia": "Guía de tallas",
+    "envio.falta": "Solo añade {monto} y obtendrás envío gratis",
+    "envio.listo": "¡Tienes envío gratis a todo El Salvador!",
+    "envio.desde": "Envío gratis desde {meta}",
+    "envio.titulo": "Envío estimado",
+    "envio.gratis": "GRATIS",
+    "envio.total": "Total estimado",
+    "codigo.titulo": "Código de descuento",
+    "codigo.placeholder": "Escribe tu código",
+    "codigo.aplicar": "Aplicar",
+    "codigo.revisando": "Revisando…",
+    "codigo.aplicado": "Código aplicado: envío gratis",
+    "codigo.invalido": "Código no válido",
+    "codigo.sinConexion": "No se pudo revisar el código. Puedes pedir sin él.",
+    "codigo.fila": "Código {codigo}",
+    "bolsa.sugeridas": "Añade un poco más",
+    "bolsa.cambiosTitulo": "Información del envío",
+    "bolsa.cambiosTxt": "7 días para cambios o devoluciones. Si tu talla o prenda llegan mal, los gastos del cambio corren por nuestra cuenta.",
+    // colección
+    "col.n1": "{n} prenda",
+    "col.n": "{n} prendas",
+    "col.vacia": "Pronto habrá prendas en esta colección.",
+    // ficha
+    "ficha.material": "Material",
+    "ficha.gramaje": "Gramaje del tejido",
+    "ficha.ajuste": "Ajuste",
+    "ficha.diseno": "Diseño",
+    "ficha.modelo": "Información del modelo",
+    "ficha.descPendiente": "Pronto agregaremos la descripción de esta prenda.",
+    "ficha.cambios": "Cambios",
+    "ficha.sinTallas": "Agotada",
+    "ficha.fotos": "Fotos de {nombre}",
+    "ficha.foto": "{nombre}, foto {i} de {n}",
+    "ficha.color": "Color",
+    "ficha.talla": "Talla",
+    "ficha.tallaX": "Talla {t}",
+    "ficha.agotada": ", agotada",
+    "ficha.anadir": "Añadir al carrito",
+    "ficha.elige": "Elige una talla",
+    "ficha.anadida": "Añadida al carrito",
+    "ficha.tallaAgotada": "Talla agotada",
+    "ficha.descripcion": "Descripción de la prenda",
+    "ficha.envios": "Envíos",
+    "ficha.sugeridas": "Prendas sugeridas",
+    // menú
+    "menu.nombre": "Menú",
+    "menu.cerrar": "Cerrar menú",
+    "menu.verTodo": "Ver toda la colección",
+    // buscador
+    "buscar.placeholder": "¿Qué estás buscando?",
+    "buscar.sugerencias": "Sugerencias",
+    "buscar.descubre": "Descubre categorías y colecciones",
+    "buscar.marcasAntes": "Buscar prendas de ",
+    "buscar.marcasY": " o ",
+    "buscar.marcasDespues": "",
+    "buscar.tambien": "También te puede gustar",
+    "buscar.r1": "{n} resultado",
+    "buscar.r": "{n} resultados",
+    "buscar.nada": "No encontramos prendas para «{q}».",
+    "buscar.prueba": "Prueba con el nombre o el color.",
+    // me gusta
+    "gustos.titulo": "Tus me gusta",
+    "gustos.vacio": "Aún no tienes me gusta",
+    "gustos.vacioTxt": "Toca el corazón de una prenda para guardarla aquí.",
+    // bolsa
+    "bolsa.titulo": "Tu carrito",
+    "bolsa.vacia": "Tu carrito está vacío.",
+    "bolsa.cantidad": "Cantidad",
+    "bolsa.menos": "Quitar una",
+    "bolsa.mas": "Añadir una",
+    "bolsa.quitar": "Quitar",
+    "bolsa.subtotal": "Subtotal",
+    "bolsa.nota": "Coordinamos la entrega por WhatsApp.",
+    "bolsa.pedir": "Pedir por WhatsApp",
+    // mensaje de WhatsApp
+    "wa.hola": "Hola {tienda}, quiero hacer este pedido:",
+    "wa.marca": "Marca",
+    "wa.codigo": "Código",
+    "wa.color": "Color",
+    "wa.talla": "Talla",
+    "wa.cantidad": "Cantidad",
+    "wa.precio": "Precio",
+    "wa.subtotal": "Subtotal",
+    "wa.cierre": "¿Me confirman disponibilidad y el envío?",
+    // página de envíos y cambios
+    "garantia.titulo": "Envíos y cambios",
+  },
+  en: {
+    "cab.inicio": "{tienda}, home",
+    "cab.menu": "Open menu",
+    "cab.buscar": "Search",
+    "cab.volver": "Back",
+    "cab.gustos": "Your wishlist",
+    "cab.bolsa": "Bag",
+    "cab.bolsaN": "Bag, {n} items",
+    cerrar: "Close",
+    "fav.guardar": "Save to wishlist",
+    "carr.anterior": "Previous",
+    "carr.siguiente": "Next",
+    seguir: "Continue shopping",
+    "guia.titulo": "Size guide",
+    idioma: "Language",
+    "pie.servicio": "Customer service",
+    "pie.contacto": "Contact us",
+    "pie.escribir": "Message us on WhatsApp",
+    "pie.envios": "Shipping & delivery",
+    "pie.cambios": "Exchanges & refunds",
+    "pie.garantia": "Authenticity guarantee",
+    "pie.legal": "Legal information",
+    "pie.terminos": "Terms & conditions",
+    "pie.privacidad": "Privacy policy",
+    "pie.cookies": "Cookie policy",
+    "pie.prefCookies": "Cookie preferences",
+    "portada.pausar": "Pause cover video",
+    "portada.reproducir": "Play cover video",
+    "inicio.marcas": "Brands",
+    "col.n1": "{n} item",
+    "col.n": "{n} items",
+    "col.vacia": "New pieces are coming to this collection soon.",
+    "ficha.material": "Material",
+    "ficha.gramaje": "Fabric weight",
+    "ficha.ajuste": "Fit",
+    "ficha.diseno": "Design",
+    "ficha.modelo": "Model info",
+    "ficha.descPendiente": "Official description coming soon.",
+    "ficha.fotos": "Photos of {nombre}",
+    "ficha.foto": "{nombre}, photo {i} of {n}",
+    "ficha.color": "Colour",
+    "ficha.talla": "Size",
+    "ficha.tallaX": "Size {t}",
+    "ficha.agotada": ", sold out",
+    "ficha.anadir": "Add to bag",
+    "ficha.elige": "Choose a size",
+    "ficha.anadida": "Added to bag",
+    "ficha.tallaAgotada": "Size sold out",
+    "ficha.descripcion": "Product description",
+    "ficha.envios": "Shipping",
+    "ficha.sugeridas": "You may also like",
+    "menu.nombre": "Menu",
+    "menu.cerrar": "Close menu",
+    "menu.verTodo": "View the whole collection",
+    "buscar.placeholder": "What are you looking for?",
+    "buscar.sugerencias": "Suggestions",
+    "buscar.descubre": "Discover categories and collections",
+    "buscar.marcasAntes": "Search for ",
+    "buscar.marcasY": " or ",
+    "buscar.marcasDespues": " pieces",
+    "buscar.tambien": "You may also like",
+    "buscar.r1": "{n} result",
+    "buscar.r": "{n} results",
+    "buscar.nada": "We couldn't find anything for “{q}”.",
+    "buscar.prueba": "Try the name, the brand or the code.",
+    "gustos.titulo": "Your wishlist",
+    "gustos.vacio": "Your wishlist is empty",
+    "gustos.vacioTxt": "Tap the heart on any piece to save it here.",
+    "bolsa.titulo": "Your bag",
+    "bolsa.vacia": "Your bag is empty.",
+    "bolsa.cantidad": "Quantity",
+    "bolsa.menos": "Remove one",
+    "bolsa.mas": "Add one",
+    "bolsa.quitar": "Remove",
+    "bolsa.subtotal": "Subtotal",
+    "bolsa.nota": "We arrange delivery over WhatsApp.",
+    "bolsa.pedir": "Order on WhatsApp",
+    "wa.hola": "Hi {tienda}, I'd like to place this order:",
+    "wa.marca": "Brand",
+    "wa.codigo": "Code",
+    "wa.color": "Colour",
+    "wa.talla": "Size",
+    "wa.cantidad": "Quantity",
+    "wa.precio": "Price",
+    "wa.subtotal": "Subtotal",
+    "wa.cierre": "Could you confirm availability and shipping?",
+    "garantia.titulo": "Authenticity guarantee",
+  },
+};
+
+/** Texto de la interfaz en el idioma actual; {clave} se reemplaza con vars. */
+export function t(clave, vars = {}) {
+  const s = TEXTOS[actual][clave] ?? TEXTOS.es[clave] ?? clave;
+  return s.replace(/\{(\w+)\}/g, (_, k) => (k in vars ? vars[k] : `{${k}}`));
+}
+
+/** Plural sencillo: t(n === 1 ? uno : varios). */
+export const tn = (n, uno, varios) => t(n === 1 ? uno : varios, { n });
+
+// ---------- textos de la tienda en inglés ----------
+function mezclar(destino, origen) {
+  for (const [k, v] of Object.entries(origen)) {
+    if (v && typeof v === "object" && !Array.isArray(v) && destino[k] && typeof destino[k] === "object" && !Array.isArray(destino[k]))
+      mezclar(destino[k], v);
+    else destino[k] = v;
+  }
+}
+
+/** Antes de pintar: si el idioma es inglés, pasa los textos de la tienda a inglés. */
+export function aplicarIdioma() {
+  document.documentElement.lang = actual;
+  if (actual !== "en") return;
+  const { descripciones, categorias, ...resto } = tiendaEn;
+  mezclar(tienda, resto);
+  if (categorias) tienda.categorias.forEach((c) => (c.nombre = categorias[c.slug] ?? c.nombre));
+}
+
+/** Descripciones de prenda en inglés (si existen) para el catálogo cargado. */
+export function descripcionesEn(prendas) {
+  if (actual !== "en") return;
+  for (const p of prendas) {
+    const d = tiendaEn.descripciones?.[p.id];
+    if (d) p.descripcion = d;
+  }
+}

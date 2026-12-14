@@ -30,6 +30,13 @@ const copy = (from, to) => {
 };
 for (const f of [...files, ...DIRS]) if (fs.existsSync(path.join(root, f))) copy(path.join(root, f), path.join(out, f));
 
+// Tienda nueva (diciembre 2026): tienda/ va a la raíz y su index.html reemplaza
+// al anterior. Las páginas de información (términos, privacidad, cookies,
+// envíos, cambios, reclamos, encomiendas, domicilios) siguen siendo las de antes.
+const tienda = path.join(root, 'tienda');
+if (site !== 'panel' && fs.existsSync(tienda))
+  for (const f of fs.readdirSync(tienda)) if (!f.startsWith('.')) copy(path.join(tienda, f), path.join(out, f));
+
 if (site === 'panel')
   fs.writeFileSync(path.join(out, '_redirects'), '/  /admin-nuevo/  302!\n/admin  /admin-nuevo/  302!\n/admin/*  /admin-nuevo/  302!\n/admin-nuevo/*  /admin-nuevo/index.html  200\n');
 if (site === 'tienda') {
