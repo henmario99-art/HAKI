@@ -611,7 +611,10 @@ img { display: block; max-width: 100%; }
 .bolsa__total span { font: 600 15px/24px var(--sans); }
 .bolsa__total strong { font: 600 17px/24px var(--sans); }
 .bolsa__nota { margin-top: 12px; font: 400 12px/18px var(--sans); color: #666; }
+.bolsa__estado { margin-top: 12px; font: 400 13px/1.4 var(--sans); color: var(--gris); }
+.bolsa__estado:empty { display: none; }
 .bolsa__pedir {
+  width: 100%;
   display: flex; align-items: center; justify-content: center; gap: 10px; height: 52px; margin-top: 35px;
   border-radius: 8px; background: var(--tinta); color: #fff; font: 600 15px/1 var(--sans);
   transition: transform .12s ease;

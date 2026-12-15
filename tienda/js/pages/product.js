@@ -4,6 +4,7 @@ import {
   prenda, variante, todas, seccion, precioHtml, tallasOrdenadas, disponible, agotada,
 } from "../catalog.js";
 import { agregar } from "../store.js";
+import { comprobarDisponibilidad } from "../availability.js";
 import { t } from "../i18n.js";
 import { icon } from "../ui/icons.js";
 
@@ -138,12 +139,32 @@ export function ficha({ id, query }) {
       });
     });
 
-    btn.addEventListener("click", () => {
+    let comprobando = false;
+    btn.addEventListener("click", async () => {
+      if (comprobando) return;
       if (!talla) return avisar(t("ficha.elige"), "is-aviso");
-      if (agregar(p.id, v.id, talla)) {
-        avisar(t("ficha.anadida"), "is-ok");
-        document.dispatchEvent(new CustomEvent("verum:agregado"));
-      } else avisar(t("ficha.tallaAgotada"), "is-aviso");
+      const seleccion = { codigo: v.codigo || p.codigo, talla, variante: v.id };
+      comprobando = true;
+      clearTimeout(temporizador);
+      btn.disabled = true;
+      txt.textContent = t("stock.revisando");
+      try {
+        const estado = await comprobarDisponibilidad([seleccion]);
+        // Cambiar de color o talla durante la consulta cancela la selección anterior.
+        if (v.id !== seleccion.variante || talla !== seleccion.talla) {
+          ponerBoton();
+          return;
+        }
+        if (estado !== "disponible") {
+          avisar(t(estado === "agotada" ? "ficha.tallaAgotada" : "stock.sinConexion"), "is-aviso");
+        } else if (agregar(p.id, seleccion.variante, seleccion.talla)) {
+          avisar(t("ficha.anadida"), "is-ok");
+          document.dispatchEvent(new CustomEvent("verum:agregado"));
+        } else avisar(t("ficha.tallaAgotada"), "is-aviso");
+      } finally {
+        comprobando = false;
+        btn.disabled = agotada(v);
+      }
     });
 
     // Galería: indicador activo al deslizar.

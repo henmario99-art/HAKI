@@ -4,6 +4,7 @@
   La página de fondo se bloquea sin saltar de posición.
 */
 import { tienda } from "../../data/tienda.js";
+import { comprobarDisponibilidad } from "../availability.js";
 import {
   porCategoria, seccion, buscarTarjetas, variante, precio, precioHtml, urlPrenda, tarjetasDe, todas,
 } from "../catalog.js";
@@ -377,6 +378,48 @@ function tocarFavorito(b) {
     .finished.then(pintarGustos, pintarGustos);
 }
 
+let comprobandoPedido = false;
+const seleccionBolsa = () => lineas().map((l) => ({
+  codigo: l.v.codigo || l.p.codigo, talla: l.talla, cantidad: l.cantidad,
+}));
+async function pedirConDisponibilidad(boton) {
+  if (comprobandoPedido) return;
+  const seleccion = seleccionBolsa();
+  if (!seleccion.length) return;
+  const firma = JSON.stringify(seleccion);
+  comprobandoPedido = true;
+  boton.disabled = true;
+  const avisar = (clave) => {
+    const estado = capas.bolsa.querySelector("[data-disponibilidad]");
+    if (estado) estado.textContent = t(clave);
+  };
+  avisar("stock.revisando");
+  // Reservar la pestaña durante el gesto evita el bloqueo tras el await.
+  // Sigue en blanco y sin opener hasta confirmar las tallas.
+  let ventana = null;
+  try {
+    ventana = window.open("about:blank", "_blank");
+    if (ventana) ventana.opener = null;
+  } catch { /* con ventanas bloqueadas, usar la pestaña actual */ }
+  try {
+    const estado = await comprobarDisponibilidad(seleccion);
+    const cambio = firma !== JSON.stringify(seleccionBolsa());
+    if (estado !== "disponible" || cambio) {
+      if (ventana && !ventana.closed) ventana.close();
+      avisar(cambio ? "stock.carritoCambio" : estado === "agotada" ? "stock.carritoAgotado" : "stock.sinConexion");
+      return;
+    }
+    const url = urlWhatsApp();
+    if (ventana) {
+      if (!ventana.closed) ventana.location.replace(url);
+    } else window.location.assign(url);
+    avisar("stock.confirmado");
+  } finally {
+    comprobandoPedido = false;
+    if (boton.isConnected) boton.disabled = false;
+  }
+}
+
 function pintarBolsa() {
   const el = capas.bolsa;
   const ls = lineas();
@@ -431,7 +474,8 @@ function pintarBolsa() {
       <div class="bolsa__total bolsa__total--chico"><span>${t("envio.titulo")}</span><span class="${tt.gratis ? "is-gratis" : ""}">${tt.gratis ? t("envio.gratis") : precio(tt.envio)}</span></div>
       ${descuento.valido ? `<div class="bolsa__total bolsa__total--chico"><span>${esc(t("codigo.fila", { codigo: descuento.codigo }))}</span><span class="is-gratis">${t("envio.gratis")}</span></div>` : ""}
       <div class="bolsa__total"><span>${t("envio.total")}</span><strong>${precio(tt.total)}</strong></div>
-      <a class="bolsa__pedir" href="${esc(urlWhatsApp())}" target="_blank" rel="noopener">${icon.whatsapp}<span>${t("bolsa.pedir")}</span></a>
+      <p class="bolsa__estado" data-disponibilidad role="status" aria-live="polite"></p>
+      <button class="bolsa__pedir" type="button" data-accion="pedir">${icon.whatsapp}<span>${t("bolsa.pedir")}</span></button>
     </div>`;
   const lista = cuerpo.querySelector(".bolsa__lista");
   if (lista) lista.scrollTop = antes.lista;
@@ -571,6 +615,7 @@ export function iniciarCapas() {
     const b = e.target.closest("[data-accion]");
     if (!b) return;
     const accion = b.dataset.accion;
+    if (accion === "pedir") { pedirConDisponibilidad(b); return; }
     if (accion === "cerrar-capa") cerrar();
     if (accion === "acc") alternarDesplegable(b);
     if (accion === "abrir-capa") abrir(b.dataset.capa);
