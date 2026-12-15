@@ -170,7 +170,8 @@ html { background: #fff; scrollbar-gutter: stable; }
 .card-c__foto, .card-g__foto { aspect-ratio: 4 / 5; }
 .carr.is-completo .carr__ctrl { display: none; }
 .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 34px; }
-.card-c__nombre, .card-g__nombre { min-height: 40px; font-size: 14px; line-height: 20px; }
+.card-c__nombre { min-height: 40px; font-size: 14px; line-height: 20px; }
+.card-g__nombre { font-size: 14px; line-height: 20px; }
 .card-c__precio, .card-g__precio { font-size: 14px; line-height: 20px; }
 .card-g__detalle { font-size: 12px; line-height: 16px; }
 .card-c__link:hover .card-c__nombre, .card-g__link:hover .card-g__nombre {
