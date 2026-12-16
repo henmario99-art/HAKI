@@ -54,6 +54,19 @@ test("HTTP fallido, JSON inválido y timeout se pueden volver a intentar", async
   await conFetch(async () => respuesta({ "AOTF-03": { M: 2 } }), async () =>
     assert.equal(await comprobarDisponibilidad(seleccion), "disponible"));
 });
+test("con una sola unidad de la prenda no se aceptan dos", async () => {
+  await conFetch(async () => respuesta({ "YLAC-01": { S: 0, L: 1 }, "AOTF-03": { S: 2, M: 2 } }), async () => {
+    assert.equal(await comprobarDisponibilidad([{ codigo: "YLAC-01", talla: "L", cantidad: 1 }]), "disponible");
+    assert.equal(await comprobarDisponibilidad([{ codigo: "YLAC-01", talla: "L", cantidad: 2 }]), "insuficiente");
+    // Nivel 2 no dice cuántas quedan: no se bloquea por cantidad.
+    assert.equal(await comprobarDisponibilidad([{ codigo: "AOTF-03", talla: "M", cantidad: 5 }]), "disponible");
+  });
+});
+test("una talla agotada pesa más que la cantidad", async () => {
+  await conFetch(async () => respuesta({ "YLAC-01": { L: 1 }, "ARG": { M: 0 } }), async () =>
+    assert.equal(await comprobarDisponibilidad([
+      { codigo: "YLAC-01", talla: "L", cantidad: 3 }, { codigo: "ARG", talla: "M" }]), "agotada"));
+});
 test("una selección vacía o sin código no consulta ni se acepta", async () => {
   await conFetch(async () => { throw Error("no debe consultar"); }, async () => {
     assert.equal(await comprobarDisponibilidad([]), "sin-conexion");
@@ -63,7 +76,7 @@ test("una selección vacía o sin código no consulta ni se acepta", async () =>
 
 const productSource = readFileSync(new URL("../tienda/js/pages/product.js", import.meta.url), "utf8")
   .replace(/^import\b[\s\S]*?;\r?\n/gm, "").replace(/^export /gm, "");
-function montarFicha(consultar) {
+function montarFicha(consultar, enCarrito = []) {
   const clase = { remove() {}, add() {}, toggle() {} };
   const txt = { textContent: "" }, handlers = {}, sizes = {};
   const btn = { classList: clase, offsetWidth: 0, disabled: false, querySelector: () => txt,
@@ -80,7 +93,7 @@ function montarFicha(consultar) {
     tienda: { nombre: "HAKI", textos: { envios: [], cambios: [] } }, prenda: () => p,
     variante: () => v, todas: () => [], seccion: () => [], precioHtml: () => "", tallasOrdenadas: () => ["S", "M"],
     disponible: () => true, agotada: () => false, agregar: (...args) => { agregadas.push(args); return true; },
-    comprobarDisponibilidad: consultar, t: (k) => k, icon: {}, esc: String, imagen: () => "",
+    comprobarDisponibilidad: consultar, lineas: () => enCarrito, t: (k) => k, icon: {}, esc: String, imagen: () => "",
     botonFavorito: () => "", tarjetaSugerida: () => "", desplegable: () => "", parrafos: () => "", pie: () => "",
     matchMedia: () => ({ matches: true }), document: { dispatchEvent() {} }, CustomEvent: class {},
     setTimeout: () => 1, clearTimeout() {},
@@ -107,6 +120,15 @@ test("la ficha permite la talla verificada y evita doble toque durante la consul
   assert.equal(consultas, 1);
   assert.equal(ui.agregadas.length, 1);
   assert.equal(ui.agregadas[0][2], "M");
+});
+test("la ficha suma lo que ya está en el carrito y avisa si era la última unidad", async () => {
+  let pedida;
+  const ui = montarFicha(async (sel) => { pedida = sel[0]; return "insuficiente"; },
+    [{ p: { codigo: "AOTF-03" }, v: { codigo: "AOTF-03" }, talla: "S", cantidad: 1 }]);
+  await ui.tocar();
+  assert.equal(pedida.cantidad, 2);
+  assert.equal(ui.agregadas.length, 0);
+  assert.equal(ui.txt.textContent, "stock.ultimaUnidad");
 });
 test("cambiar de talla mientras se verifica cancela la selección anterior", async () => {
   let resolver;
@@ -140,6 +162,15 @@ test("el pedido agotado o sin conexión no abre WhatsApp y cierra la pestaña re
     assert.equal(ui.navegaciones.length, 0);
     assert.equal(ui.ventana.closed, true);
   }
+});
+test("el pedido con más unidades de las que quedan no abre WhatsApp y lo explica", async () => {
+  let pedida;
+  const ui = montarPedido(async (sel) => { pedida = sel; return "insuficiente"; });
+  await ui.pedir();
+  assert.equal(pedida[0].cantidad, 1);
+  assert.equal(ui.navegaciones.length, 0);
+  assert.equal(ui.ventana.closed, true);
+  assert.equal(ui.estado.textContent, "stock.carritoUltima");
 });
 test("el pedido disponible navega una vez y quita el opener de la pestaña", async () => {
   const ui = montarPedido(async () => "disponible");

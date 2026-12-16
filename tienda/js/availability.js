@@ -15,9 +15,15 @@ function inventarioActual() {
   }
   return pendiente;
 }
-/** Los niveles públicos 0/1/2 indican disponibilidad, no cantidades exactas. */
+/**
+  Los niveles públicos 0/1/2 indican disponibilidad, no cantidades exactas:
+  0 agotada, 1 queda una sola unidad de toda la prenda, 2 hay más de una.
+  Con nivel 1, pedir más de una unidad de ese código (sumando tallas) devuelve «insuficiente».
+*/
 export async function comprobarDisponibilidad(lineas) {
-  const seleccion = lineas.map(({ codigo, talla }) => ({ codigo, talla }));
+  const seleccion = lineas.map(({ codigo, talla, cantidad }) => ({
+    codigo, talla, cantidad: Number.isInteger(cantidad) && cantidad > 0 ? cantidad : 1,
+  }));
   if (!seleccion.length || seleccion.some((l) => !l.codigo || !l.talla)) return "sin-conexion";
   try {
     const inventario = await inventarioActual();
@@ -26,7 +32,12 @@ export async function comprobarDisponibilidad(lineas) {
         ? inventario[codigo][talla] : null);
     // Una respuesta incompleta nunca equivale a stock cero ni a talla disponible.
     if (niveles.some((n) => n !== 0 && n !== 1 && n !== 2)) return "sin-conexion";
-    return niveles.some((n) => n === 0) ? "agotada" : "disponible";
+    if (niveles.some((n) => n === 0)) return "agotada";
+    const pedidas = new Map();
+    seleccion.forEach(({ codigo, cantidad }, i) => {
+      if (niveles[i] === 1) pedidas.set(codigo, (pedidas.get(codigo) || 0) + cantidad);
+    });
+    return [...pedidas.values()].some((n) => n > 1) ? "insuficiente" : "disponible";
   } catch {
     return "sin-conexion";
   }

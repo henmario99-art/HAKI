@@ -406,7 +406,8 @@ async function pedirConDisponibilidad(boton) {
     const cambio = firma !== JSON.stringify(seleccionBolsa());
     if (estado !== "disponible" || cambio) {
       if (ventana && !ventana.closed) ventana.close();
-      avisar(cambio ? "stock.carritoCambio" : estado === "agotada" ? "stock.carritoAgotado" : "stock.sinConexion");
+      const aviso = { agotada: "stock.carritoAgotado", insuficiente: "stock.carritoUltima" }[estado];
+      avisar(cambio ? "stock.carritoCambio" : aviso || "stock.sinConexion");
       return;
     }
     const url = urlWhatsApp();

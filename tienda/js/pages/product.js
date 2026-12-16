@@ -3,7 +3,7 @@ import { tienda } from "../../data/tienda.js";
 import {
   prenda, variante, todas, seccion, precioHtml, tallasOrdenadas, disponible, agotada,
 } from "../catalog.js";
-import { agregar } from "../store.js";
+import { agregar, lineas } from "../store.js";
 import { comprobarDisponibilidad } from "../availability.js";
 import { t } from "../i18n.js";
 import { icon } from "../ui/icons.js";
@@ -143,7 +143,11 @@ export function ficha({ id, query }) {
     btn.addEventListener("click", async () => {
       if (comprobando) return;
       if (!talla) return avisar(t("ficha.elige"), "is-aviso");
-      const seleccion = { codigo: v.codigo || p.codigo, talla, variante: v.id };
+      const codigo = v.codigo || p.codigo;
+      // Lo que ya hay en el carrito de esta prenda cuenta: con una sola unidad no se añade otra.
+      const enCarrito = lineas().filter((l) => (l.v.codigo || l.p.codigo) === codigo)
+        .reduce((n, l) => n + l.cantidad, 0);
+      const seleccion = { codigo, talla, variante: v.id, cantidad: enCarrito + 1 };
       comprobando = true;
       clearTimeout(temporizador);
       btn.disabled = true;
@@ -156,7 +160,8 @@ export function ficha({ id, query }) {
           return;
         }
         if (estado !== "disponible") {
-          avisar(t(estado === "agotada" ? "ficha.tallaAgotada" : "stock.sinConexion"), "is-aviso");
+          const aviso = { agotada: "ficha.tallaAgotada", insuficiente: "stock.ultimaUnidad" }[estado];
+          avisar(t(aviso || "stock.sinConexion"), "is-aviso");
         } else if (agregar(p.id, seleccion.variante, seleccion.talla)) {
           avisar(t("ficha.anadida"), "is-ok");
           document.dispatchEvent(new CustomEvent("verum:agregado"));
