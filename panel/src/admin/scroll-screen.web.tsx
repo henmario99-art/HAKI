@@ -19,8 +19,6 @@ import type { ScrollScreenProps } from "./scroll-screen";
 /** Length of the scroll indicator and how far it stays from what limits it. */
 const THUMB = 40;
 const AIR = 10;
-/** How far below the header its veil fades out (pt). */
-const TAIL = 34;
 /** Scroll that brings the glass in, once the list passes under the header. */
 const COMES = 22;
 /** Scroll that takes the tail of the header away (pt). */
@@ -47,51 +45,18 @@ const CHIPS_GO = 16;
 const DISSOLVES = 30;
 const RESTS = 750;
 
-const mask = (stops: string) => ({
-  maskImage: `linear-gradient(to bottom, ${stops})`,
-  WebkitMaskImage: `linear-gradient(to bottom, ${stops})`,
-});
-const blur = (size: number) => ({
-  backdropFilter: `blur(${size}px)`,
-  WebkitBackdropFilter: `blur(${size}px)`,
-});
-
-/** `#000` until `from` points before the end, and from there to nothing at `to`
- * points before it, without a corner anywhere the eye could catch. */
-const dies = (from: number, to: number) =>
-  [
-    [0, 100],
-    [0.2, 90],
-    [0.4, 65],
-    [0.6, 35],
-    [0.8, 10],
-    [1, 0],
-  ]
-    .map(
-      ([at, left]) =>
-        `rgba(0,0,0,${left / 100}) calc(100% - ${from + (to - from) * at}px)`,
-    )
-    .join(", ");
-
-/** Blurs more towards the top, under a wash of the page's own colour: none of
- * the list shows at the very top, where the page ends under the status bar and
- * anything would be cut in a straight line. */
-function EdgeGlass({ background }: { background: string }) {
-  const layer = { position: "absolute", inset: 0 } as const;
-  const wash = (amount: number) =>
-    `color-mix(in srgb, ${background} ${amount}%, transparent)`;
-  const at = (before: number) => `calc(100% - ${before}px)`;
+/** Mario (17/12): no blur or veil under the header, only the page's own
+ * colour over the list and a thin dividing line at its foot. */
+function EdgeGlass({ background, ink }: { background: string; ink: string }) {
   return (
-    <>
-      <div style={{ ...layer, ...blur(1.5), ...mask(dies(TAIL - 8, 0)) }} />
-      <div style={{ ...layer, ...blur(6), ...mask(dies(TAIL + 6, 12)) }} />
-      <div
-        style={{
-          ...layer,
-          backgroundImage: `linear-gradient(to bottom, ${background}, ${wash(97)} ${at(TAIL + 30)}, ${wash(88)} ${at(TAIL + 6)}, ${wash(72)} ${at(TAIL - 4)}, ${wash(48)} ${at(TAIL - 13)}, ${wash(24)} ${at(TAIL - 21)}, ${wash(8)} ${at(TAIL - 28)}, ${wash(0)})`,
-        }}
-      />
-    </>
+    <div
+      style={{
+        position: "absolute",
+        inset: 0,
+        backgroundColor: background,
+        borderBottom: `0.5px solid color-mix(in srgb, ${ink} 14%, transparent)`,
+      }}
+    />
   );
 }
 
@@ -347,15 +312,14 @@ export function ScrollScreen({
           position: "absolute",
           left: 0,
           right: 0,
-          bottom: -TAIL,
-          height:
-            (hasBar ? barHeight : Math.min(height, topInset + retained)) + TAIL,
+          bottom: 0,
+          height: hasBar ? barHeight : Math.min(height, topInset + retained),
           zIndex: -1,
           pointerEvents: "none",
           visibility: "hidden",
         }}
       >
-        <EdgeGlass background={background} />
+        <EdgeGlass background={background} ink={ink} />
       </div>
   );
   const own = (style?: ViewStyle) => (

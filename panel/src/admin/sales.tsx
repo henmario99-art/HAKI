@@ -74,24 +74,15 @@ const STATUS_VIVID: Record<keyof typeof statusAppearance, string> = {
 };
 /** A row laid out like a WhatsApp chat, as the garments of Inventario. */
 const ROW = { height: 74, avatar: 51, edge: 18, gap: 11, right: 15 };
-/** Channel labels: solid color, white bold text (like the "Nuevo cliente" tag). */
-const channelAppearance = {
-  WhatsApp: { bg: "rgba(47,165,78,0.16)", ink: "#23803B" },
-  Instagram: { bg: "rgba(214,51,108,0.16)", ink: "#B92558" },
-  Messenger: { bg: "rgba(47,123,234,0.16)", ink: "#2563C4" },
-};
-
-/** "2 prendas · Metrogalerías · [Instagram]" with the channel highlighted. */
+/** "2 prendas · Metrogalerías · Instagram": the channel without a colour of
+ * its own (Mario, 17/12). */
 export function OrderSubline({ order, size = 14, color }: { order: Order; size?: number; color: string }) {
   const qty = order.items.reduce((n, i) => n + i.quantity, 0);
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 6, minWidth: 0, flexShrink: 1 }}>
       <T size={size} color={color} lines={1} style={{ flexShrink: 1 }}>
-        {`${order.exchangeOf ? "Cambio · " : ""}${qty} ${qty === 1 ? "prenda" : "prendas"}${order.destination ? ` · ${order.destination}` : ""} ·`}
+        {`${order.exchangeOf ? "Cambio · " : ""}${qty} ${qty === 1 ? "prenda" : "prendas"}${order.destination ? ` · ${order.destination}` : ""}${order.channel ? ` · ${order.channel}` : ""}`}
       </T>
-      <View style={{ backgroundColor: channelAppearance[order.channel].bg, borderRadius: 5, paddingHorizontal: 7, paddingVertical: 0 }}>
-        <T size={size - 3} weight="600" color={channelAppearance[order.channel].ink}>{order.channel}</T>
-      </View>
     </View>
   );
 }

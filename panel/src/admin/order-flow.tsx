@@ -9,14 +9,23 @@ import {
 } from "@/admin/icons";
 import { router } from "expo-router";
 import { useState } from "react";
-import { ScrollView, TextInput, View } from "react-native";
+import { ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
+import Animated, {
+  runOnJS,
+  useAnimatedReaction,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  type SharedValue,
+} from "react-native-reanimated";
 import { BAR_BUTTON, TITLE } from "./bar-button";
 import { CartSheet } from "./cart-sheet";
 import { DesktopDraftPane } from "./desktop/order-pane";
 import { useDesktopWeb } from "./desktop/use-desktop";
-import { headerFade, titleFade } from "./list-row";
-import { money, mostStockFirst, type Product, garmentName } from "./model";
-import { MotionPressable as Pressable } from "./motion";
+import { headerFade, listRowStyle, titleFade } from "./list-row";
+import { money, mostStockFirst, SIZES, type Product, garmentName } from "./model";
+import { MotionPressable as Pressable, useMotion } from "./motion";
 import { MotionSheet, withinScreen } from "./motion-sheet";
 import { NewOrderForm } from "./order-form";
 import { Round, useCart, useGarmentPanel, useLook } from "./order-parts";
@@ -30,7 +39,6 @@ import {
   type PickerFilter,
 } from "./product-filters";
 import { useAdmin, usePalette } from "./store";
-import { stripFill } from "./week";
 import {
   Empty,
   IconButton,
@@ -71,6 +79,8 @@ function GarmentsScreen() {
   const shown = useProgressive(products.length, 9);
   const some = cart.count > 0;
   const page = c.bg;
+  // One row swiped open at a time.
+  const swiped = useSharedValue("");
   return (
     <View style={[{ flex: 1 }, withinScreen]}>
       <Screen
@@ -199,21 +209,15 @@ function GarmentsScreen() {
             </ScrollView>
         }
       >
-        <View
-          style={{
-            paddingHorizontal: 14,
-            paddingTop: 4,
-            gap: 9,
-            paddingBottom: some ? 118 : 60,
-          }}
-        >
+        <View style={{ paddingTop: 2, paddingBottom: some ? 118 : 60 }}>
           {products.slice(0, shown).map((p) => (
-            <GarmentCard
+            <GarmentRow
               key={p.id}
               product={p}
               price={cart.unit(p)}
               chosen={cart.inOrder(p)}
-              onPress={() => panel.open(p)}
+              open={swiped}
+              onAdd={() => panel.open(p)}
             />
           ))}
         </View>
@@ -240,73 +244,164 @@ function GarmentsScreen() {
   );
 }
 
-function GarmentCard({
+/** How far a row moves to show "Añadir" (pt). */
+const ACTION = 90;
+/** The rows of Inventario (inventory.tsx), the same size and in the same
+ * order: like WhatsApp chats. A tap, or a swipe to the left, adds it. */
+const ROW = { height: 74, avatar: 51, edge: 18, gap: 11, right: 15 };
+
+function GarmentRow({
   product: p,
   price,
   chosen,
-  onPress,
+  open,
+  onAdd,
 }: {
   product: Product;
   price: number;
   chosen: number;
-  onPress: () => void;
+  open: SharedValue<string>;
+  onAdd: () => void;
 }) {
   const look = useLook();
   const c = usePalette();
+  const { animate } = useMotion();
+  const id = p.id;
+  const x = useSharedValue(0);
+  // The press that ends a swipe is not a tap.
+  const swiped = useSharedValue(false);
+  const settle = (to: number) => {
+    "worklet";
+    x.set(animate ? withSpring(to, { duration: 320, dampingRatio: 1 }) : to);
+  };
+  useAnimatedReaction(
+    () => open.get() === id,
+    (isOpen, wasOpen) => {
+      if (!isOpen && wasOpen) settle(0);
+    },
+  );
+  const pan = usePanGesture({
+    activeOffsetX: [-10, 10],
+    failOffsetY: [-10, 10],
+    shouldCancelWhenOutside: false,
+    // @ts-expect-error accepted at run time, missing from the public types.
+    touchAction: "pan-y",
+    onBegin: () => {
+      swiped.set(false);
+      if (open.get() !== id) open.set("");
+    },
+    onActivate: () => {
+      swiped.set(true);
+      open.set(id);
+    },
+    onUpdate: ({ translationX }) => {
+      const to = Math.min(0, translationX);
+      // Past the action it follows with resistance.
+      x.set(to < -ACTION ? -ACTION + (to + ACTION) * 0.25 : to);
+    },
+    onDeactivate: ({ velocityX }) => {
+      // Far enough, or quick enough: it is added, and the row comes back.
+      const adds = velocityX < -400 || x.get() < -ACTION / 2;
+      settle(0);
+      open.set("");
+      if (adds) runOnJS(onAdd)();
+    },
+  });
+  const strip = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
+  const action = useAnimatedStyle(() => ({
+    opacity: Math.min(1, -x.get() / 8),
+    transform: [{ translateX: x.get() > -1 ? 500 : ACTION + x.get() }],
+  }));
+  const sizes = SIZES.filter((s) => p.stock[s] > 0).join(", ");
   return (
-    <Pressable
-      motionKind="card"
-      accessibilityRole="button"
-      accessibilityLabel={`Elegir ${p.name}, ${money(price)}${chosen ? `, ${chosen} en el pedido` : ""}`}
-      onPress={onPress}
-      style={{
-        height: 76,
-        borderRadius: 20,
-        borderCurve: "continuous",
-        backgroundColor: stripFill(c.dark),
-        flexDirection: "row",
-        alignItems: "center",
-        paddingLeft: 8,
-        paddingRight: 12,
-        gap: 12,
-      }}
-    >
-      <Photo square uri={p.images?.[0]} index={p.photos[0]} size={60} />
-      <T size={15} weight="600" lines={2} style={{ flex: 1 }}>
-        {garmentName(p.name)}
-      </T>
-      <View style={{ height: 52, alignItems: "flex-end", justifyContent: "space-between" }}>
-      <View style={[space.row, { gap: 6, paddingRight: 2 }]}>
-      {price < p.price && (
-        <T size={12} color={c.muted} style={{ textDecorationLine: "line-through" }}>
-          {money(p.price)}
-        </T>
-      )}
-      <T size={13} weight="600">
-        {money(price)}
-      </T>
-      </View>
-      <View
-        style={{
-          width: 26,
-          height: 26,
-          borderRadius: 13,
-          backgroundColor: chosen ? look.picked : look.add,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
+    <View style={[listRowStyle, { height: ROW.height, overflow: "hidden" }]}>
+      <Animated.View
+        style={[
+          {
+            position: "absolute",
+            top: 0,
+            bottom: 0,
+            right: 0,
+            width: ACTION + 60,
+            marginRight: -60,
+            backgroundColor: look.picked,
+          },
+          action,
+        ]}
       >
-        {chosen > 1 ? (
-          <T size={12} weight="800" color={look.pickedInk}>
-            {chosen}
-          </T>
-        ) : chosen ? (
-          <Check size={15} color={look.pickedInk} strokeWidth={2.4} />
-        ) : (
-          <Plus size={15} color={c.ink} strokeWidth={2.2} />
-        )}
-      </View>
-      </View>
-    </Pressable>
+        <View style={{ width: ACTION, height: ROW.height, alignItems: "center", justifyContent: "center", gap: 6 }}>
+          <Plus size={22} strokeWidth={2.2} color={look.pickedInk} />
+          <T size={12} weight="600" color={look.pickedInk}>Añadir</T>
+        </View>
+      </Animated.View>
+      <GestureDetector gesture={pan}>
+        <Animated.View style={strip}>
+          <Pressable
+            motionDisabled
+            onPress={() => {
+              if (swiped.get()) return;
+              if (open.get()) open.set("");
+              else onAdd();
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={`Elegir ${p.name}, ${money(price)}${chosen ? `, ${chosen} en el pedido` : ""}`}
+            accessibilityHint="Desliza a la izquierda o toca para añadirla."
+            style={{
+              height: ROW.height,
+              backgroundColor: c.bg,
+              flexDirection: "row",
+              alignItems: "flex-start",
+              paddingLeft: ROW.edge,
+              gap: ROW.gap,
+            }}
+          >
+            <View style={{ marginTop: 8.5 }}>
+              <Photo round uri={p.images?.[0]} index={p.photos[0]} size={ROW.avatar} />
+            </View>
+            <View
+              style={{
+                flex: 1,
+                alignSelf: "stretch",
+                justifyContent: "center",
+                gap: 6,
+                marginRight: ROW.right,
+                borderBottomWidth: StyleSheet.hairlineWidth,
+                borderBottomColor: c.line,
+              }}
+            >
+              <View style={space.between}>
+                <T size={15} weight="600" lines={1} style={{ flex: 1 }}>{garmentName(p.name)}</T>
+                {price < p.price && (
+                  <T size={12} color={c.muted} style={{ textDecorationLine: "line-through", marginRight: 6 }}>{money(p.price)}</T>
+                )}
+                <T size={13} weight="600">{money(price)}</T>
+              </View>
+              <View style={space.between}>
+                <T size={13} color={c.muted} lines={1} style={{ flex: 1 }}>{sizes || "Agotada"}</T>
+                {chosen > 0 && (
+                  <View
+                    style={{
+                      minWidth: 22,
+                      height: 22,
+                      paddingHorizontal: 6,
+                      borderRadius: 11,
+                      backgroundColor: look.picked,
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    {chosen > 1 ? (
+                      <T size={12} weight="800" color={look.pickedInk}>{chosen}</T>
+                    ) : (
+                      <Check size={13} color={look.pickedInk} strokeWidth={2.6} />
+                    )}
+                  </View>
+                )}
+              </View>
+            </View>
+          </Pressable>
+        </Animated.View>
+      </GestureDetector>
+    </View>
   );
 }

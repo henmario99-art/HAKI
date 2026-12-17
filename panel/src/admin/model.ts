@@ -118,6 +118,18 @@ export interface Draft {
   returnedItems?: Item[];
   /** Creator code typed for the order (optional). */
   discountCode?: string;
+  /** A discount in percent, 1 to 90, written for this order (optional). It
+   * lowers the price of each garment; the server lets only accounts allowed
+   * to adjust prices save it. */
+  discountPercent?: string;
+}
+/** The percent of the order's own discount: 0 when none or not valid. */
+export function draftPercent(draft: Pick<Draft, "discountPercent" | "exchangeOf">) {
+  if (draft.exchangeOf) return 0;
+  const text = (draft.discountPercent ?? "").trim();
+  if (!/^\d{1,2}$/.test(text)) return 0;
+  const n = Number(text);
+  return n >= 1 && n <= 90 ? n : 0;
 }
 export interface Order {
   id: string;
@@ -533,7 +545,7 @@ export function priceDraft(state: AdminState, draft: Draft) {
       name: product.name,
       code: product.code,
       // An exchange sends the replacement garments for free.
-      unitPrice: draft.exchangeOf ? 0 : salePrice(state, product),
+      unitPrice: draft.exchangeOf ? 0 : discounted(salePrice(state, product), draftPercent(draft)),
     };
   });
   const subtotal = items.reduce(
@@ -580,6 +592,8 @@ function validateDraftFields(draft: Draft) {
     throw new Error("Revisa el origen, la entrega y el cobro.");
   validateNotes(draft.notes);
   if (draft.packagePhotoId !== undefined) validatePhotoId(draft.packagePhotoId);
+  if ((draft.discountPercent ?? "").trim() && !draftPercent(draft))
+    throw new Error("El descuento debe ser un número entero de 1 a 90 %.");
 }
 /** Draft for exchanging the garments of a delivered order: same customer and
  * destination, no garments yet, and the shipping charged twice (the customer
@@ -638,11 +652,12 @@ export function priceOrderEdit(state: AdminState, order: Order, draft: Draft) {
   const released = holds ? moveStock(state.products, order.items, 1) : state.products;
   const items: OrderItem[] = normalizedItems(draft.items).map((item) => {
     const kept = order.items.find((o) => o.productId === item.productId && o.size === item.size);
-    if (kept) return { ...item, name: kept.name, code: kept.code, unitPrice: kept.unitPrice };
+    const percent = draftPercent(draft);
+    if (kept) return { ...item, name: kept.name, code: kept.code, unitPrice: discounted(kept.unitPrice, percent) };
     const product = released.find((p) => p.id === item.productId);
     if (!product) throw new Error("Una prenda ya no está disponible.");
     // New lines: today's price with the store discount.
-    const unitPrice = order.exchangeOf ? 0 : salePrice(state, product);
+    const unitPrice = order.exchangeOf ? 0 : discounted(salePrice(state, product), percent);
     return { ...item, name: product.name, code: product.code, unitPrice };
   });
   let products = state.products;

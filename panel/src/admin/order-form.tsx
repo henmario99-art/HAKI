@@ -57,6 +57,7 @@ import {
   draftCodeError,
   draftFreeShipping,
   draftFromOrder,
+  draftPercent,
   holdsSale,
   localDate,
   money,
@@ -333,6 +334,17 @@ function OrderForm({
   };
   const c807 = draft.carrier === "C807";
   const paid = draft.payment === "En caja";
+  const percent = draftPercent(draft);
+  // Mario (17/12): grey until the order has its garments, the name, where it
+  // goes, its origin and shipping, the charge and the pickup date.
+  const ready =
+    cart.lines.length > 0 &&
+    !!draft.customer.trim() &&
+    !!draft.destination.trim() &&
+    !!draft.channel &&
+    !!draft.carrier &&
+    !!draft.payment &&
+    !!draft.pickupDate;
   // What an order already saved was charged is not decided again.
   const note = saved
     ? ""
@@ -578,10 +590,10 @@ function OrderForm({
                   <View style={block}>
                   <View style={[lineStyle, { minHeight: 54, borderBottomColor: writing === "name" ? look.active : look.line }]}>
                     <UserRound size={20} color={writing === "name" ? look.active : look.muted} strokeWidth={1.7} />
-                    <View style={{ flex: 1, paddingTop: 5 }}>
-                      {label("Cliente")}
+                    <View style={{ flex: 1 }}>
                       <TextInput
                         accessibilityLabel="Nombre del cliente"
+                        placeholder="Nombre"
                         placeholderTextColor={look.muted}
                         value={draft.customer}
                         onChangeText={(customer) => update({ customer })}
@@ -630,10 +642,12 @@ function OrderForm({
                     )}
                   </View>
                   <View style={[lineStyle, { alignItems: "flex-start", paddingVertical: 2, borderBottomColor: writing === "destination" ? look.active : "transparent" }]}>
-                    <MapPin size={20} style={{ marginTop: 16 }} color={writing === "destination" ? look.active : look.muted} strokeWidth={1.7} />
+                    <MapPin size={20} style={{ marginTop: 15 }} color={writing === "destination" ? look.active : look.muted} strokeWidth={1.7} />
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <DestinationField
                         label="Entrega"
+                        hideLabel
+                        placeholder="Entrega"
                         accessibilityLabel="Destino"
                         carrier={draft.carrier}
                         value={draft.destination}
@@ -645,7 +659,7 @@ function OrderForm({
                           borderRadius: 0,
                           backgroundColor: "transparent",
                           paddingHorizontal: 0,
-                          paddingVertical: 6,
+                          paddingVertical: 12,
                           paddingRight: 0,
                         }}
                         // Smaller, the iPhone zooms the page in as it is touched.
@@ -738,9 +752,7 @@ function OrderForm({
                   <View style={[lineStyle, { borderBottomWidth: 0 }]}>
                     <Wallet size={19} color={look.muted} strokeWidth={1.7} />
                     <T size={14} weight="500" color={look.ink}>Cobro</T>
-                    <View style={{ flex: 1, alignItems: "flex-end" }}>
-                      {paid && <T size={14} weight="600" color={look.settled}>Pagado</T>}
-                    </View>
+                    <View style={{ flex: 1 }} />
                     {charges && (
                       <LiquidSwitch
                         label="Cobro"
@@ -763,7 +775,7 @@ function OrderForm({
                       tap={tap}
                     />
                   )}
-                  <View>
+                  <View style={draft.exchangeOf ? null : { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: look.line }}>
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={draft.notes?.trim() ? "Editar notas" : "Añadir notas"}
@@ -800,11 +812,26 @@ function OrderForm({
                       />
                     )}
                   </View>
+                  {!draft.exchangeOf && (
+                    <PercentField
+                      value={draft.discountPercent ?? ""}
+                      onChange={(discountPercent) => update({ discountPercent })}
+                      focus={focus}
+                      tap={tap}
+                    />
+                  )}
                   </View>
                   <View style={{ flexGrow: 1 }} />
                   {/* Its last line stays clear of what fades over the foot. */}
                   <View style={{ paddingHorizontal: 6, paddingBottom: isWeb ? 12 : 0 }}>
-                    {row("Prendas", money(subtotal))}
+                    {percent > 0 && cart.total > subtotal ? (
+                      <>
+                        {row("Prendas", money(cart.total))}
+                        {row(`Descuento ${percent} %`, `−${money(cart.total - subtotal)}`)}
+                      </>
+                    ) : (
+                      row("Prendas", money(subtotal))
+                    )}
                     {freeShipping ? (
                       row("Envío gratis (código)", money(0))
                     ) : (
@@ -922,15 +949,14 @@ function OrderForm({
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Guardar pedido"
-                accessibilityState={{ disabled: busy || !cart.lines.length, busy }}
-                disabled={busy || !cart.lines.length}
+                accessibilityState={{ disabled: busy || !ready, busy }}
+                disabled={busy || !ready}
                 onPress={onSave}
                 style={{
                   width: 184,
                   height: 55,
                   borderRadius: 27.5,
-                  backgroundColor: look.strong,
-                  opacity: cart.lines.length ? 1 : 0.35,
+                  backgroundColor: ready ? look.strong : look.button,
                   alignItems: "center",
                   justifyContent: "center",
                 }}
@@ -938,7 +964,7 @@ function OrderForm({
                 {busy ? (
                   <ActivityIndicator color={look.onStrong} />
                 ) : (
-                  <T size={15} weight="700" color={look.onStrong}>
+                  <T size={15} weight="700" color={ready ? look.onStrong : look.faint}>
                     Guardar
                   </T>
                 )}
@@ -1076,7 +1102,7 @@ function DiscountField({
     <View style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: look.line }}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Añadir descuento"
+        accessibilityLabel="Código de creador"
         accessibilityState={{ expanded: shown }}
         onPress={tap(() => {
           if (shown) onChange(text);
@@ -1085,7 +1111,7 @@ function DiscountField({
         style={[space.row, { minHeight: 48, gap: 10 }]}
       >
         <ExpandMark expanded={shown} />
-        <T size={15} weight="600">{value ? "Descuento" : "Añadir descuento"}</T>
+        <T size={15} weight="600">Código de creador</T>
         {!!value && !shown && <T size={14} color={look.settled} lines={1} style={{ flex: 1, textAlign: "right" }}>{value}</T>}
       </Pressable>
       {shown && (
@@ -1107,7 +1133,7 @@ function DiscountField({
       >
         <TextInput
           autoFocus={expanded}
-          accessibilityLabel="Código de descuento"
+          accessibilityLabel="Código de creador"
           placeholder="Código"
           placeholderTextColor={look.muted}
           value={text}
@@ -1166,6 +1192,109 @@ function DiscountField({
           style={{ marginTop: 8 }}
         >
           {error}
+        </T>
+      )}
+    </View>
+  );
+}
+
+/** Mario (17/12): a discount in percent for this order, apart from the
+ * creator code. Written as a whole number, 1 to 90. */
+function PercentField({
+  value,
+  onChange,
+  focus,
+  tap,
+}: {
+  value: string;
+  onChange: (percent: string) => void;
+  focus: { onFocus: () => void; onBlur: () => void };
+  tap: (then: () => void) => () => void;
+}) {
+  const look = useFormLook();
+  const [expanded, setExpanded] = useState(false);
+  const percent = draftPercent({ discountPercent: value });
+  const wrong = !!value.trim() && !percent;
+  const shown = expanded || wrong;
+  return (
+    <View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Añadir descuento"
+        accessibilityState={{ expanded: shown }}
+        onPress={tap(() => setExpanded(!shown))}
+        style={[space.row, { minHeight: 48, gap: 10 }]}
+      >
+        <ExpandMark expanded={shown} />
+        <T size={15} weight="600">{percent ? "Descuento" : "Añadir descuento"}</T>
+        {!!percent && !shown && (
+          <T size={14} color={look.settled} lines={1} style={{ flex: 1, textAlign: "right" }}>{`${percent} %`}</T>
+        )}
+      </Pressable>
+      {shown && (
+        <View
+          style={{
+            marginBottom: 10,
+            borderWidth: 1, borderColor: look.line,
+            marginLeft: 29,
+            height: 44,
+            borderRadius: 12,
+            borderCurve: "continuous",
+            backgroundColor: look.soft,
+            flexDirection: "row",
+            alignItems: "center",
+            paddingLeft: 14,
+            paddingRight: 8,
+            gap: 10,
+          }}
+        >
+          <TextInput
+            autoFocus={expanded}
+            accessibilityLabel="Descuento en porcentaje"
+            placeholder="Porcentaje"
+            placeholderTextColor={look.muted}
+            value={value}
+            onChangeText={(v) => onChange(v.replace(/[^0-9]/g, "").slice(0, 2))}
+            keyboardType="number-pad"
+            inputMode="numeric"
+            maxLength={2}
+            returnKeyType="done"
+            onFocus={focus.onFocus}
+            onBlur={focus.onBlur}
+            style={{
+              flex: 1,
+              minWidth: 0,
+              height: "100%",
+              fontFamily: "DM Sans",
+              fontSize: 16,
+              fontWeight: "500",
+              color: look.ink,
+            }}
+          />
+          <T size={15} weight="600" color={look.muted}>%</T>
+          {!!value && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Quitar el descuento"
+              hitSlop={7}
+              onPress={tap(() => onChange(""))}
+              style={{
+                width: 70,
+                height: 30,
+                borderRadius: 9,
+                backgroundColor: look.button,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <T size={12} weight="600" color={look.ink}>Quitar</T>
+            </Pressable>
+          )}
+        </View>
+      )}
+      {wrong && (
+        <T size={13} color={statusAppearance["No retirado"].color} style={{ marginBottom: 8 }}>
+          El descuento debe ser de 1 a 90 %.
         </T>
       )}
     </View>

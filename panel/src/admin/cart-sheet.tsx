@@ -144,8 +144,10 @@ export function CartSheet({
     Math.min(viewport * 0.94, viewport - Math.max(insets.top, 24) - 12),
   );
   const fullHeight = Math.min(available, LIST + list + footer);
-  const restHeight =
-    (some ? REST.some : REST.empty) + Math.max(14, insets.bottom - 6);
+  // Mario (17/12): no card at all until a garment is in the cart.
+  const restHeight = some
+    ? REST.some + Math.max(14, insets.bottom - 6)
+    : 0;
   const scrolls = LIST + list + footer > fullHeight + 1;
   const full = useSharedValue(fullHeight);
   const rest = useSharedValue(restHeight);
@@ -283,6 +285,7 @@ export function CartSheet({
   useTopVeil(look.veil, shade);
   const veil = useAnimatedStyle(() => ({ opacity: clamp(p.get()) }));
   const card = useAnimatedStyle(() => ({
+    opacity: shown.get(),
     transform: [{ translateY: -height.get() }],
   }));
   const lifted = useAnimatedStyle(() => ({ opacity: clamp(p.get()) }));

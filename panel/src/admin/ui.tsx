@@ -338,9 +338,12 @@ export function Field({
   grow = false,
   leading,
   boxStyle,
+  hideLabel = false,
   ...props
 }: TextInputProps & {
   label: string;
+  /** Only the field: its label is read out, not shown. */
+  hideLabel?: boolean;
   /** The box of an inset field. */
   boxStyle?: StyleProp<ViewStyle>;
   /** Beside the label and the text, inside the box (null: none for now). */
@@ -352,9 +355,11 @@ export function Field({
   const c = usePalette();
   const content = (
     <>
-      <T size={inset ? 11 : 12} weight="600" color={c.muted}>
-        {label}
-      </T>
+      {!hideLabel && (
+        <T size={inset ? 11 : 12} weight="600" color={c.muted}>
+          {label}
+        </T>
+      )}
       <TextInput
         accessibilityLabel={label}
         placeholderTextColor={c.muted}

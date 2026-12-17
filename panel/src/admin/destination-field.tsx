@@ -79,7 +79,7 @@ export function DestinationField({
   onBlur,
   label = "Destino",
   ...props
-}: TextInputProps & { label?: string; boxStyle?: StyleProp<ViewStyle>; value: string; onChangeText: (value: string) => void; carrier: Carrier | "" }) {
+}: TextInputProps & { label?: string; hideLabel?: boolean; boxStyle?: StyleProp<ViewStyle>; value: string; onChangeText: (value: string) => void; carrier: Carrier | "" }) {
   const c = usePalette();
   // Until one is chosen, as well: the place is often written first.
   const enabled = !carrier || carrier === "Pedidos Express";
