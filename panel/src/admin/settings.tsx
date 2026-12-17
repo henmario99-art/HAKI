@@ -572,7 +572,7 @@ export function AppearanceScreen() {
 function DesignPreview({ design, dark }: { design: Design; dark: boolean }) {
   const air = design === "Aire";
   const page = dark ? (air ? "#0A0A0A" : "#000000") : "#FFFFFF";
-  const header = air ? (dark ? "#171717" : "#F2F2F7") : dark ? "#FFFFFF" : "#000000";
+  const header = air ? (dark ? "#171717" : "#F4F4F4") : dark ? "#FFFFFF" : "#000000";
   const ink = air ? (dark ? "#FFFFFF" : "#000000") : dark ? "#000000" : "#FFFFFF";
   const capsule = air ? (dark ? "rgba(255,255,255,.14)" : "rgba(0,0,0,.1)") : dark ? "rgba(0,0,0,.29)" : "rgba(255,255,255,.29)";
   const row = dark ? "#2F2F2F" : "#E5E5EA";

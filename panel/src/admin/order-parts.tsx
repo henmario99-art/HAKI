@@ -58,7 +58,7 @@ export function useLook() {
         soft: "#F0F0F0",
         line: "#E6E6E6",
         handle: "#CBCBCB",
-        row: "#F2F2F7",
+        row: "#FFFFFF",
         strong: "#171717",
         onStrong: "#FFFFFF",
         picked: "#E7E7E7",

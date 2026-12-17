@@ -5,7 +5,7 @@ import type { Enrollment, HttpApi } from "./remote-api";
 
 /** Plain colours: it shows before the data (and its palette) are loaded. It follows
  * the phone's light or dark mode. */
-const light = { bg: "#FFFFFF", field: "#F2F2F7", line: "#E4E4E4", focus: "#0A0A0A", ink: "#0A0A0A", muted: "#6F6F6F", hint: "#A7A7A7", error: "#C2412D", button: "#0A0A0A", buttonInk: "#FFFFFF" };
+const light = { bg: "#F4F4F4", field: "#FFFFFF", line: "#E4E4E4", focus: "#0A0A0A", ink: "#0A0A0A", muted: "#6F6F6F", hint: "#A7A7A7", error: "#C2412D", button: "#0A0A0A", buttonInk: "#FFFFFF" };
 const dark = { bg: "#0A0A0A", field: "#171717", line: "#2C2C2C", focus: "#FFFFFF", ink: "#FFFFFF", muted: "#A0A0A0", hint: "#6D6D72", error: "#F3A59C", button: "#FFFFFF", buttonInk: "#0A0A0A" };
 type Colors = typeof light;
 const font = { fontFamily: "DM Sans" } as const;

@@ -2,12 +2,16 @@
 // garments at the top and a sheet over them, which goes down with the finger
 // to show them all. The same one takes a new order and changes a saved one.
 import {
+  CalendarDays,
+  ChevronDown,
+  MapPin,
+  UserRound,
+  Wallet,
   ChevronLeft,
   ChevronRight,
   Ellipsis,
   Plus,
   ShieldAlert,
-  TicketPercent,
   Trash2,
   X,
 } from "@/admin/icons";
@@ -41,14 +45,15 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DestinationField } from "./destination-field";
 import { goHome } from "./desktop/desk";
-import { useFormKeyboard } from "./form-keyboard";
 import { LiquidSwitch } from "./liquid-switch";
+import { useFormKeyboard } from "./form-keyboard";
 import {
   blacklistMatches,
   c807Commission,
   C807_BASE,
   CARRIERS,
   CHANNELS,
+  NOTES_MAX,
   draftCodeError,
   draftFreeShipping,
   draftFromOrder,
@@ -61,8 +66,6 @@ import {
   salePrice,
   shiftDate,
   validateDraft,
-  type Carrier,
-  type Channel,
   type Draft,
   type Order,
   type Product,
@@ -107,10 +110,10 @@ import {
  * sheet rests, and the room of the button after the last garment (pt). */
 const TOP = 11;
 const LINE = 80;
-const REST = 108;
+const REST = 96;
 const ADD = 60;
 /** The part of the sheet with its handle (pt). */
-const GRIP = 36;
+const GRIP = 24;
 /** What the sheet uncovers comes in over this much of it (pt). */
 const UNCOVERED = { from: 20, over: 36 };
 /** The phone app makes room for the keyboard itself, on the web it only comes
@@ -122,21 +125,13 @@ const keepFocus = {
   onMouseDown: (event: { preventDefault(): void }) => event.preventDefault(),
 } as object;
 
-/** "1 dic · Hoy" */
+const shortMonths = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 function pickupLabel(date: string) {
   const today = localDate();
-  const at = new Date(`${date}T12:00:00`);
-  const day = at
-    .toLocaleDateString("es-SV", { day: "numeric", month: "short" })
-    .replace(/\sde\s/, " ")
-    .replace(/\./g, "");
-  const name =
-    date === today
-      ? "Hoy"
-      : date === shiftDate(today, 1)
-        ? "Mañana"
-        : at.toLocaleDateString("es-SV", { weekday: "short" }).replace(/\./g, "");
-  return `${day} · ${name}`;
+  if (date === today) return "Hoy";
+  if (date === shiftDate(today, 1)) return "Mañana";
+  const [, month, day] = date.split("-");
+  return `${Number(day)} ${shortMonths[Number(month) - 1]}`;
 }
 
 /** The colours of the form, light and dark. */
@@ -146,12 +141,16 @@ function useFormLook() {
   return {
     ...look,
     page: c.dark ? c.bg : "#F4F4F4",
+    card: c.dark ? look.card : "#F4F4F4",
     // Read at length, over two backgrounds: a little stronger than elsewhere.
     muted: c.dark ? look.muted : "#636363",
     faint: c.dark ? look.faint : "#7F7F7F",
-    soft: c.dark ? "#222222" : "#F4F4F4",
-    line: c.dark ? "#323232" : "#E7E7E7",
+    soft: c.dark ? "#292929" : "#FFFFFF",
+    line: c.dark ? "#414141" : "#E7E7E7",
     button: c.dark ? "#3E3E3E" : "#E7E7E7",
+    active: c.dark ? "#94BAFF" : "#235CB2",
+    add: c.dark ? "#61DE96" : "#078343",
+    settled: c.dark ? "#85DEAC" : "#13734C",
     clear: c.dark ? "#707070" : "#ACACAC",
   };
 }
@@ -269,6 +268,8 @@ function OrderForm({
   const { animate } = useMotion();
   const insets = useSafeAreaInsets();
   const [editing, setEditing] = useState(false);
+  const [writing, setWriting] = useState<"name" | "destination" | null>(null);
+  const [notesOpen, setNotesOpen] = useState(false);
   const [picking, setPicking] = useState(false);
   const [open, setOpen] = useState(false);
   const [room, setRoom] = useState(0);
@@ -354,34 +355,44 @@ function OrderForm({
       </T>
     </View>
   );
-  const box = (value: string) => (
-    <View
-      style={{
-        height: 48,
-        borderRadius: 16,
-        borderCurve: "continuous",
-        backgroundColor: look.soft,
-        paddingHorizontal: 14,
-        justifyContent: "center",
-      }}
-    >
-      <T
-        size={15}
-        weight={value ? "600" : "500"}
-        color={value ? look.ink : look.muted}
-        lines={1}
-      >
-        {value || "Elegir"}
-      </T>
+  const lineStyle: ViewStyle = {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    minHeight: 54,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: look.line,
+  };
+  const fieldFocus = (key: "name" | "destination") => ({
+    onFocus: () => {
+      setWriting(key);
+      focus.onFocus();
+    },
+    onBlur: () => {
+      setWriting(null);
+      focus.onBlur();
+    },
+  });
+  const block: ViewStyle = {
+    backgroundColor: look.soft,
+    borderRadius: 17,
+    paddingHorizontal: 14,
+    marginBottom: 9,
+  };
+  const selector = (title: string, value: string, prompt: string) => (
+    <View style={[space.row, { minHeight: 48, gap: 10, paddingVertical: 6 }]}>
+      <T size={15} weight="600">{title}</T>
+      <View style={{ flex: 1, alignItems: "flex-end" }}>
+        <T size={14} lines={2} color={value ? look.ink : look.muted} style={{ textAlign: "right" }}>
+          {value || prompt}
+        </T>
+      </View>
+      <ChevronDown size={16} color={look.muted} />
     </View>
   );
-  /** Its name over it. */
-  const choice = (name: string, children: ReactNode) => (
-    <View style={{ flex: 1, minWidth: 0, gap: 7 }}>
-      {label(name)}
-      {children}
-    </View>
-  );
+  const delivery = (v: string) => v === "Pedidos Express"
+    ? "Encomienda · Pedidos Express"
+    : v === "C807" ? "Domicilio · C807 Express" : v;
   return (
     <View style={[{ flex: 1 }, withinScreen]}>
       <Screen
@@ -532,7 +543,7 @@ function OrderForm({
                   onAccessibilityAction={(e) =>
                     rest(e.nativeEvent.actionName === "increment")
                   }
-                  style={{ height: GRIP, paddingTop: 13, alignItems: "center" }}
+                  style={{ height: GRIP, paddingTop: 8, alignItems: "center" }}
                 >
                   <View
                     style={{
@@ -562,42 +573,32 @@ function OrderForm({
               >
                 <View
                   onLayout={(e) => setContent(e.nativeEvent.layout.height + GRIP)}
-                  // The room left over goes between its groups, the same with
-                  // the keyboard and without it: nothing in it moves.
-                  style={{ paddingHorizontal: 24, minHeight: room ? seen - GRIP : 0 }}
+                  style={{ paddingHorizontal: 16, minHeight: room ? seen - GRIP : 0 }}
                 >
-                  <View
-                    style={{
-                      height: 56,
-                      borderRadius: 22,
-                      borderCurve: "continuous",
-                      backgroundColor: look.soft,
-                      flexDirection: "row",
-                      alignItems: "center",
-                      paddingLeft: 18,
-                      paddingRight: 6,
-                    }}
-                  >
-                    <TextInput
-                      accessibilityLabel="Nombre del cliente"
-                      placeholder="Nombre del cliente"
-                      placeholderTextColor={look.muted}
-                      value={draft.customer}
-                      onChangeText={(customer) => update({ customer })}
-                      autoCapitalize="words"
-                      autoCorrect={false}
-                      returnKeyType="done"
-                      {...focus}
-                      style={{
-                        flex: 1,
-                        minWidth: 0,
-                        height: "100%",
-                        fontFamily: "DM Sans",
-                        fontSize: 19,
-                        fontWeight: "600",
-                        color: look.ink,
-                      }}
-                    />
+                  <View style={block}>
+                  <View style={[lineStyle, { minHeight: 54, borderBottomColor: writing === "name" ? look.active : look.line }]}>
+                    <UserRound size={20} color={writing === "name" ? look.active : look.muted} strokeWidth={1.7} />
+                    <View style={{ flex: 1, paddingTop: 5 }}>
+                      {label("Cliente")}
+                      <TextInput
+                        accessibilityLabel="Nombre del cliente"
+                        placeholderTextColor={look.muted}
+                        value={draft.customer}
+                        onChangeText={(customer) => update({ customer })}
+                        autoCapitalize="words"
+                        autoCorrect={false}
+                        returnKeyType="done"
+                        {...fieldFocus("name")}
+                        style={{
+                          height: 30,
+                          padding: 0,
+                          fontFamily: "DM Sans",
+                          fontSize: 17,
+                          fontWeight: "600",
+                          color: look.ink,
+                        }}
+                      />
+                    </View>
                     {!!draft.customer && (
                       <View {...keepFocus}>
                         <Pressable
@@ -628,51 +629,34 @@ function OrderForm({
                       </View>
                     )}
                   </View>
-                  <View style={{ flexDirection: "row", marginTop: 16 }}>
-                    {choice(
-                      "Origen",
-                      <SelectMenu
-                        label={`Origen${draft.channel ? `: ${draft.channel}` : ""}`}
-                        value={draft.channel}
-                        options={[...CHANNELS]}
-                        onChange={(v) => update({ channel: v as Channel })}
-                      >
-                        {box(draft.channel)}
-                      </SelectMenu>,
-                    )}
-                  </View>
-                  <Spare />
-                  <View style={{ marginTop: 16 }}>
-                    <DestinationField
-                      label="Entrega"
-                      accessibilityLabel="Destino"
-                      carrier={draft.carrier}
-                      value={draft.destination}
-                      onChangeText={(destination) => update({ destination })}
-                      placeholder="Municipio o dirección"
-                      placeholderTextColor={look.faint}
-                      {...focus}
-                      boxStyle={{
-                        borderWidth: 0,
-                        borderRadius: 0,
-                        backgroundColor: "transparent",
-                        paddingHorizontal: 0,
-                        paddingVertical: 6,
-                        paddingRight: 26,
-                      }}
-                      // Smaller, the iPhone zooms the page in as it is touched.
-                      style={{
-                        fontSize: 16,
-                        fontWeight: "600",
-                        backgroundColor: "transparent",
-                      }}
-                    />
-                    <View
-                      pointerEvents="none"
-                      style={{ position: "absolute", right: 0, top: 26 }}
-                    >
-                      <ChevronRight size={16} color={look.faint} strokeWidth={1.8} />
+                  <View style={[lineStyle, { alignItems: "flex-start", paddingVertical: 2, borderBottomColor: writing === "destination" ? look.active : "transparent" }]}>
+                    <MapPin size={20} style={{ marginTop: 16 }} color={writing === "destination" ? look.active : look.muted} strokeWidth={1.7} />
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <DestinationField
+                        label="Entrega"
+                        accessibilityLabel="Destino"
+                        carrier={draft.carrier}
+                        value={draft.destination}
+                        onChangeText={(destination) => update({ destination })}
+                        placeholderTextColor={look.muted}
+                        {...fieldFocus("destination")}
+                        boxStyle={{
+                          borderWidth: 0,
+                          borderRadius: 0,
+                          backgroundColor: "transparent",
+                          paddingHorizontal: 0,
+                          paddingVertical: 6,
+                          paddingRight: 0,
+                        }}
+                        // Smaller, the iPhone zooms the page in as it is touched.
+                        style={{
+                          fontSize: 16,
+                          fontWeight: "600",
+                          backgroundColor: "transparent",
+                        }}
+                      />
                     </View>
+                  </View>
                   </View>
                   {flagged.length > 0 && (
                     // Discreet: it never blocks saving, sometimes the customer is forgiven.
@@ -706,48 +690,56 @@ function OrderForm({
                       </T>
                     </Pressable>
                   )}
-                  <Spare />
-                  <View style={{ flexDirection: "row", gap: 12, marginTop: 18 }}>
-                    {choice(
-                      "Retiro",
-                      <Pressable
-                        motionKind="card"
-                        accessibilityRole="button"
-                        accessibilityLabel={`Fecha de retiro: ${pickupLabel(draft.pickupDate)}`}
-                        onPress={tap(() => setPicking(true))}
-                      >
-                        {box(pickupLabel(draft.pickupDate))}
-                      </Pressable>,
-                    )}
-                    {choice(
-                      "Envío",
-                      <SelectMenu
-                        label={`Encomienda${draft.carrier ? `: ${draft.carrier}` : ""}`}
-                        value={draft.carrier}
-                        options={[...CARRIERS]}
-                        // C807 starts at its usual $4.50 shipping, which stays editable.
-                        onChange={(v) =>
-                          update(
-                            v === "C807" && draft.carrier !== "C807"
-                              ? {
-                                  carrier: v as Carrier,
-                                  shipping: (C807_BASE / 100).toFixed(2),
-                                }
-                              : { carrier: v as Carrier },
-                          )
-                        }
-                      >
-                        {box(draft.carrier)}
-                      </SelectMenu>,
-                    )}
+                  <View style={block}>
+                    <SelectMenu
+                      label={draft.channel ? `Origen: ${draft.channel}` : "Origen"}
+                      value={draft.channel}
+                      options={[...CHANNELS]}
+                      onChange={(value) => {
+                        const channel = CHANNELS.find(item => item === value);
+                        if (channel) update({ channel });
+                      }}
+                    >
+                      {selector("Origen", draft.channel, "Elegir canal")}
+                    </SelectMenu>
+                    <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: look.line }} />
+                    <SelectMenu
+                      label={draft.carrier ? `Envío: ${delivery(draft.carrier)}` : "Método de envío"}
+                      value={delivery(draft.carrier)}
+                      options={CARRIERS.map(delivery)}
+                      onChange={(value) => {
+                        const carrier = CARRIERS.find(item => delivery(item) === value);
+                        if (carrier) update(carrier === "C807" && !c807
+                          ? { carrier, shipping: (C807_BASE / 100).toFixed(2) }
+                          : { carrier });
+                      }}
+                    >
+                      {selector("Envío", delivery(draft.carrier), "Elegir método")}
+                    </SelectMenu>
                   </View>
-                  <Spare />
-                  <View style={[space.between, { marginTop: 22, minHeight: 50 }]}>
-                    <View style={{ gap: 5 }}>
-                      {label("Cobro")}
-                      <T size={16} weight="600" color={paid ? look.green : look.ink}>
-                        {paid ? "Pagado" : "Pendiente"}
-                      </T>
+                  <View style={block}>
+                  <Pressable
+                    motionKind="card"
+                    accessibilityRole="button"
+                    accessibilityLabel={`Fecha de retiro: ${pickupLabel(draft.pickupDate)}`}
+                    onPress={tap(() => {
+                      setPicking(true);
+                    })}
+                  >
+                    <View style={lineStyle}>
+                      <CalendarDays size={19} color={look.muted} strokeWidth={1.7} />
+                      <T size={14} weight="500">Fecha de retiro</T>
+                      <View style={{ flex: 1, alignItems: "flex-end" }}>
+                        <T size={14} weight="600" style={{ textAlign: "right" }}>{pickupLabel(draft.pickupDate)}</T>
+                      </View>
+                      <ChevronRight size={16} color={look.faint} />
+                    </View>
+                  </Pressable>
+                  <View style={[lineStyle, { borderBottomWidth: 0 }]}>
+                    <Wallet size={19} color={look.muted} strokeWidth={1.7} />
+                    <T size={14} weight="500" color={look.ink}>Cobro</T>
+                    <View style={{ flex: 1, alignItems: "flex-end" }}>
+                      {paid && <T size={14} weight="600" color={look.settled}>Pagado</T>}
                     </View>
                     {charges && (
                       <LiquidSwitch
@@ -761,7 +753,8 @@ function OrderForm({
                       />
                     )}
                   </View>
-                  <View style={{ height: 1, marginTop: 10, backgroundColor: look.line }} />
+                  </View>
+                  <View style={block}>
                   {discounts && (
                     <DiscountField
                       value={draft.discountCode ?? ""}
@@ -770,9 +763,47 @@ function OrderForm({
                       tap={tap}
                     />
                   )}
-                  <Spare />
+                  <View>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={draft.notes?.trim() ? "Editar notas" : "Añadir notas"}
+                      accessibilityState={{ expanded: notesOpen }}
+                      onPress={tap(() => {
+                        setNotesOpen(!notesOpen);
+                      })}
+                      style={[space.row, { minHeight: 48, gap: 10 }]}
+                    >
+                      <ExpandMark expanded={notesOpen} />
+                      <T size={15} weight="600">{draft.notes?.trim() ? "Notas" : "Añadir notas"}</T>
+                      {!notesOpen && !!draft.notes?.trim() && (
+                        <T size={14} lines={1} color={look.muted} style={{ flex: 1, textAlign: "right" }}>
+                          {draft.notes.trim().replace(/\s+/g, " ")}
+                        </T>
+                      )}
+                    </Pressable>
+                    {notesOpen && (
+                      <TextInput
+                        {...focus}
+                        autoFocus
+                        multiline
+                        maxLength={NOTES_MAX}
+                        accessibilityLabel="Notas del pedido"
+                        placeholder="Escribe una nota sobre el pedido"
+                        placeholderTextColor={look.muted}
+                        value={draft.notes ?? ""}
+                        onChangeText={(notes) => update({ notes })}
+                        style={{
+                          borderWidth: 1, borderColor: look.line, height: 92, marginBottom: 10, padding: 12, borderRadius: 12,
+                          fontFamily: "DM Sans", fontSize: 16, textAlignVertical: "top",
+                          backgroundColor: look.soft, color: look.ink,
+                        }}
+                      />
+                    )}
+                  </View>
+                  </View>
+                  <View style={{ flexGrow: 1 }} />
                   {/* Its last line stays clear of what fades over the foot. */}
-                  <View style={{ marginTop: 14, paddingBottom: isWeb ? 12 : 0 }}>
+                  <View style={{ paddingHorizontal: 6, paddingBottom: isWeb ? 12 : 0 }}>
                     {row("Prendas", money(subtotal))}
                     {freeShipping ? (
                       row("Envío gratis (código)", money(0))
@@ -794,10 +825,12 @@ function OrderForm({
                           {...focus}
                           style={
                             {
-                              width: 140,
+                              width: 84,
+                              backgroundColor: look.soft,
+                              borderRadius: 10,
                               height: 40,
-                              marginVertical: -6,
-                              padding: 0,
+                              marginVertical: -3,
+                              paddingHorizontal: 10,
                               textAlign: "right",
                               fontFamily: "DM Sans",
                               fontSize: 16,
@@ -933,9 +966,6 @@ function OrderForm({
   );
 }
 
-/** Part of the room that is left over. */
-const Spare = () => <View style={{ flexGrow: 1, flexBasis: 0, maxHeight: 20 }} />;
-
 /** Something under the sheet, which comes in as the sheet uncovers it: it is
  * never seen cut by its edge. */
 function Uncovered({
@@ -989,11 +1019,31 @@ function AddGarment({ onPress }: { onPress: () => void }) {
         backgroundColor: look.button,
       }}
     >
-      <Plus size={17} color={look.ink} strokeWidth={2} />
+      <Plus size={17} color={look.add} strokeWidth={2} />
       <T size={14} weight="600" color={look.ink}>
         Añadir otra prenda
       </T>
     </Pressable>
+  );
+}
+
+function ExpandMark({ expanded }: { expanded: boolean }) {
+  const c = usePalette();
+  return (
+    <View
+      accessible={false}
+      style={{
+        width: 20, height: 20, borderRadius: 10,
+        alignItems: "center", justifyContent: "center",
+        backgroundColor: c.dark ? "#168555" : "#078343",
+      }}
+    >
+      {expanded ? (
+        <View style={{ width: 10, height: 2, borderRadius: 1, backgroundColor: "#fff" }} />
+      ) : (
+        <Plus size={14} color="#fff" strokeWidth={3} />
+      )}
+    </View>
   );
 }
 
@@ -1011,6 +1061,7 @@ function DiscountField({
 }) {
   const { state } = useAdmin();
   const look = useFormLook();
+  const [expanded, setExpanded] = useState(false);
   const [text, setText] = useState(value);
   // Written from elsewhere (a pasted quote): that is the one.
   const [known, setKnown] = useState(value);
@@ -1020,11 +1071,29 @@ function DiscountField({
   }
   const error = draftCodeError(state, value);
   const applied = !!value && text === value && !error;
+  const shown = expanded || !!error;
   return (
-    <>
+    <View style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: look.line }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Añadir descuento"
+        accessibilityState={{ expanded: shown }}
+        onPress={tap(() => {
+          if (shown) onChange(text);
+          setExpanded(!shown);
+        })}
+        style={[space.row, { minHeight: 48, gap: 10 }]}
+      >
+        <ExpandMark expanded={shown} />
+        <T size={15} weight="600">{value ? "Descuento" : "Añadir descuento"}</T>
+        {!!value && !shown && <T size={14} color={look.settled} lines={1} style={{ flex: 1, textAlign: "right" }}>{value}</T>}
+      </Pressable>
+      {shown && (
       <View
         style={{
-          marginTop: 16,
+          marginBottom: 10,
+          borderWidth: 1, borderColor: look.line,
+          marginLeft: 29,
           height: 44,
           borderRadius: 12,
           borderCurve: "continuous",
@@ -1036,10 +1105,10 @@ function DiscountField({
           gap: 10,
         }}
       >
-        <TicketPercent size={18} color={look.muted} strokeWidth={1.7} />
         <TextInput
+          autoFocus={expanded}
           accessibilityLabel="Código de descuento"
-          placeholder="Código de descuento"
+          placeholder="Código"
           placeholderTextColor={look.muted}
           value={text}
           onChangeText={(v) =>
@@ -1089,6 +1158,7 @@ function DiscountField({
           </T>
         </Pressable>
       </View>
+      )}
       {!!error && (
         <T
           size={13}
@@ -1098,7 +1168,7 @@ function DiscountField({
           {error}
         </T>
       )}
-    </>
+    </View>
   );
 }
 
@@ -1126,15 +1196,20 @@ function OrderLine({
       accessibilityLabel={`${name}, talla ${line.size}, ${units(line.quantity)}, ${money(price)}`}
       onPress={() => tap(onPress)}
       style={{
-        height: LINE,
-        paddingHorizontal: 24,
-        paddingBottom: 18,
+        height: LINE - 5,
+        marginBottom: 5,
+        marginHorizontal: 16,
+        paddingHorizontal: 10,
+        backgroundColor: look.soft,
+        borderRadius: 0,
+        borderWidth: StyleSheet.hairlineWidth,
+        borderColor: look.line,
         flexDirection: "row",
         alignItems: "center",
         gap: 14,
       }}
     >
-      <Photo square uri={p?.images?.[0]} index={p?.photos?.[0]} size={62} />
+      <Photo square uri={p?.images?.[0]} index={p?.photos?.[0]} size={56} />
       <View style={{ flex: 1, gap: 6 }}>
         <T size={15} weight="600" color={look.ink} lines={1}>
           {name}
