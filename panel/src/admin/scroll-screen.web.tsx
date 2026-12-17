@@ -44,6 +44,8 @@ const CHIPS_GO = 16;
 /** Height over which what leaves by the top of the page dissolves (pt). */
 const DISSOLVES = 30;
 const RESTS = 750;
+/** How far the solid top goes below the header, to its line (pt). */
+const BELOW = 10;
 
 /** Mario (17/12): no blur or veil under the header, only the page's own
  * colour over the list and a thin dividing line at its foot. */
@@ -312,8 +314,10 @@ export function ScrollScreen({
           position: "absolute",
           left: 0,
           right: 0,
-          bottom: 0,
-          height: hasBar ? barHeight : Math.min(height, topInset + retained),
+          // A little below the buttons: they swell under a finger (Mario,
+          // 17/12: they were almost over the line).
+          bottom: -BELOW,
+          height: (hasBar ? barHeight : Math.min(height, topInset + retained)) + BELOW,
           zIndex: -1,
           pointerEvents: "none",
           visibility: "hidden",

@@ -17,9 +17,9 @@ const GROWTH = { points: 16, most: 0.37 };
 // Mario (11/12): it stretched far too much (up to 1.32 times as long as
 // wide); only a little: about 1.13 at most, and less travel.
 const LEAN = { most: 7, reach: 60, stretch: 0.035 };
-/** Mario (17/12): the "+" (the one that melts into the bar) only swells a
- * little, about 1.07 times, and does not lean or stretch. */
-const CALM = { points: 4 };
+/** Mario (17/12): the "+" only swells a little, about 1.05 times, does not
+ * lean or stretch, and no longer melts into the bar. */
+const CALM = { points: 3 };
 const SWELL: Feel = [27, 0.74];
 const SHRINK: Feel = [36, 0.64];
 const FOLLOW: Feel = [52, 0.9];
@@ -113,7 +113,7 @@ class Body {
   }
 
   move(x: number, y: number) {
-    if (this.el.dataset.liquidMelts !== undefined) return;
+    if (this.el.dataset.liquidCalm !== undefined) return;
     this.lean = rubber(
       x - this.from.x,
       y - this.from.y,
@@ -125,7 +125,11 @@ class Body {
   release() {
     this.held = false;
     this.lean = [0, 0];
-    if (this.el.dataset.liquidMelts !== undefined) this.startGlide();
+    if (
+      this.el.dataset.liquidMelts !== undefined ||
+      this.el.dataset.liquidCalm !== undefined
+    )
+      this.startGlide();
   }
 
   /** What it opens keeps the page busy: its way back is drawn beforehand, and
@@ -219,7 +223,7 @@ class Body {
   /** How it looks right now. */
   private looks(bar: DOMRect | undefined) {
     const { width, height } = this.size;
-    const calm = this.el.dataset.liquidMelts !== undefined;
+    const calm = this.el.dataset.liquidCalm !== undefined;
     const gain = Math.min(calm ? CALM.points : GROWTH.points, GROWTH.most * Math.min(width, height));
     const scale = 1 + (gain / Math.max(width, height)) * this.grow.value;
     let x = this.x.value;

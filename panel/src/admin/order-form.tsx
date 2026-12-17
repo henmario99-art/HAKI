@@ -121,6 +121,11 @@ const UNCOVERED = { from: 20, over: 36 };
  * over the page (form-keyboard.web.ts). */
 const isWeb = Platform.OS === "web";
 
+/** The letters of WhatsApp's own fields (Mario's capture, 17/12): the
+ * phone's system font, regular weight. */
+const WHATSAPP_FONT =
+  '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif';
+
 /** Web: a press inside a field does not take the focus from it. */
 const keepFocus = {
   onMouseDown: (event: { preventDefault(): void }) => event.preventDefault(),
@@ -602,11 +607,11 @@ function OrderForm({
                         returnKeyType="done"
                         {...fieldFocus("name")}
                         style={{
-                          height: 30,
+                          height: 44,
                           padding: 0,
-                          fontFamily: "DM Sans",
+                          fontFamily: WHATSAPP_FONT,
                           fontSize: 17,
-                          fontWeight: "600",
+                          fontWeight: "400",
                           color: look.ink,
                         }}
                       />
@@ -664,8 +669,9 @@ function OrderForm({
                         }}
                         // Smaller, the iPhone zooms the page in as it is touched.
                         style={{
-                          fontSize: 16,
-                          fontWeight: "600",
+                          fontFamily: WHATSAPP_FONT,
+                          fontSize: 17,
+                          fontWeight: "400",
                           backgroundColor: "transparent",
                         }}
                       />

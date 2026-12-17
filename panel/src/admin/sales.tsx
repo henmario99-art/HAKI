@@ -63,14 +63,14 @@ export const statusAppearance = {
   // A quiet, faded red.
   "No retirado": { icon: ShoppingBag, bg: "#F6DFDC", color: "#A5423E" },
 };
-/** The status as a profile photo: a solid circle in a strong colour with a
- * white icon (Mario, 11/12: only the icon keeps the colour, more intense). */
+/** The status as a profile photo: a solid circle with a white icon, in
+ * muted tones (Mario, 17/12: the strong ones were too loud; option B). */
 const STATUS_VIVID: Record<keyof typeof statusAppearance, string> = {
-  Tomado: "#2B8FDB",
-  Empacado: "#D9961A",
-  "En camino": "#6B6964",
-  Entregado: "#22A04F",
-  "No retirado": "#D64541",
+  Tomado: "#7FA9CC",
+  Empacado: "#C9A46A",
+  "En camino": "#9A978F",
+  Entregado: "#78A886",
+  "No retirado": "#C98480",
 };
 /** A row laid out like a WhatsApp chat, as the garments of Inventario. */
 const ROW = { height: 74, avatar: 51, edge: 18, gap: 11, right: 15 };

@@ -836,10 +836,8 @@ export function AddButton({
               motionKind: "icon",
               glass: true,
               glassDark: c.dark,
-              glassTint: c.dark
-                ? "rgba(28,31,29,.42)"
-                : "rgba(244,245,243,.42)",
-              melts: true,
+              glassTint: c.dark ? "#222222" : "#FFFFFF",
+              calm: true,
             }
           : null)}
         style={{
