@@ -72,6 +72,14 @@ const STATUS_VIVID: Record<keyof typeof statusAppearance, string> = {
   Entregado: "#78A886",
   "No retirado": "#C98480",
 };
+/** The colour of an order's round icon, phone and computer alike. */
+export function statusVivid(order: Order, collection = false) {
+  return collection
+    ? order.payment === "En caja"
+      ? STATUS_VIVID.Entregado
+      : STATUS_VIVID.Empacado
+    : STATUS_VIVID[order.status];
+}
 /** A row laid out like a WhatsApp chat, as the garments of Inventario. */
 const ROW = { height: 74, avatar: 51, edge: 18, gap: 11, right: 15 };
 /** "2 prendas · Metrogalerías · Instagram": the channel without a colour of

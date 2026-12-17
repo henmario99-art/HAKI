@@ -4,7 +4,6 @@ import {
   Repeat,
   CalendarDays,
   ChartColumn,
-  Check,
   ChevronLeft,
   ChevronRight,
   CircleCheck,
@@ -35,6 +34,7 @@ import { ProfileImage } from "../avatar";
 import {
   collectible,
   draftUnitPrice,
+  garmentName,
   localDate,
   salePrice,
   money, mostStockFirst,
@@ -51,7 +51,8 @@ import {
   type Size,
   unitsLeft,
 } from "../model";
-import { OrderSubline, statusAppearance } from "../sales";
+import { useLook } from "../order-parts";
+import { OrderSubline, statusAppearance, statusVivid } from "../sales";
 import { RepairsNotice } from "../settings";
 import { useDayState, useToday } from "../today";
 import { useAdmin, useDraft } from "../store";
@@ -713,12 +714,8 @@ function OrderListRow({ order, selected, onPress, collection = false }: { order:
       }
       style={(state) => ({ borderRadius: 22, opacity: state.pressed ? 0.6 : 1, transform: [{ scale: (state as { hovered?: boolean }).hovered && (collection || next) ? 1.06 : 1 }] })}
     >
-      {/* Same colors as the app: status tints, and green once collected. */}
-      {collection ? (
-        <RoundIcon icon={Icon} bg={paid ? PAID.bg : TO_COLLECT.bg} color={paid ? PAID.ink : TO_COLLECT.ink} />
-      ) : (
-        <RoundIcon icon={Icon} bg={look.bg} color={look.color} />
-      )}
+      {/* As in the app (Mario, 17/12): a muted circle with a white icon. */}
+      <RoundIcon icon={Icon} bg={statusVivid(order, collection)} color="#FFFFFF" />
     </Pressable>
   );
   return (
@@ -728,8 +725,6 @@ function OrderListRow({ order, selected, onPress, collection = false }: { order:
       onPress={onPress}
       avatar={icon}
       avatarIsButton
-      // The whole card takes the icon's color (Cobros: green once collected).
-      tone={collection ? (paid ? PAID : TO_COLLECT) : { bg: look.bg, ink: look.color }}
       title={order.customer}
       subtitle={
         collection
@@ -744,9 +739,6 @@ function OrderListRow({ order, selected, onPress, collection = false }: { order:
 
 // ---------- Cobros ----------
 
-/** Cobros colors: yellow while the money is pending, green once collected. */
-const TO_COLLECT = { bg: "#FBF0C2", ink: "#8A6D0B" };
-const PAID = { bg: "#E7F2E9", ink: "#3F7650" };
 
 function CollectionsList({ searchRef, listRef }: ListProps) {
   const { state } = useAdmin();
@@ -928,7 +920,8 @@ function InventoryList({ searchRef, listRef }: ListProps) {
 
 function ProductPicker({ searchRef }: { searchRef: React.RefObject<SearchInput | null> }) {
   const d = useDesk();
-  const path = usePathname();
+  // The phone's blue for what is chosen (Mario, 17/12: never grey).
+  const pick = useLook();
   const { state, storeConfig } = useAdmin();
   const { draft, setDraft } = useDraft();
   const collections = collectionNames(storeConfig);
@@ -944,11 +937,6 @@ function ProductPicker({ searchRef }: { searchRef: React.RefObject<SearchInput |
     .filter((p) => !category || matchesFilter(p, category as PickerFilter, collections));
   const reserved = (p: Product, s: Size) =>
     draft.items.filter((i) => i.productId === p.id && i.size === s).reduce((n, i) => n + i.quantity, 0);
-  const total = draft.items.reduce((sum, item) => {
-    const p = state.products.find((x) => x.id === item.productId);
-    return sum + (p ? draftUnitPrice(state, draft, p) : 0) * item.quantity;
-  }, 0);
-  const count = draft.items.reduce((n, i) => n + i.quantity, 0);
 
   const expand = (p: Product) => {
     if (open === p.id) return setOpen(null);
@@ -993,12 +981,16 @@ function ProductPicker({ searchRef }: { searchRef: React.RefObject<SearchInput |
                 label={`Elegir ${p.name}`}
                 selected={false}
                 onPress={() => expand(p)}
+                // As Inventario and the phone (Mario, 17/12): round photo,
+                // the name as written, and the sizes left.
                 avatar={
-                  <Photo uri={p.images?.[0]} index={p.photos[0]} size={52} />
+                  <View style={{ width: 52, height: 52, borderRadius: 26, overflow: "hidden" }}>
+                    <Photo uri={p.images?.[0]} index={p.photos[0]} size={52} />
+                  </View>
                 }
-                title={p.name}
+                title={garmentName(p.name)}
                 meta={inOrder ? `${inOrder} en el pedido` : undefined}
-                subtitle={`${p.code} · ${unitsLeft(p)} disponibles`}
+                subtitle={SIZES.filter((s) => p.stock[s] > 0).join(", ") || "Agotada"}
                 trailing={money(draftUnitPrice(state, draft, p))}
               />
               {expanded && (
@@ -1015,9 +1007,9 @@ function ProductPicker({ searchRef }: { searchRef: React.RefObject<SearchInput |
                           accessibilityState={{ selected: chosen, disabled: available <= 0 }}
                           disabled={available <= 0}
                           onPress={() => { setSize(s); setQuantity(1); }}
-                          style={{ flex: 1, height: 38, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: chosen ? d.strong : d.card, borderWidth: 1, borderColor: chosen ? d.strong : d.line, opacity: available <= 0 ? 0.35 : 1 }}
+                          style={{ flex: 1, height: 38, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: chosen ? pick.picked : d.card, borderWidth: 1, borderColor: chosen ? pick.pickedLine : d.line, opacity: available <= 0 ? 0.35 : 1 }}
                         >
-                          <T size={13} weight="700" color={chosen ? d.onStrong : d.ink}>{s}</T>
+                          <T size={13} weight="700" color={chosen ? pick.pickedInk : d.ink}>{s}</T>
                         </Pressable>
                       );
                     })}
@@ -1046,19 +1038,6 @@ function ProductPicker({ searchRef }: { searchRef: React.RefObject<SearchInput |
         })}
         {!products.length && <EmptyList title="Sin coincidencias." />}
       </ScrollView>
-      {count > 0 && (
-        <View style={{ padding: 12, borderTopWidth: 1, borderColor: d.line, backgroundColor: d.list }}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Confirmar ${count} prendas por ${money(total)}`}
-            onPress={() => { if (!path.startsWith("/nuevo/completar")) router.push("/nuevo/completar"); }}
-            style={({ pressed }) => ({ height: 46, borderRadius: 23, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: d.strong, opacity: pressed ? 0.75 : 1 })}
-          >
-            <Check size={17} color={d.onStrong} />
-            <T size={14} weight="700" color={d.onStrong}>Confirmar {count} {count === 1 ? "prenda" : "prendas"} · {money(total)}</T>
-          </Pressable>
-        </View>
-      )}
     </>
   );
 }

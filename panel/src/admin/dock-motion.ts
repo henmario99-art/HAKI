@@ -454,7 +454,8 @@ export class DockMotion {
    * tap does not wait for them. */
   private raise() {
     if (!this.settings.animate || this.clear.value > 0) return;
-    if (this.stale || this.old || performance.now() - this.captured > 400) this.capture();
+    // Mario (17/12): a picture only when something changed, or it is old.
+    if (this.stale || this.old || performance.now() - this.captured > 1500) this.capture();
     if (!this.inkStale) return;
     const { frame, bar, ink } = this.parts;
     // Measured as laid out, not as swollen.

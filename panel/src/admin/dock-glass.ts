@@ -429,7 +429,8 @@ export class DockGlass {
     const density = window.devicePixelRatio || 1;
     try {
       const [sharp, blurred] = this.layers;
-      paintDom(sharp, page, tall, Math.min(2, density), background, skip);
+      // Mario (17/12): a lighter picture, the lens softens it anyway.
+      paintDom(sharp, page, tall, Math.min(1.5, density), background, skip);
       // A small picture, enlarged smoothly, is the soft blur of the bar.
       const shrink = (
         from: HTMLCanvasElement,
@@ -467,7 +468,7 @@ export class DockGlass {
     const detail = Math.min(3, window.devicePixelRatio || 1) * 1.25;
     try {
       const layer = this.layers[2];
-      paintDom(layer, ink, this.area(frame), Math.max(2, detail), null);
+      paintDom(layer, ink, this.area(frame), Math.min(2, Math.max(1.5, detail)), null);
       this.upload(2, layer);
       this.hasInk = true;
     } catch {

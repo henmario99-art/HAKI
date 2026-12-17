@@ -8,7 +8,7 @@ import {
   X,
 } from "@/admin/icons";
 import { router } from "expo-router";
-import { useState } from "react";
+import { memo, startTransition, useCallback, useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, {
@@ -21,7 +21,6 @@ import Animated, {
 } from "react-native-reanimated";
 import { BAR_BUTTON, TITLE } from "./bar-button";
 import { CartSheet } from "./cart-sheet";
-import { DesktopDraftPane } from "./desktop/order-pane";
 import { useDesktopWeb } from "./desktop/use-desktop";
 import { headerFade, listRowStyle, titleFade } from "./list-row";
 import { money, mostStockFirst, SIZES, type Product, garmentName } from "./model";
@@ -29,7 +28,6 @@ import { MotionPressable as Pressable, useMotion } from "./motion";
 import { MotionSheet, withinScreen } from "./motion-sheet";
 import { NewOrderForm } from "./order-form";
 import { Round, useCart, useGarmentPanel, useLook } from "./order-parts";
-import { DesktopCompleteOrder } from "./orders";
 import { goBack } from "./page-stack";
 import { PasteQuoteButton } from "./paste-quote";
 import {
@@ -49,11 +47,13 @@ import {
   useProgressive,
 } from "./ui";
 
+// Mario (17/12): the computer has the phone's form too, beside its list of
+// garments (desktop/shell.tsx), without the liquid glass.
 export function ChooseProductsScreen() {
-  return useDesktopWeb() ? <DesktopDraftPane /> : <GarmentsScreen />;
+  return useDesktopWeb() ? <NewOrderForm /> : <GarmentsScreen />;
 }
 export function CompleteOrderScreen() {
-  return useDesktopWeb() ? <DesktopCompleteOrder /> : <NewOrderForm />;
+  return <NewOrderForm />;
 }
 
 // ---- Choosing garments ------------------------------------------------------
@@ -81,6 +81,19 @@ function GarmentsScreen() {
   const page = c.bg;
   // One row swiped open at a time.
   const swiped = useSharedValue("");
+  // Mario (17/12): the "+" stumbled. While the screen slides in its rows are
+  // only drawn; what moves them under a finger comes once it is still.
+  const [live, setLive] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => startTransition(() => setLive(true)), 380);
+    return () => clearTimeout(timer);
+  }, []);
+  // The same function always: choosing a garment does not draw them all again.
+  const openPanel = useRef(panel.open);
+  useEffect(() => {
+    openPanel.current = panel.open;
+  });
+  const onAdd = useCallback((p: Product) => openPanel.current(p), []);
   return (
     <View style={[{ flex: 1 }, withinScreen]}>
       <Screen
@@ -217,7 +230,8 @@ function GarmentsScreen() {
               price={cart.unit(p)}
               chosen={cart.inOrder(p)}
               open={swiped}
-              onAdd={() => panel.open(p)}
+              live={live}
+              onAdd={onAdd}
             />
           ))}
         </View>
@@ -228,18 +242,23 @@ function GarmentsScreen() {
           />
         )}
       </Screen>
-      <CartSheet
-        onEdit={panel.edit}
-        onContinue={() => router.push("/nuevo/completar")}
-      />
-      <MotionSheet
-        visible={panel.visible}
-        veil={look.veil}
-        onClose={panel.close}
-        header={panel.header}
-      >
-        {panel.body}
-      </MotionSheet>
+      {/* After the entrance too: nothing to show until something is chosen. */}
+      {(live || some) && (
+        <CartSheet
+          onEdit={panel.edit}
+          onContinue={() => router.push("/nuevo/completar")}
+        />
+      )}
+      {(live || panel.visible) && (
+        <MotionSheet
+          visible={panel.visible}
+          veil={look.veil}
+          onClose={panel.close}
+          header={panel.header}
+        >
+          {panel.body}
+        </MotionSheet>
+      )}
     </View>
   );
 }
@@ -250,22 +269,41 @@ const ACTION = 90;
  * order: like WhatsApp chats. A tap, or a swipe to the left, adds it. */
 const ROW = { height: 74, avatar: 51, edge: 18, gap: 11, right: 15 };
 
-function GarmentRow({
-  product: p,
-  price,
-  chosen,
-  open,
-  onAdd,
-}: {
+type RowProps = {
   product: Product;
   price: number;
   chosen: number;
   open: SharedValue<string>;
-  onAdd: () => void;
-}) {
+  /** Moved by a finger; before, only drawn (lighter). */
+  live: boolean;
+  onAdd: (product: Product) => void;
+};
+
+const GarmentRow = memo(function GarmentRow(props: RowProps) {
+  const c = usePalette();
+  if (props.live) return <LiveRow {...props} />;
+  return (
+    <View style={[listRowStyle, { height: ROW.height, overflow: "hidden" }]}>
+      <View style={[faceStyle, { backgroundColor: c.bg }]}>
+        <GarmentFace product={props.product} price={props.price} chosen={props.chosen} />
+      </View>
+    </View>
+  );
+});
+
+const faceStyle = {
+  height: ROW.height,
+  flexDirection: "row",
+  alignItems: "flex-start",
+  paddingLeft: ROW.edge,
+  gap: ROW.gap,
+} as const;
+
+function LiveRow({ product: p, price, chosen, open, onAdd: add }: RowProps) {
   const look = useLook();
   const c = usePalette();
   const { animate } = useMotion();
+  const onAdd = () => add(p);
   const id = p.id;
   const x = useSharedValue(0);
   // The press that ends a swipe is not a tap.
@@ -312,7 +350,6 @@ function GarmentRow({
     opacity: Math.min(1, -x.get() / 8),
     transform: [{ translateX: x.get() > -1 ? 500 : ACTION + x.get() }],
   }));
-  const sizes = SIZES.filter((s) => p.stock[s] > 0).join(", ");
   return (
     <View style={[listRowStyle, { height: ROW.height, overflow: "hidden" }]}>
       <Animated.View
@@ -346,15 +383,23 @@ function GarmentRow({
             accessibilityRole="button"
             accessibilityLabel={`Elegir ${p.name}, ${money(price)}${chosen ? `, ${chosen} en el pedido` : ""}`}
             accessibilityHint="Desliza a la izquierda o toca para añadirla."
-            style={{
-              height: ROW.height,
-              backgroundColor: c.bg,
-              flexDirection: "row",
-              alignItems: "flex-start",
-              paddingLeft: ROW.edge,
-              gap: ROW.gap,
-            }}
+            style={[faceStyle, { backgroundColor: c.bg }]}
           >
+            <GarmentFace product={p} price={price} chosen={chosen} />
+          </Pressable>
+        </Animated.View>
+      </GestureDetector>
+    </View>
+  );
+}
+
+/** What a row shows: its photo, name, price and sizes. */
+function GarmentFace({ product: p, price, chosen }: { product: Product; price: number; chosen: number }) {
+  const look = useLook();
+  const c = usePalette();
+  const sizes = SIZES.filter((s) => p.stock[s] > 0).join(", ");
+  return (
+    <>
             <View style={{ marginTop: 8.5 }}>
               <Photo round uri={p.images?.[0]} index={p.photos[0]} size={ROW.avatar} />
             </View>
@@ -399,9 +444,6 @@ function GarmentRow({
                 )}
               </View>
             </View>
-          </Pressable>
-        </Animated.View>
-      </GestureDetector>
-    </View>
+    </>
   );
 }
