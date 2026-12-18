@@ -486,6 +486,48 @@ img { display: block; max-width: 100%; }
 }
 .instalar__ico { display: inline-flex; vertical-align: -3px; }
 .instalar__ico svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+/* Guía visual del iPhone (Mario, 18/12): cada paso muestra el botón como se ve en Safari. */
+.instalar__pasos--visual li { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.instalar__pasos--visual li::before { top: 19px; }
+.instalar__boton {
+  flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px;
+  background: #f2f2f2; color: #0a84ff;
+}
+.instalar__boton svg, .instalar__fila svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.instalar__fila {
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  min-width: 190px; padding: 9px 12px; border-radius: 10px; background: #f2f2f2; font: 400 14px/20px var(--sans);
+}
+.instalar__agregar { flex: none; padding: 6px 14px; border-radius: 10px; background: #f2f2f2; color: #0a84ff; font: 600 14px/20px var(--sans); }
+.instalar__pasos--visual li > span:last-child { flex: 1 1 160px; }
+.instalar__flecha { display: flex; align-items: center; gap: 8px; color: #e0101e; font: 600 13px/18px var(--sans); }
+.instalar__flecha svg { flex: none; width: 18px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.instalar__flecha--abajo { flex-direction: column; margin-top: 14px; }
+.instalar__flecha--abajo svg { order: 2; animation: guia-baja 1.1s ease-in-out infinite; }
+.instalar__flecha--arriba { justify-content: flex-end; margin: 0 0 10px; }
+.instalar__flecha--arriba svg { transform: rotate(-145deg); animation: guia-sube 1.1s ease-in-out infinite; }
+@keyframes guia-baja { 50% { transform: translateY(7px); } }
+@keyframes guia-sube { 50% { transform: rotate(-145deg) translateY(7px); } }
+@media (prefers-reduced-motion: reduce) { .instalar__flecha svg { animation: none; } }
+
+/* Tarjeta «Ten HAKI en tu celular» tras un «me gusta» o añadir a la bolsa. */
+.sugerir-app {
+  position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 60;
+  display: grid; grid-template-columns: auto 1fr; gap: 10px 12px; align-items: center;
+  max-width: 420px; margin: 0 auto; padding: 14px; border-radius: 14px;
+  background: #fff; border: 1px solid var(--linea); box-shadow: 0 10px 30px rgba(0, 0, 0, .14);
+  font-family: var(--sans); color: var(--tinta); animation: sugerir-entra .32s var(--ease) both;
+}
+.sugerir-app.is-saliendo { animation: sugerir-sale .24s ease forwards; }
+.sugerir-app__icono { width: 44px; height: 44px; border-radius: 10px; }
+.sugerir-app__titulo { margin: 0; font: 600 14px/19px var(--sans); }
+.sugerir-app__sub { margin: 2px 0 0; font: 400 12.5px/17px var(--sans); color: #737373; }
+.sugerir-app__botones { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sugerir-app__botones button { height: 40px; border-radius: 8px; font: 600 13px/1 var(--sans); }
+.sugerir-app__si { background: var(--tinta); color: #fff; }
+.sugerir-app__no { background: #f2f2f2; color: var(--tinta); }
+@keyframes sugerir-entra { from { opacity: 0; transform: translateY(16px); } }
+@keyframes sugerir-sale { to { opacity: 0; transform: translateY(16px); } }
 .menu__lista li a { display: block; padding: 7px 0; font: 400 15px/22px var(--sans); color: #737373; }
 .menu__lista .menu__todo { color: var(--tinta); text-decoration: underline; text-underline-offset: 3px; }
 

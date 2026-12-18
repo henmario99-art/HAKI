@@ -33,6 +33,23 @@ export const abiertaComoApp = () =>
 
 export const yaInstalada = () => instalada || abiertaComoApp();
 
+/*
+  Navegador propio de Instagram (y de Facebook, Messenger y TikTok): desde ahí
+  no se puede instalar en ningún teléfono, así que no se ofrece (Mario, 18/12).
+*/
+export const navegadorInterno = () =>
+  /Instagram|FBAN|FBAV|FB_IAB|FBIOS|Messenger|musical_ly|BytedanceWebview|TikTok/i.test(navigator.userAgent);
+
+/** Se puede ofrecer instalar: no está instalada y no estamos dentro de Instagram y similares. */
+export const puedeInstalar = () => !yaInstalada() && !navegadorInterno();
+
+/** En el iPhone/iPad: dónde está el botón Compartir. Chrome y el iPad lo tienen arriba. */
+export function compartirArriba() {
+  const ua = navigator.userAgent;
+  return /CriOS|FxiOS|EdgiOS/.test(ua) || /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+}
+
+
 /** El aviso propio del navegador. false si no hay (entonces van los pasos). */
 export async function pedirInstalar() {
   if (!aviso) return false;

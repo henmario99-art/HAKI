@@ -6,6 +6,7 @@ import { alCambiar, cantidadTotal, sanearBolsa, alternarFavorito, iniciarDescuen
 import { iniciarRouter, ir, atras } from "./router.js";
 import { iniciarCapas, abrir, capaAbierta, abrirIdiomas } from "./ui/overlays.js";
 import { iniciarInstalar } from "./ui/instalar.js";
+import { iniciarSugerirApp } from "./ui/sugerir-app.js";
 import { t, aplicarIdioma } from "./i18n.js";
 import { icon, logo } from "./ui/icons.js";
 import { esc, parrafos, alternarDesplegable } from "./ui/components.js";
@@ -210,6 +211,7 @@ async function arrancar() {
     setTimeout(() => abrir("bolsa"), reducido.matches ? 0 : 350);
   });
   document.addEventListener("click", alClic);
+  iniciarSugerirApp(); // ofrecer la app tras un «me gusta» o añadir a la bolsa
 
   iniciarCabeceraAuto();
   iniciarRouter({

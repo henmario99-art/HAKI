@@ -20,6 +20,10 @@ export const icon = {
   instalar: svg("0 0 18 18", `<path d="M9 2.5v9M5.2 7.9 9 11.7l3.8-3.8M3 12.5v1.8c0 .7.5 1.2 1.2 1.2h9.6c.7 0 1.2-.5 1.2-1.2v-1.8"/>`),
   // Compartir de iPhone: cuadro con flecha hacia arriba.
   compartir: svg("0 0 18 18", `<path d="M9 11V2.3M6 5.1 9 2.1l3 3M6.3 7.6H5.1c-.7 0-1.2.5-1.2 1.2v6c0 .7.5 1.2 1.2 1.2h7.8c.7 0 1.2-.5 1.2-1.2v-6c0-.7-.5-1.2-1.2-1.2h-1.2"/>`),
+  // «Agregar a inicio» de iPhone: cuadro con un +.
+  masCuadro: svg("0 0 18 18", `<rect x="2.5" y="2.5" width="13" height="13" rx="3"/><path d="M9 6v6M6 9h6"/>`),
+  // Flecha larga de la guía de instalar (apunta hacia abajo; CSS la gira).
+  flechaGuia: svg("0 0 24 40", `<path d="M12 3v32M4 27l8 8 8-8"/>`),
   pausa: `<svg class="ico-pausa" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><rect x="2.5" y="1.5" width="2.2" height="9" rx=".6"/><rect x="7.3" y="1.5" width="2.2" height="9" rx=".6"/></svg>`,
   reproducir: `<svg class="ico-reproducir" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3.3 1.8v8.4c0 .5.5.8.9.5l6.3-4.2a.6.6 0 0 0 0-1L4.2 1.3c-.4-.3-.9 0-.9.5Z"/></svg>`,
   // Globo con cola + auricular relleno (auricular basado en Feather «phone», MIT).
