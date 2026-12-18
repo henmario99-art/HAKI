@@ -89,13 +89,28 @@ export function statusVivid(order: Order, collection = false) {
 const ROW = { height: 74, avatar: 51, edge: 18, gap: 11, right: 15 };
 /** "2 prendas · Metrogalerías · Instagram": the channel without a colour of
  * its own (Mario, 17/12). */
+/** Channel labels (Mario, 18/12: their colour back). */
+const channelAppearance = {
+  WhatsApp: { bg: "rgba(47,165,78,0.16)", ink: "#23803B", inkDark: "#5FCB7C" },
+  Instagram: { bg: "rgba(214,51,108,0.16)", ink: "#B92558", inkDark: "#F07AA5" },
+  Messenger: { bg: "rgba(47,123,234,0.16)", ink: "#2563C4", inkDark: "#7FAEF5" },
+};
+
+/** "En camino · Metrogalerías · [Instagram]": the state of the package
+ * (Mario, 18/12) and the channel in its colour. */
 export function OrderSubline({ order, size = 14, color }: { order: Order; size?: number; color: string }) {
-  // Mario (18/12): the state of the package instead of how many garments.
+  const { dark } = usePalette();
+  const tag = order.channel ? channelAppearance[order.channel] : undefined;
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 6, minWidth: 0, flexShrink: 1 }}>
       <T size={size} color={color} lines={1} style={{ flexShrink: 1 }}>
-        {`${order.exchangeOf ? "Cambio · " : ""}${order.status}${order.destination ? ` · ${order.destination}` : ""}${order.channel ? ` · ${order.channel}` : ""}`}
+        {`${order.exchangeOf ? "Cambio · " : ""}${order.status}${order.destination ? ` · ${order.destination}` : ""}${tag ? " ·" : ""}`}
       </T>
+      {tag && (
+        <View style={{ backgroundColor: tag.bg, borderRadius: 5, paddingHorizontal: 7 }}>
+          <T size={size - 3} weight="600" color={dark ? tag.inkDark : tag.ink}>{order.channel}</T>
+        </View>
+      )}
     </View>
   );
 }

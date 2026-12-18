@@ -795,6 +795,7 @@ export function Screen({
   pinnedHeader = false,
   headerTail,
   headerKeeps,
+  edgeBelow,
   listKey,
   back = false,
   right,
@@ -827,6 +828,8 @@ export function Screen({
   headerTail?: ReactNode;
   /** Phone web: of a pinned header, only its last points stay (all of it). */
   headerKeeps?: number;
+  /** Where the line under the header sits, below what stays (pt). */
+  edgeBelow?: number;
   /** Phone web: what the list shows. Another one is read from its start. */
   listKey?: string;
   back?: boolean;
@@ -1141,6 +1144,7 @@ export function Screen({
           paddingBottom={24 + dockInset}
           onSize={setExpandedHeight}
           onUserScroll={onUserScroll}
+          below={edgeBelow}
         >
           {children}
         </ScrollScreen>

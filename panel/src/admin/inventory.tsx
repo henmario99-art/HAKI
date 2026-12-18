@@ -113,31 +113,36 @@ export const InventoryScreen = memo(function InventoryScreen() {
       black
       plain
       floating={<AddButton label="Nueva prenda" onPress={() => router.push("/prenda/nueva")} />}
+      // Mario (18/12): the categories (and the search, once open) stay on
+      // top while the list moves; the title goes away.
+      edgeBelow={-18}
       headerChildren={
-        searching ? (
-          <SearchField plain autoFocus placeholder="Buscar prenda" value={search} onChangeText={setSearch} />
-        ) : undefined
+        <View style={{ gap: 8 }}>
+          {searching && (
+            <SearchField plain autoFocus placeholder="Buscar prenda" value={search} onChangeText={setSearch} />
+          )}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={{ flexGrow: 0 }}
+            contentContainerStyle={{ paddingHorizontal: 0, paddingTop: 2, paddingBottom: 2, gap: 6 }}
+          >
+            {["Todas", ...PICKER_FILTERS].map((option) => (
+              <CategoryPill
+                key={option}
+                label={option}
+                picked={(category || "Todas") === option}
+                onPress={() => setCategory(option === "Todas" ? "" : option)}
+              />
+            ))}
+            {view !== "Todas" && (
+              // The filter of the menu in force: tapping it removes it.
+              <CategoryPill label={view} picked onPress={() => setView("Todas")} />
+            )}
+          </ScrollView>
+        </View>
       }
     >
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={{ flexGrow: 0 }}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 12, gap: 6 }}
-      >
-        {["Todas", ...PICKER_FILTERS].map((option) => (
-          <CategoryPill
-            key={option}
-            label={option}
-            picked={(category || "Todas") === option}
-            onPress={() => setCategory(option === "Todas" ? "" : option)}
-          />
-        ))}
-        {view !== "Todas" && (
-          // The filter of the menu in force: tapping it removes it.
-          <CategoryPill label={view} picked onPress={() => setView("Todas")} />
-        )}
-      </ScrollView>
       <EntranceSection delay={235}>
         <View style={{ paddingTop: 2, paddingBottom: 110 }}>
           <GarmentGrid products={products.slice(0, shown)} price={price} onPress={open} />

@@ -21,6 +21,8 @@ export interface ScrollScreenProps {
   paddingBottom: number;
   onSize: (height: number) => void;
   onUserScroll?: () => void;
+  /** How far the line under the header sits below what stays (pt). */
+  below?: number;
 }
 
 /** Web only (scroll-screen.web.tsx). */

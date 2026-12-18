@@ -77,6 +77,7 @@ export function ScrollScreen({
   paddingBottom,
   onSize,
   onUserScroll,
+  below = BELOW,
 }: ScrollScreenProps) {
   const [ownHeight, setHeight] = useState(0);
   const [barHeight, setBarHeight] = useState(0);
@@ -316,8 +317,8 @@ export function ScrollScreen({
           right: 0,
           // A little below the buttons: they swell under a finger (Mario,
           // 17/12: they were almost over the line).
-          bottom: -BELOW,
-          height: (hasBar ? barHeight : Math.min(height, topInset + retained)) + BELOW,
+          bottom: -below,
+          height: (hasBar ? barHeight : Math.min(height, topInset + retained)) + below,
           zIndex: -1,
           pointerEvents: "none",
           visibility: "hidden",

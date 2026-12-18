@@ -46,6 +46,8 @@ export function CompleteOrderScreen() {
 const ALL = "Todas";
 /** What stays of the header while the list moves: the search, with its air. */
 const SEARCH = { air: 10, height: 47, below: 6 };
+/** The row of categories: its pills and the room around them. */
+const PILLS = 6 + 32 + 2;
 function GarmentsScreen() {
   const { state, storeConfig } = useAdmin();
   const c = usePalette();
@@ -83,9 +85,10 @@ function GarmentsScreen() {
       <Screen
         pinnedHeader
         background={page}
-        headerKeeps={searching ? SEARCH.air + SEARCH.height + SEARCH.below : 0}
+        headerKeeps={(searching ? SEARCH.height + SEARCH.air - 10 : 0) + PILLS + SEARCH.below}
         listKey={`${category}|${search}`}
         headerStyle={{ paddingHorizontal: 0, paddingBottom: SEARCH.below }}
+        edgeBelow={2}
         headerChildren={
           <View style={{ paddingTop: 8 }}>
             <View style={{ paddingHorizontal: 19 }}>
@@ -173,9 +176,8 @@ function GarmentsScreen() {
               />
             </View>
             )}
-          </View>
-        }
-        headerTail={
+            {/* Mario (18/12): the categories stay on top while the list
+                moves, over the page's colour; the title goes away. */}
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -183,7 +185,7 @@ function GarmentsScreen() {
               contentContainerStyle={{
                 paddingHorizontal: 19,
                 paddingTop: 6,
-                paddingBottom: 12,
+                paddingBottom: 2,
                 gap: 6,
               }}
             >
@@ -218,6 +220,7 @@ function GarmentsScreen() {
                 );
               })}
             </ScrollView>
+          </View>
         }
       >
         <View style={{ paddingTop: 4, paddingBottom: some ? 118 : 60 }}>
