@@ -23,6 +23,20 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://haki-sv.netlify.app/images/og-haki-v1.jpg">
   <link rel="manifest" href="/manifest.webmanifest">
+  <!-- Lo que muestra el iPhone mientras abre la app instalada: la misma pantalla
+       de entrada negra (assets/entrada), dibujada para cada modelo. -->
+  <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/entrada/inicio/haki-1-1320x2868.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/entrada/inicio/haki-1-1290x2796.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/entrada/inicio/haki-1-1284x2778.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/entrada/inicio/haki-1-1260x2736.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/entrada/inicio/haki-1-1242x2688.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/assets/entrada/inicio/haki-1-828x1792.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/entrada/inicio/haki-1-1206x2622.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/entrada/inicio/haki-1-1179x2556.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/entrada/inicio/haki-1-1170x2532.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/entrada/inicio/haki-1-1125x2436.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/entrada/inicio/haki-1-1242x2208.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/assets/entrada/inicio/haki-1-750x1334.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/images/ui-definitivo/bag-21dedd3b42312d25.png">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/poppins-400.woff2" as="font" type="font/woff2" crossorigin>
@@ -30,9 +44,10 @@
   <link rel="preload" href="fonts/poppins-700.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="modulepreload" href="js/main.js">
   <!--
-    Pantalla de entrada de la app instalada (Mario, 14/12): blanca con el ícono
-    negro de la marca; aparece suave y se va suave en cuanto la tienda está
-    lista (main.js → quitarEntrada). En el navegador normal no sale.
+    Pantalla de entrada de la app instalada (Mario, 18/12): la imagen negra con
+    la H y la palabra HAKI (assets/entrada/haki-1.webp) a pantalla completa;
+    se va suave en cuanto la tienda está lista (main.js → quitarEntrada).
+    En el navegador normal no sale.
   -->
   <script>
     (function () {
@@ -46,22 +61,42 @@
         (matchMedia("(display-mode: fullscreen)").matches && /Android/i.test(navigator.userAgent));
       if (!app) return;
       d.classList.add("con-entrada");
+      // Barra del reloj negra mientras se ve la entrada (main.js la vuelve blanca).
+      var tema = document.querySelector('meta[name="theme-color"]');
+      if (tema) tema.setAttribute("content", "#000000");
       // Por si algo falla al cargar: nunca se queda tapando la tienda.
-      setTimeout(function () { d.classList.add("entrada-fuera"); }, 6000);
+      setTimeout(function () { d.classList.add("entrada-fuera"); if (tema) tema.setAttribute("content", "#ffffff"); }, 6000);
     })();
   </script>
   <style>
     .entrada { display: none; }
     html.con-entrada .entrada {
-      position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center;
-      background: #fff; transition: opacity .4s ease;
+      position: fixed; inset: 0; z-index: 10000; display: block; overflow: hidden;
+      background: #000; transition: opacity .4s ease;
     }
-    /* La H del ícono de la app, en negro (assets/marca-haki.png). */
-    .entrada > * { width: 57px; height: 80px; color: #000; animation: entrada-sube .45s ease-out both; }
+    /* La imagen cubre la pantalla entera, también bajo el reloj: así queda en el
+       mismo lugar que la imagen de arranque del iPhone (--reloj = alto del reloj
+       en cada modelo; en el iPhone la página empieza debajo de él). */
+    .entrada > img {
+      position: absolute; left: 0; width: 100%;
+      top: calc(-1 * var(--reloj, 0px)); height: calc(100% + var(--reloj, 0px));
+      object-fit: cover; object-position: center;
+      animation: entrada-aparece .3s ease-out backwards;
+    }
     html.entrada-fuera .entrada { opacity: 0; pointer-events: none; }
-    @keyframes entrada-sube { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
-    @media (prefers-reduced-motion: reduce) { .entrada > * { animation-name: entrada-aparece; } }
-    @keyframes entrada-aparece { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes entrada-aparece { from { opacity: 0; } }
+    @media (display-mode: standalone) and (device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) { .entrada { --reloj: 62px; } }
+    @media (display-mode: standalone) and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) { .entrada { --reloj: 54px; } }
+    @media (display-mode: standalone) and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) { .entrada { --reloj: 47px; } }
+    @media (display-mode: standalone) and (device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) { .entrada { --reloj: 68px; } }
+    @media (display-mode: standalone) and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) { .entrada { --reloj: 44px; } }
+    @media (display-mode: standalone) and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) { .entrada { --reloj: 48px; } }
+    @media (display-mode: standalone) and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) { .entrada { --reloj: 62px; } }
+    @media (display-mode: standalone) and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) { .entrada { --reloj: 54px; } }
+    @media (display-mode: standalone) and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) { .entrada { --reloj: 47px; } }
+    @media (display-mode: standalone) and (device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) { .entrada { --reloj: 44px; } }
+    @media (display-mode: standalone) and (device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) { .entrada { --reloj: 20px; } }
+    @media (display-mode: standalone) and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) { .entrada { --reloj: 20px; } }
   </style>
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/escritorio.css" media="(min-width: 960px)">
@@ -79,7 +114,7 @@
       <path fill="currentColor" d="M0 0H72L73 70H163L164 0H236L237 165L350 87H444L321 171L444 259H351L277 201L233 231V259H162L161 102H73L72 172H0V0Z"/>
     </symbol>
   </svg>
-  <div class="entrada" aria-hidden="true"><img src="assets/marca-haki.png" width="57" height="80" alt="" fetchpriority="high" decoding="sync"></div>
+  <div class="entrada" aria-hidden="true"><img src="assets/entrada/haki-1.webp" width="853" height="1844" alt="" fetchpriority="high" decoding="sync"></div>
 
   <header class="cab" id="cab" data-modo="inicio"></header>
   <main class="pantallas" id="pantallas"></main>

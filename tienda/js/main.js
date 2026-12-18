@@ -261,6 +261,7 @@ function quitarEntrada() {
   Promise.all([pintada, logo]).then(() =>
     requestAnimationFrame(() => {
       raiz.classList.add("entrada-fuera");
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#ffffff");
       setTimeout(() => el.remove(), 450);
     })
   );
