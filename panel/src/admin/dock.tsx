@@ -30,8 +30,8 @@ import { T } from "./ui";
 const items: [string, Href, LucideIcon][] = [
   ["Inicio", "/", House],
   ["Inventario", "/inventario", LayoutGrid],
-  ["Gastos", "/gastos", ReceiptText],
   ["Cobros", "/cobros", CreditCard],
+  ["Gastos", "/gastos", ReceiptText],
   ["Perfil", "/perfil", UserRound],
 ];
 

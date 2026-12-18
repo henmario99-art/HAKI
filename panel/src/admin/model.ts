@@ -122,6 +122,20 @@ export interface Draft {
    * lowers the price of each garment; the server lets only accounts allowed
    * to adjust prices save it. */
   discountPercent?: string;
+  /** Mario (18/12): a price typed for a garment in this order, by
+   * "productId:size", in dollars. Empty or missing: its usual price. The
+   * server lets only accounts allowed to adjust prices save a lower one. */
+  prices?: Record<string, string>;
+}
+/** The price typed for a line of the order, in cents, if there is one. */
+export function typedPrice(draft: Pick<Draft, "prices">, item: Pick<Item, "productId" | "size">): number | undefined {
+  const text = (draft.prices?.[`${item.productId}:${item.size}`] ?? "").trim();
+  if (!text) return undefined;
+  try {
+    return parseMoney(text);
+  } catch {
+    return undefined;
+  }
 }
 /** The percent of the order's own discount: 0 when none or not valid. */
 export function draftPercent(draft: Pick<Draft, "discountPercent" | "exchangeOf">) {
@@ -303,12 +317,27 @@ const orderSerial = (number: string) => {
   const match = /^HK-(\d{1,9})$/.exec(number);
   return match ? Number(match[1]) : 0;
 };
-/** The number for a new order: above every number ever given, even when
- * orders were deleted (older data: above the highest one still saved). */
-export function nextOrderNumber(state: AdminState) {
+/** Mario (18/12): orders are numbered from 1 January 2027, HK-00001,
+ * HK-00002 and so on. Older orders show no number (theirs was never used). */
+export const NUMBERING_FROM = "2027-01-01";
+/** The number to show for an order: none before the numbering began. */
+export const shownNumber = (order: Pick<Order, "number" | "createdDate">) =>
+  order.createdDate >= NUMBERING_FROM ? order.number : "";
+/** The number for a new order made on `date`. From 1 January 2027: one more
+ * than the highest number given since then. Before: as it was (not shown). */
+export function nextOrderNumber(state: AdminState, date = "") {
+  if (date >= NUMBERING_FROM) {
+    const highest = state.orders
+      .filter((o) => o.createdDate >= NUMBERING_FROM)
+      .reduce((n, o) => Math.max(n, orderSerial(o.number)), 0);
+    return highest + 1;
+  }
   const highest = state.orders.reduce((n, o) => Math.max(n, orderSerial(o.number)), 0);
   return Math.max(state.nextOrderNumber ?? 1, highest + 1);
 }
+/** How an order number is written: five digits from 2027, four before. */
+export const orderNumberText = (serial: number, date: string) =>
+  `HK-${String(serial).padStart(date >= NUMBERING_FROM ? 5 : 4, "0")}`;
 
 export const BLACKLIST_REASONS = ["No retiró", "Pedido de broma", "Otro"] as const;
 export interface BlacklistEntry {
@@ -545,7 +574,7 @@ export function priceDraft(state: AdminState, draft: Draft) {
       name: product.name,
       code: product.code,
       // An exchange sends the replacement garments for free.
-      unitPrice: draft.exchangeOf ? 0 : discounted(salePrice(state, product), draftPercent(draft)),
+      unitPrice: draft.exchangeOf ? 0 : discounted(typedPrice(draft, item) ?? salePrice(state, product), draftPercent(draft)),
     };
   });
   const subtotal = items.reduce(
@@ -592,6 +621,11 @@ function validateDraftFields(draft: Draft) {
     throw new Error("Revisa el origen, la entrega y el cobro.");
   validateNotes(draft.notes);
   if (draft.packagePhotoId !== undefined) validatePhotoId(draft.packagePhotoId);
+  for (const [key, text] of Object.entries(draft.prices ?? {})) {
+    const [productId, size] = key.split(":");
+    if (text.trim() && typedPrice(draft, { productId, size: size as Size }) === undefined)
+      throw new Error("Revisa el precio de las prendas: usa un importe como 25.00.");
+  }
   if ((draft.discountPercent ?? "").trim() && !draftPercent(draft))
     throw new Error("El descuento debe ser un número entero de 1 a 90 %.");
 }
@@ -653,11 +687,12 @@ export function priceOrderEdit(state: AdminState, order: Order, draft: Draft) {
   const items: OrderItem[] = normalizedItems(draft.items).map((item) => {
     const kept = order.items.find((o) => o.productId === item.productId && o.size === item.size);
     const percent = draftPercent(draft);
-    if (kept) return { ...item, name: kept.name, code: kept.code, unitPrice: discounted(kept.unitPrice, percent) };
+    const typed = order.exchangeOf ? undefined : typedPrice(draft, item);
+    if (kept) return { ...item, name: kept.name, code: kept.code, unitPrice: discounted(typed ?? kept.unitPrice, percent) };
     const product = released.find((p) => p.id === item.productId);
     if (!product) throw new Error("Una prenda ya no está disponible.");
     // New lines: today's price with the store discount.
-    const unitPrice = order.exchangeOf ? 0 : discounted(salePrice(state, product), percent);
+    const unitPrice = order.exchangeOf ? 0 : discounted(typed ?? salePrice(state, product), percent);
     return { ...item, name: product.name, code: product.code, unitPrice };
   });
   let products = state.products;
@@ -839,10 +874,10 @@ export function reduceAdmin(state: AdminState, action: Action): AdminState {
         validateStock(stock);
         return { ...p, stock, revision: p.revision + 1 };
       });
-      const serial = nextOrderNumber(state);
+      const serial = nextOrderNumber(state, action.date);
       const order: Order = {
         id: action.draft.id,
-        number: `HK-${String(serial).padStart(4, "0")}`,
+        number: orderNumberText(serial, action.date),
         createdDate: action.date,
         customer: action.draft.customer.trim(),
         destination: action.draft.destination.trim(),

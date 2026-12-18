@@ -13,7 +13,7 @@ export function useDesk() {
     : { ...c, rail: "#F4F4F4", list: "#F4F4F4", pane: "#F4F4F4", card: "#FFFFFF", bubble: "#FFFFFF", outgoing: "#E5E5E5", hover: "#EBEBEB", selected: "#E3E3E3", search: "#FFFFFF", strong: "#000000", onStrong: "#FFFFFF" };
 }
 
-export const sectionHomes = ["/", "/inventario", "/gastos", "/cobros", "/perfil"];
+export const sectionHomes = ["/", "/inventario", "/cobros", "/gastos", "/perfil"];
 
 /** The section home a detail belongs to, so closing it returns to its list. */
 export function homeForPath(path: string): Href {

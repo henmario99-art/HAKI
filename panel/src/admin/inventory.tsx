@@ -1,46 +1,33 @@
-import { MotionPressable as Pressable, useMotion } from "./motion";
+import { MotionPressable as Pressable } from "./motion";
 import { router, useLocalSearchParams } from "expo-router";
-import { Check, Pencil, Plus, X } from "@/admin/icons";
-import { memo, useMemo, useState } from "react";
-import { ScrollView, StyleSheet, TextInput, View } from "react-native";
-import {
-  GestureDetector,
-  usePanGesture,
-} from "react-native-gesture-handler";
-import Animated, {
-  useAnimatedReaction,
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-  type SharedValue,
-} from "react-native-reanimated";
+import { Check, Plus, Search, X } from "@/admin/icons";
+import { memo, useCallback, useMemo, useState } from "react";
+import { ScrollView, TextInput, View } from "react-native";
 import {
   blankProduct,
-  money,
   mostStockFirst,
   parseMoney,
-  productDiscount,
   salePrice,
   SIZES,
   type Product,
   type Size,
   type Stock,
   unitsLeft,
-  garmentName,
 } from "./model";
 import { CoverFraming } from "./cover-framing";
 import type { Framing } from "./framing";
 import { pickPackagePhoto, STORE_PHOTO } from "./package-photo";
 import { useAdmin, usePalette } from "./store";
-import { listRowStyle } from "./list-row";
 import { EntranceSection } from "./startup";
-import { TITLE } from "./bar-button";
+import { BAR_BUTTON, TITLE } from "./bar-button";
+import { GarmentGrid } from "./garment-grid";
+import { useLook } from "./order-parts";
+import { collectionNames, matchesFilter, PICKER_FILTERS, type PickerFilter } from "./product-filters";
 import { AddButton, TopBar } from "./week";
 import {
   Button,
   Card,
   Chip,
-  Chips,
   Empty,
   Field,
   IconButton,
@@ -54,7 +41,6 @@ import {
   Toggle,
   useTask,
   useProgressive,
-  ENTRANCE_ROWS,
 } from "./ui";
 
 const stockText = (stock: Stock) =>
@@ -69,193 +55,35 @@ function parseStock(values: Record<Size, string>) {
   return stock;
 }
 
-/** How far a strip moves to show its action (pt). */
-const ACTION = 90;
-/** A garment laid out like a WhatsApp chat (Mario's capture, 11/12): a row of
- * 74 pt, a round photo of 51 pt 18 pt from the edge, the text 11 pt after it,
- * and a hairline under the text that ends 15 pt from the right. The texts
- * keep their own sizes (Mario, 11/12). */
-const ROW = 74;
-const AVATAR = 51;
-const EDGE = 18;
-const GAP = 11;
-const RIGHT = 15;
-
-/** A garment as a chat row: photo, name, price and the sizes in stock. Swiping
- * it to the left, as in WhatsApp, shows "Editar". One row is open at a time. */
-const StockStrip = memo(function StockStrip({
-  product,
-  storeDiscount,
-  open,
-}: {
-  product: Product;
-  storeDiscount: number;
-  open: SharedValue<string>;
-}) {
-  const c = usePalette();
-  const { animate } = useMotion();
-  const id = product.id;
-  const x = useSharedValue(0);
-  const start = useSharedValue(0);
-  // The press that ends a swipe is not a tap.
-  const swiped = useSharedValue(false);
-  const settle = (to: number) => {
-    "worklet";
-    x.set(animate ? withSpring(to, { duration: 320, dampingRatio: 1 }) : to);
-  };
-  useAnimatedReaction(
-    () => open.get() === id,
-    (isOpen, wasOpen) => {
-      if (!isOpen && wasOpen) settle(0);
-    },
-  );
-  const pan = usePanGesture({
-    activeOffsetX: [-10, 10],
-    failOffsetY: [-10, 10],
-    shouldCancelWhenOutside: false,
-    // Web: the list keeps scrolling from a strip (the detector ignores it).
-    // @ts-expect-error accepted at run time, missing from the public types.
-    touchAction: "pan-y",
-    onBegin: () => {
-      swiped.set(false);
-      // Touching another strip, also to scroll, closes the open one.
-      if (open.get() !== id) open.set("");
-    },
-    onActivate: () => {
-      swiped.set(true);
-      start.set(x.get());
-      open.set(id);
-    },
-    onUpdate: ({ translationX }) => {
-      const to = Math.min(0, start.get() + translationX);
-      // Past the action it follows with resistance.
-      x.set(to < -ACTION ? -ACTION + (to + ACTION) * 0.25 : to);
-    },
-    onDeactivate: ({ velocityX }) => {
-      const stay = velocityX < -300 || (velocityX < 300 && x.get() < -ACTION / 2);
-      if (stay) settle(-ACTION);
-      else {
-        settle(0);
-        open.set("");
-      }
-    },
-  });
-  const strip = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
-  const action = useAnimatedStyle(() => ({
-    opacity: Math.min(1, -x.get() / 8),
-    // Out of reach at rest: its edge would take taps beside the strip.
-    transform: [{ translateX: x.get() > -1 ? 500 : ACTION + x.get() }],
-  }));
-  const edit = () => {
-    open.set("");
-    router.push({ pathname: "/prenda/[id]", params: { id } });
-  };
-  const sizes = SIZES.filter((s) => product.stock[s] > 0).join(", ");
-  const price = money(salePrice({ storeDiscount }, product));
-  const discounted = productDiscount({ storeDiscount }, product) > 0;
-  return (
-    <View style={[listRowStyle, { height: ROW, overflow: "hidden" }]}>
-      <Animated.View
-        style={[
-          {
-            position: "absolute",
-            top: 0,
-            bottom: 0,
-            right: 0,
-            // Wider than the screen edge: no gap while it is pulled further.
-            width: ACTION + 60,
-            marginRight: -60,
-            backgroundColor: c.dark ? "#3C3C3C" : "#CBCBCB",
-          },
-          action,
-        ]}
-      >
-        <Pressable
-          motionDisabled
-          accessibilityRole="button"
-          accessibilityLabel={`Editar ${product.name}`}
-          onPress={edit}
-          style={{ width: ACTION, height: ROW, alignItems: "center", justifyContent: "center", gap: 6 }}
-        >
-          <Pencil size={22} strokeWidth={2} color={c.ink} />
-          <T size={12} weight="600">Editar</T>
-        </Pressable>
-      </Animated.View>
-      <GestureDetector gesture={pan}>
-        <Animated.View testID="stock-strip" style={strip}>
-        <Pressable
-          motionDisabled
-          // A tap opens the garment, as a chat opens (Mario, 11/12); if a
-          // strip is open it only puts it back, and the end of a swipe is not
-          // a tap.
-          onPress={() => {
-            if (swiped.get()) return;
-            if (open.get()) open.set("");
-            else edit();
-          }}
-          accessibilityRole="button"
-          accessibilityLabel={`${product.name}, ${price}, ${sizes ? `tallas ${sizes}` : "agotada"}`}
-          accessibilityHint="Abre la prenda para editarla."
-          style={{
-            height: ROW,
-            backgroundColor: c.bg,
-            flexDirection: "row",
-            alignItems: "flex-start",
-            paddingLeft: EDGE,
-            gap: GAP,
-          }}
-        >
-          <View style={{ marginTop: 8.5 }}>
-            <Photo round uri={product.images?.[0]} index={product.photos[0]} size={AVATAR} />
-          </View>
-          <View
-            style={{
-              flex: 1,
-              alignSelf: "stretch",
-              justifyContent: "center",
-              gap: 6,
-              marginRight: RIGHT,
-              borderBottomWidth: StyleSheet.hairlineWidth,
-              borderBottomColor: c.line,
-            }}
-          >
-            <View style={space.between}>
-              <T size={15} weight="600" lines={1} style={{ flex: 1 }}>{garmentName(product.name)}</T>
-              {discounted && (
-                <T size={12} color={c.muted} style={{ textDecorationLine: "line-through", marginRight: 6 }}>{money(product.price)}</T>
-              )}
-              <T size={13} weight="600">{price}</T>
-            </View>
-            <T size={13} color={c.muted} lines={1}>{sizes || "Agotada"}</T>
-          </View>
-        </Pressable>
-        </Animated.View>
-      </GestureDetector>
-    </View>
-  );
-});
 /** Memoised: opening or leaving the tab does not draw its content again. */
 export const InventoryScreen = memo(function InventoryScreen() {
-  const { state } = useAdmin();
-  const open = useSharedValue("");
+  const { state, storeConfig } = useAdmin();
+  const c = usePalette();
   const [search, setSearch] = useState("");
-  // One filter at a time: "Todas", a category, one size only, or low stock.
+  // Mario (18/12): the search waits behind a magnifier, beside the photo.
+  const [searching, setSearching] = useState(false);
+  // The categories of a new order, as pills (Mario, 18/12).
+  const [category, setCategory] = useState("");
+  // The menu: one size only, or low stock.
   const [view, setView] = useState("Todas");
-  const category = ["Compresión", "Oversized", "Pants"].includes(view) ? view : "Todas";
+  const collections = useMemo(() => collectionNames(storeConfig), [storeConfig]);
   const sizeView = (SIZES as readonly string[]).includes(view.replace("Solo ", "")) ? view.replace("Solo ", "") as Size : "";
   const products = useMemo(
     () =>
       mostStockFirst(state.products).filter(
         (p) =>
-          (!category || category === "Todas" || p.category === category) &&
+          (!category || matchesFilter(p, category as PickerFilter, collections)) &&
           `${p.name} ${p.code}`.toLowerCase().includes(search.toLowerCase()) &&
           (!sizeView || p.stock[sizeView] > 0) &&
           (view !== "Pocas unidades" || unitsLeft(p) <= 3),
       ),
-    [state.products, category, search, sizeView, view],
+    [state.products, category, collections, search, sizeView, view],
   );
-  const shown = useProgressive(products.length, 8);
-  const filters = ["Todas", "Compresión", "Oversized", "Pants", ...SIZES.map((x) => `Solo ${x}`), "Pocas unidades"];
+  const shown = useProgressive(products.length, 15);
+  const filters = ["Todas", ...SIZES.map((x) => `Solo ${x}`), "Pocas unidades"];
+  const storeDiscount = state.storeDiscount ?? 0;
+  const price = useCallback((p: Product) => salePrice({ storeDiscount }, p), [storeDiscount]);
+  const open = useCallback((p: Product) => router.push({ pathname: "/prenda/[id]", params: { id: p.id } }), []);
   return (
     <Screen
       scrollHeader
@@ -264,6 +92,20 @@ export const InventoryScreen = memo(function InventoryScreen() {
           name="Inventario"
           current={view}
           menu={Object.fromEntries(filters.map((f) => [f, () => setView(f)]))}
+          extra={
+            <IconButton
+              icon={Search}
+              label="Buscar prenda"
+              barSide="right"
+              color={c.ink}
+              background={c.dark ? "#222222" : "#FFFFFF"}
+              size={BAR_BUTTON}
+              onPress={() => {
+                if (searching) setSearch("");
+                setSearching(!searching);
+              }}
+            />
+          }
         >
           <T size={TITLE.size} weight="700">Inventario</T>
         </TopBar>
@@ -271,32 +113,69 @@ export const InventoryScreen = memo(function InventoryScreen() {
       black
       plain
       floating={<AddButton label="Nueva prenda" onPress={() => router.push("/prenda/nueva")} />}
-      onUserScroll={() => open.set("")}
-      headerChildren={<SearchField plain placeholder="Buscar prenda" value={search} onChangeText={setSearch} />}
+      headerChildren={
+        searching ? (
+          <SearchField plain autoFocus placeholder="Buscar prenda" value={search} onChangeText={setSearch} />
+        ) : undefined
+      }
     >
-      {view !== "Todas" && (
-        // The filter in force, chosen in the menu: tapping it removes it.
-        <View><Chips compact options={[view]} value={view} onChange={() => setView("Todas")} /></View>
-      )}
-      <View style={{ paddingTop: 2 }}>
-        {products.slice(0, shown).map((p, index) =>
-          index < ENTRANCE_ROWS ? (
-            <EntranceSection key={p.id} delay={235 + Math.min(index, 3) * 55}>
-              <StockStrip product={p} storeDiscount={state.storeDiscount ?? 0} open={open} />
-            </EntranceSection>
-          ) : (
-            <StockStrip key={p.id} product={p} storeDiscount={state.storeDiscount ?? 0} open={open} />
-          ),
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ flexGrow: 0 }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 12, gap: 6 }}
+      >
+        {["Todas", ...PICKER_FILTERS].map((option) => (
+          <CategoryPill
+            key={option}
+            label={option}
+            picked={(category || "Todas") === option}
+            onPress={() => setCategory(option === "Todas" ? "" : option)}
+          />
+        ))}
+        {view !== "Todas" && (
+          // The filter of the menu in force: tapping it removes it.
+          <CategoryPill label={view} picked onPress={() => setView("Todas")} />
         )}
-        {!products.length && (
-          <EntranceSection delay={300}>
-            <Empty title="No se encontraron prendas" />
-          </EntranceSection>
-        )}
-      </View>
+      </ScrollView>
+      <EntranceSection delay={235}>
+        <View style={{ paddingTop: 2, paddingBottom: 110 }}>
+          <GarmentGrid products={products.slice(0, shown)} price={price} onPress={open} />
+          {!products.length && <Empty title="No se encontraron prendas" />}
+        </View>
+      </EntranceSection>
     </Screen>
   );
 });
+
+/** A category: black once chosen (Mario, 18/12), as in a new order. */
+export function CategoryPill({ label, picked, onPress }: { label: string; picked: boolean; onPress: () => void }) {
+  const c = usePalette();
+  const look = useLook();
+  return (
+    <Pressable
+      calm
+      accessibilityRole="button"
+      accessibilityState={{ selected: picked }}
+      hitSlop={{ top: 6, bottom: 6 }}
+      onPress={onPress}
+      style={{
+        height: 32,
+        paddingHorizontal: 14,
+        borderRadius: 16,
+        borderWidth: 1,
+        borderColor: picked ? look.pickedLine : look.line,
+        backgroundColor: picked ? look.picked : c.bg,
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      <T size={12} weight={picked ? "700" : "500"} color={picked ? look.pickedInk : c.ink}>
+        {label}
+      </T>
+    </Pressable>
+  );
+}
 /** Live data: the store's photos (up to 3, the first is the cover). They are
  * uploaded when chosen and saved with the garment. */
 function StorePhotos({

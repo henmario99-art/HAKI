@@ -425,9 +425,12 @@ export function SearchField({
   placeholder = "Buscar por nombre o código",
   plain = false,
   bare = false,
+  autoFocus = false,
 }: {
   value: string;
   onChangeText: (value: string) => void;
+  /** Opened from a magnifier: ready to type. */
+  autoFocus?: boolean;
   placeholder?: string;
   /** Over the page's own colour instead of the black header. */
   plain?: boolean;
@@ -478,6 +481,7 @@ export function SearchField({
         value={value}
         onChangeText={onChangeText}
         autoCorrect={false}
+        autoFocus={autoFocus}
         placeholderTextColor={muted}
         style={{
           flex: 1,

@@ -327,6 +327,8 @@ interface TopBarProps {
   menu: Record<string, () => void>;
   /** The option in force, if the menu chooses a filter. */
   current?: string;
+  /** Beside the photo, on its left (Inventario: its magnifier). */
+  extra?: ReactNode;
 }
 
 /** The top of a screen: its menu and the owner's photo. */
@@ -339,8 +341,6 @@ function BarButtons({
 }: TopBarProps & {
   /** Between the two. */
   children?: ReactNode;
-  /** Beside the photo, on its left. */
-  extra?: ReactNode;
 }) {
   const c = usePalette();
   const { state } = useAdmin();

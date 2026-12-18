@@ -49,15 +49,6 @@ export default function AdminTabs() {
           <NativeTabs.Trigger.Label>Inventario</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
         <NativeTabs.Trigger
-          name="gastos"
-          disableAutomaticContentInsets
-          disableTransparentOnScrollEdge
-          accessibilityLabel="Gastos"
-        >
-          <NativeTabs.Trigger.Icon sf="receipt" />
-          <NativeTabs.Trigger.Label>Gastos</NativeTabs.Trigger.Label>
-        </NativeTabs.Trigger>
-        <NativeTabs.Trigger
           name="cobros"
           disableAutomaticContentInsets
           disableTransparentOnScrollEdge
@@ -67,6 +58,15 @@ export default function AdminTabs() {
             sf={{ default: "creditcard", selected: "creditcard.fill" }}
           />
           <NativeTabs.Trigger.Label>Cobros</NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger
+          name="gastos"
+          disableAutomaticContentInsets
+          disableTransparentOnScrollEdge
+          accessibilityLabel="Gastos"
+        >
+          <NativeTabs.Trigger.Icon sf="receipt" />
+          <NativeTabs.Trigger.Label>Gastos</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
         <NativeTabs.Trigger
           name="perfil"
@@ -100,8 +100,8 @@ export default function AdminTabs() {
     >
       <Tabs.Screen name="index" />
       <Tabs.Screen name="inventario" />
-      <Tabs.Screen name="gastos" />
       <Tabs.Screen name="cobros" />
+      <Tabs.Screen name="gastos" />
       <Tabs.Screen name="perfil" />
     </Tabs>
   );

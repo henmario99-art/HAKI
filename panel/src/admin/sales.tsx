@@ -4,12 +4,16 @@ import {
   CircleCheck,
   Package,
   PackageX,
+  ChevronDown,
+  ChevronUp,
   Pencil,
   ShoppingBag,
+  Trash2,
   Truck,
   Wallet,
 } from "@/admin/icons";
-import { memo, useState } from "react";
+import { memo, useState, type ReactNode } from "react";
+import Svg, { Path } from "react-native-svg";
 import { Platform, StyleSheet, View } from "react-native";
 import { useSharedValue, type SharedValue } from "react-native-reanimated";
 import { ExchangeButton, ExchangeInfo, OrderArchiveActions, OrderNotes, PackagePhoto, useStatusChange } from "./order-extras";
@@ -22,13 +26,13 @@ import {
   ORDER_STATUSES,
   orderCommission,
   orderReceived,
+  shownNumber,
   weekDates,
   type Carrier,
   type Order,
   type OrderStatus,
   garmentName,
 } from "./model";
-import { DesktopOrderPane } from "./desktop/order-pane";
 import { useDesktopWeb } from "./desktop/use-desktop";
 import { weekStats } from "./desktop/week-stats";
 import { useAdmin, usePalette } from "./store";
@@ -48,6 +52,7 @@ import {
   Screen,
   space,
   T,
+  useFeedback,
   useTask,
   useProgressive,
   ENTRANCE_ROWS,
@@ -85,11 +90,11 @@ const ROW = { height: 74, avatar: 51, edge: 18, gap: 11, right: 15 };
 /** "2 prendas · Metrogalerías · Instagram": the channel without a colour of
  * its own (Mario, 17/12). */
 export function OrderSubline({ order, size = 14, color }: { order: Order; size?: number; color: string }) {
-  const qty = order.items.reduce((n, i) => n + i.quantity, 0);
+  // Mario (18/12): the state of the package instead of how many garments.
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 6, minWidth: 0, flexShrink: 1 }}>
       <T size={size} color={color} lines={1} style={{ flexShrink: 1 }}>
-        {`${order.exchangeOf ? "Cambio · " : ""}${qty} ${qty === 1 ? "prenda" : "prendas"}${order.destination ? ` · ${order.destination}` : ""}${order.channel ? ` · ${order.channel}` : ""}`}
+        {`${order.exchangeOf ? "Cambio · " : ""}${order.status}${order.destination ? ` · ${order.destination}` : ""}${order.channel ? ` · ${order.channel}` : ""}`}
       </T>
     </View>
   );
@@ -562,8 +567,10 @@ export const CollectionsScreen = memo(function CollectionsScreen() {
 export function OrderSummary({ order }: { order: Order }) {
   const c = usePalette();
   const { state } = useAdmin();
+  const paper = c.dark ? "#1B1B1B" : "#FFFFFF";
   return (
-    <Card style={{ backgroundColor: c.bg, borderRadius: 0, padding: 16 }}>
+    <View>
+    <Card style={{ backgroundColor: paper, borderRadius: 0, padding: 16 }}>
       <T size={19} weight="700">
         Prendas
       </T>
@@ -666,6 +673,54 @@ export function OrderSummary({ order }: { order: Order }) {
         </>
       )}
     </Card>
+    {/* Mario (18/12): its foot is torn, as a ticket's. */}
+    <TornEdge color={paper} />
+    </View>
+  );
+}
+
+/** The torn foot of a ticket: small teeth of the paper's colour. */
+function TornEdge({ color }: { color: string }) {
+  const [width, setWidth] = useState(0);
+  const tooth = 12;
+  const deep = 7;
+  const count = Math.max(1, Math.round(width / tooth));
+  const step = width / count;
+  let path = `M0 0 H${width} V0`;
+  for (let i = count; i > 0; i--) path += ` L${(i - 0.5) * step} ${deep} L${(i - 1) * step} 0`;
+  return (
+    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height: deep }}>
+      {width > 0 && (
+        <Svg width={width} height={deep}>
+          <Path d={`${path} Z`} fill={color} />
+        </Svg>
+      )}
+    </View>
+  );
+}
+
+/** A card that opens when touched (Mario, 18/12): the order's status and its
+ * notes start closed. */
+function Fold({ title, value, children }: { title: string; value?: string; children: ReactNode }) {
+  const c = usePalette();
+  const [open, setOpen] = useState(false);
+  const paper = c.dark ? "#1B1B1B" : "#FFFFFF";
+  return (
+    <View style={{ backgroundColor: paper, borderRadius: 16, borderCurve: "continuous", overflow: "hidden" }}>
+      <Pressable
+        calm
+        accessibilityRole="button"
+        accessibilityLabel={`${title}${value ? `: ${value}` : ""}`}
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen(!open)}
+        style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 54, paddingHorizontal: 16 }}
+      >
+        <T size={16} weight="700">{title}</T>
+        <T size={14} color={c.muted} lines={1} style={{ flex: 1, textAlign: "right" }}>{value ?? ""}</T>
+        {open ? <ChevronUp size={18} color={c.muted} /> : <ChevronDown size={18} color={c.muted} />}
+      </Pressable>
+      {open && <View style={{ paddingHorizontal: 16, paddingBottom: 16, gap: 10 }}>{children}</View>}
+    </View>
   );
 }
 function OrderStatusChips({ order }: { order: Order }) {
@@ -673,9 +728,6 @@ function OrderStatusChips({ order }: { order: Order }) {
   const { change } = useStatusChange(order);
   return (
     <>
-      <T size={18} weight="700">
-        Estado del pedido
-      </T>
       <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
         {(Object.keys(statusAppearance) as OrderStatus[]).map((status) => (
           <Chip key={status} label={status} selected={order.status === status} onPress={() => change(status)} />
@@ -691,30 +743,46 @@ function OrderStatusChips({ order }: { order: Order }) {
 }
 export function OrderDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { state } = useAdmin();
+  const { state, mutate } = useAdmin();
+  const { show } = useFeedback();
+  const task = useTask();
   const order = state.orders.find((o) => o.id === id);
   const c = usePalette();
-  const desktop = useDesktopWeb();
   if (!order)
     return (
       <Screen title="Pedido" back>
         <Empty title="Pedido no encontrado" />
       </Screen>
     );
-  // Desktop web: the order reads like a WhatsApp conversation.
-  if (desktop) return <DesktopOrderPane order={order} />;
+  const number = shownNumber(order);
+  // Mario (18/12): archiving is a bin beside the pencil, and asks first.
+  const archive = () =>
+    show({
+      title: "Archivar venta",
+      message: `La venta de ${order.customer} sale de Ventas y sus prendas vuelven al inventario. Puedes restaurarla en Perfil, Ventas archivadas.`,
+      actionTitle: "Archivar",
+      action: () => void task.run(() => mutate({ type: "archive-order", id: order.id }), "Venta archivada"),
+    });
   return (
     <Screen
-      title={order.number}
+      title={number || "Pedido"}
       back
       right={
         order.archived ? undefined : (
-          <IconButton
-            icon={Pencil}
-            barSide="right"
-            label={`Editar ${order.number}`}
-            onPress={() => router.push({ pathname: "/editar-pedido/[id]", params: { id: order.id } })}
-          />
+          <View style={{ flexDirection: "row", gap: 10 }}>
+            <IconButton
+              icon={Trash2}
+              barSide="right"
+              label={`Archivar la venta de ${order.customer}`}
+              onPress={archive}
+            />
+            <IconButton
+              icon={Pencil}
+              barSide="right"
+              label={`Editar el pedido de ${order.customer}`}
+              onPress={() => router.push({ pathname: "/editar-pedido/[id]", params: { id: order.id } })}
+            />
+          </View>
         )
       }
     >
@@ -728,12 +796,20 @@ export function OrderDetailScreen() {
           </T>
         </View>
         <OrderSummary order={order} />
-        {!order.archived && <OrderStatusChips order={order} />}
-        <OrderNotes key={order.id} order={order} />
+        {!order.archived && (
+          <Fold title="Estado del pedido" value={order.status}>
+            <OrderStatusChips order={order} />
+          </Fold>
+        )}
+        {(!order.archived || !!order.notes) && (
+          <Fold title="Notas" value={order.notes?.trim() || "Sin notas"}>
+            <OrderNotes key={order.id} order={order} bare />
+          </Fold>
+        )}
         <PackagePhoto order={order} />
         <ExchangeInfo order={order} />
         <ExchangeButton order={order} />
-        <OrderArchiveActions order={order} />
+        {order.archived && <OrderArchiveActions order={order} />}
       </View>
     </Screen>
   );

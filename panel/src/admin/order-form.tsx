@@ -36,8 +36,6 @@ import {
 } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, {
-  FadeInDown,
-  FadeOutDown,
   cancelAnimation,
   runOnJS,
   useAnimatedStyle,
@@ -169,7 +167,7 @@ function useFormLook() {
     hint: c.dark ? "#6E6E73" : "#C4C4C7",
     line: c.dark ? "#414141" : "#E7E7E7",
     button: c.dark ? "#3E3E3E" : "#E7E7E7",
-    active: c.dark ? "#94BAFF" : "#235CB2",
+    active: c.dark ? "#FFFFFF" : "#000000",
     add: c.dark ? "#61DE96" : "#078343",
     settled: c.dark ? "#85DEAC" : "#13734C",
     clear: c.dark ? "#707070" : "#ACACAC",
@@ -296,8 +294,6 @@ function OrderForm({
   const [extras, setExtras] = useState(
     () => !!(draft.notes?.trim() || draft.discountCode || draft.discountPercent),
   );
-  // Mario (17/12): only the total, until it is touched or pulled up.
-  const [summary, setSummary] = useState(false);
   const [picking, setPicking] = useState(false);
   const [open, setOpen] = useState(false);
   const [room, setRoom] = useState(0);
@@ -394,6 +390,37 @@ function OrderForm({
       </T>
     </View>
   );
+  /** An amount that can be changed where it is shown: written at 16, as the
+   * iPhone wants (smaller, it zooms the page), shown at 13. */
+  const priceInput = (name: string, value: string, onChange: (value: string) => void) => (
+    <TextInput
+      accessibilityLabel={name}
+      value={`$${value}`}
+      onChangeText={(v) => onChange(v.replace(/\$/g, ""))}
+      keyboardType="decimal-pad"
+      inputMode="decimal"
+      maxLength={9}
+      selectTextOnFocus
+      {...focus}
+      style={
+        {
+          width: 84,
+          backgroundColor: look.soft,
+          borderRadius: 10,
+          height: 40,
+          marginVertical: -3,
+          paddingHorizontal: 10,
+          textAlign: "right",
+          fontFamily: "DM Sans",
+          fontSize: 16,
+          fontWeight: "600",
+          color: look.ink,
+          transform: [{ scale: 13 / 16 }],
+          transformOrigin: "right center",
+        } as object
+      }
+    />
+  );
   const lineStyle: ViewStyle = {
     flexDirection: "row",
     alignItems: "center",
@@ -438,15 +465,6 @@ function OrderForm({
       ]
         .filter(Boolean)
         .join(" · ") || "Notas, código y descuento";
-  // Pulled up, the summary; down, only the total.
-  const summaryPull = usePanGesture({
-    activeOffsetY: [-10, 10],
-    failOffsetX: [-20, 20],
-    onDeactivate: ({ translationY, velocityY }) => {
-      if (translationY < -20 || velocityY < -400) runOnJS(setSummary)(true);
-      else if (translationY > 20 || velocityY > 400) runOnJS(setSummary)(false);
-    },
-  });
   const delivery = (v: string) => v === "Pedidos Express"
     ? "Encomienda · Pedidos Express"
     : v === "C807" ? "Domicilio · C807 Express" : v;
@@ -798,7 +816,12 @@ function OrderForm({
                   <View style={lineStyle}>
                     <Wallet size={19} color={look.muted} strokeWidth={1.7} />
                     <T size={14} weight="500" color={look.ink}>Cobro</T>
-                    <View style={{ flex: 1 }} />
+                    <View style={{ flex: 1, alignItems: "flex-end" }}>
+                      {/* Mario (18/12): paid says so in green; pending, nothing. */}
+                      {paid && (
+                        <T size={14} weight="600" color={look.green}>Pagado</T>
+                      )}
+                    </View>
                     {charges && (
                       <LiquidSwitch
                         label="Cobro"
@@ -931,10 +954,8 @@ function OrderForm({
                   }
                 />
               )}
-              {summary && (
-                <Animated.View
-                  entering={animate ? FadeInDown.duration(200) : undefined}
-                  exiting={animate ? FadeOutDown.duration(140) : undefined}
+              {(
+                <View
                   style={{
                     marginHorizontal: -8,
                     marginBottom: 12,
@@ -944,14 +965,28 @@ function OrderForm({
                     backgroundColor: look.soft,
                   }}
                 >
-                    {percent > 0 && cart.total > subtotal ? (
-                    <>
-                      {row("Prendas", money(cart.total))}
-                      {row(`Descuento ${percent} %`, `−${money(cart.total - subtotal)}`)}
-                    </>
-                  ) : (
-                    row("Prendas", money(subtotal))
-                  )}
+                  {/* Mario (18/12): the price of each garment can be changed here. */}
+                  {cart.lines.map((line) => {
+                    const p = cart.product(line.productId);
+                    if (!p) return null;
+                    const key = `${line.productId}:${line.size}`;
+                    const usual = cart.unit(p, line.size);
+                    const typed = draft.prices?.[key];
+                    return (
+                      <View key={key} style={[space.between, { minHeight: 28, gap: 10 }]}>
+                        <T size={13} weight="500" color={look.muted} lines={1} style={{ flex: 1 }}>
+                          {`${garmentName(p.name)} · ${line.size}${line.quantity > 1 ? ` · ${line.quantity} ×` : ""}`}
+                        </T>
+                        {priceInput(
+                          `Precio de ${p.name}, talla ${line.size}`,
+                          typed ?? (usual / 100).toFixed(2),
+                          (v) => update({ prices: { ...draft.prices, [key]: v } }),
+                        )}
+                      </View>
+                    );
+                  })}
+                  {percent > 0 && cart.total > subtotal &&
+                    row(`Descuento ${percent} %`, `−${money(cart.total - subtotal)}`)}
                   {freeShipping ? (
                     row("Envío gratis (código)", money(0))
                   ) : (
@@ -959,35 +994,7 @@ function OrderForm({
                       <T size={13} weight="500" color={look.muted}>
                         {c807 ? "Envío C807" : "Envío"}
                       </T>
-                      {/* Written at 16, as the iPhone wants, shown at 13. */}
-                      <TextInput
-                        accessibilityLabel={c807 ? "Envío C807" : "Envío"}
-                        value={`$${draft.shipping}`}
-                        onChangeText={(v) =>
-                          update({ shipping: v.replace(/\$/g, "") })
-                        }
-                        keyboardType="decimal-pad"
-                        inputMode="decimal"
-                        maxLength={8}
-                        {...focus}
-                        style={
-                          {
-                            width: 84,
-                            backgroundColor: look.soft,
-                            borderRadius: 10,
-                            height: 40,
-                            marginVertical: -3,
-                            paddingHorizontal: 10,
-                            textAlign: "right",
-                            fontFamily: "DM Sans",
-                            fontSize: 16,
-                            fontWeight: "600",
-                            color: look.ink,
-                            transform: [{ scale: 13 / 16 }],
-                            transformOrigin: "right center",
-                          } as object
-                        }
-                      />
+                      {priceInput(c807 ? "Envío C807" : "Envío", draft.shipping, (shipping) => update({ shipping }))}
                     </View>
                   )}
                   {c807 &&
@@ -1004,7 +1011,7 @@ function OrderForm({
                       {note}
                     </T>
                   )}
-                </Animated.View>
+                </View>
               )}
               {!!problem && (
                 <T size={12} color={red.color} style={{ paddingBottom: 8 }}>
@@ -1012,25 +1019,8 @@ function OrderForm({
                 </T>
               )}
               <View style={space.between}>
-              <GestureDetector gesture={summaryPull} touchAction="none">
-              <View>
-              <Pressable
-                motionDisabled
-                accessibilityRole="button"
-                accessibilityLabel={`Total ${money(subtotal + shipping)}. ${summary ? "Ocultar" : "Ver"} el resumen`}
-                accessibilityState={{ expanded: summary }}
-                hitSlop={10}
-                onPress={() => setSummary(!summary)}
-                style={{ gap: 2 }}
-              >
-                <View style={[space.row, { gap: 4 }]}>
-                  {label("Total")}
-                  {summary ? (
-                    <ChevronDown size={14} color={look.muted} strokeWidth={2.2} />
-                  ) : (
-                    <ChevronUp size={14} color={look.muted} strokeWidth={2.2} />
-                  )}
-                </View>
+              <View style={{ gap: 2 }}>
+                {label("Total")}
                 <T
                   size={27}
                   weight="700"
@@ -1039,9 +1029,7 @@ function OrderForm({
                 >
                   {money(subtotal + shipping)}
                 </T>
-              </Pressable>
               </View>
-              </GestureDetector>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Guardar pedido"

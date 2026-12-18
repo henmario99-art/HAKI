@@ -20,6 +20,8 @@ const LEAN = { most: 7, reach: 60, stretch: 0.035 };
 /** Mario (17/12): the "+" only swells a little, about 1.05 times, does not
  * lean or stretch, and no longer melts into the bar. */
 const CALM = { points: 3 };
+/** Mario (18/12): every button reacts as the "+" does, its most. */
+const ALL_CALM = true;
 const SWELL: Feel = [27, 0.74];
 const SHRINK: Feel = [36, 0.64];
 const FOLLOW: Feel = [52, 0.9];
@@ -113,7 +115,9 @@ class Body {
   }
 
   move(x: number, y: number) {
-    if (this.el.dataset.liquidCalm !== undefined) return;
+    // Mario (18/12): no button leans after the finger; all of them only
+    // swell a little, as the "+" does.
+    if (ALL_CALM || this.el.dataset.liquidCalm !== undefined) return;
     this.lean = rubber(
       x - this.from.x,
       y - this.from.y,
@@ -126,6 +130,7 @@ class Body {
     this.held = false;
     this.lean = [0, 0];
     if (
+      ALL_CALM ||
       this.el.dataset.liquidMelts !== undefined ||
       this.el.dataset.liquidCalm !== undefined
     )
@@ -223,7 +228,7 @@ class Body {
   /** How it looks right now. */
   private looks(bar: DOMRect | undefined) {
     const { width, height } = this.size;
-    const calm = this.el.dataset.liquidCalm !== undefined;
+    const calm = ALL_CALM || this.el.dataset.liquidCalm !== undefined;
     const gain = Math.min(calm ? CALM.points : GROWTH.points, GROWTH.most * Math.min(width, height));
     const scale = 1 + (gain / Math.max(width, height)) * this.grow.value;
     let x = this.x.value;
@@ -262,7 +267,7 @@ class Body {
   }
 
   private render() {
-    const melts = this.el.dataset.liquidMelts !== undefined;
+    const melts = !ALL_CALM && this.el.dataset.liquidMelts !== undefined;
     const bar = melts ? this.barBelow() : undefined;
     const { transform, shade, light, ink, shape } = this.looks(bar);
     this.el.style.transform = transform;

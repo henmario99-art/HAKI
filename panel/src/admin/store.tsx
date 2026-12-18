@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, Text, useColorScheme, View } from "react-native";
 import { AdminRepository, RECOVERY_KEY, type Lock } from "./repository";
 import { photoDisplayUri, photoStore } from "./photo-store";
 import { saveBackupFile } from "./backup-file";
@@ -293,7 +293,9 @@ function DataProvider({ children, onReady }: ProviderProps) {
       signOut,
     ],
   );
-  const palette = paletteOf(state?.design === "Aire", state?.theme === "Oscuro");
+  // Mario (18/12): light or dark as the phone or computer is set, never chosen here.
+  const system = useColorScheme();
+  const palette = paletteOf(state?.design === "Aire", system === "dark");
   if (REMOTE && needsLogin)
     return (
       <LoginScreen
