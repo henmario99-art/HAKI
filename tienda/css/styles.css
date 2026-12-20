@@ -110,6 +110,14 @@ img { display: block; max-width: 100%; }
   width: 136px; height: 28px; display: grid; place-items: center; color: var(--tinta);
 }
 .logo { aspect-ratio: 312 / 29.5; }
+/* Nombre de la prenda arriba: solo en la app instalada (donde no va el logo). */
+.cab__titulo { display: none; }
+.modo-app .cab__titulo {
+  display: block; position: absolute; top: var(--st); left: 56px; right: 56px; margin: 0;
+  height: var(--cab); line-height: var(--cab); text-align: center;
+  font: 600 15px/var(--cab) var(--sans); color: var(--tinta);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+}
 .cab__logo svg { width: 136px; height: 12.86px; }
 
 /* ============ Pantallas y transición ============ */

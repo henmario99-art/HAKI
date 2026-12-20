@@ -31,6 +31,7 @@ function pintarCabecera() {
         <button class="cab__btn cab__btn--volver" data-accion="volver" aria-label="${t("cab.volver")}">${icon.volver}</button>
       </span>
     </div>
+    <p class="cab__titulo" aria-hidden="true"></p>
     <a class="cab__logo" href="#/" aria-label="${esc(t("cab.inicio", { tienda: tienda.nombre }))}">${logo()}</a>
     <nav class="cab__nav" aria-label="${t("menu.nombre")}">
       ${tienda.categorias.map(({ slug, nombre, corto }) =>
@@ -226,6 +227,7 @@ async function arrancar() {
     despues: (vista, el) => {
       document.getElementById("cab").dataset.modo = vista.cabecera;
       document.documentElement.dataset.modo = vista.cabecera; // la app quita la cabecera en Inicio
+      document.querySelector(".cab__titulo").textContent = vista.nombreCab || ""; // app: nombre de la prenda arriba
       const ruta = location.hash.split("?")[0];
       document.querySelectorAll(".cab__nav a").forEach((enlace) => {
         if (enlace.hash === ruta) enlace.setAttribute("aria-current", "page");

@@ -173,7 +173,7 @@ export function ficha({ id, query }) {
     });
   }
 
-  return { html, cabecera: "detalle", titulo: `${p.nombre} · ${tienda.nombre}`, montar };
+  return { html, cabecera: "detalle", nombreCab: p.nombre, titulo: `${p.nombre} · ${tienda.nombre}`, montar };
 }
 
 function montarGaleria(el) {
