@@ -95,6 +95,7 @@ const TEXTOS = {
     "pie.domicilios": "Domicilios",
     "pie.leerEnvios": "Leer la política de envíos",
     "pie.leerCambios": "Leer cambios, devoluciones y garantías",
+    "pie.pasosCambios": "Ver pasos y requisitos",
     "pie.legal": "Información legal",
     agotada: "Agotada",
     "info.verTodo": "Ver envíos y cambios",

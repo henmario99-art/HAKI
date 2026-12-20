@@ -14,6 +14,7 @@ import { inicio } from "./pages/home.js";
 import { ficha } from "./pages/product.js";
 import { coleccion } from "./pages/collection.js";
 import { garantia } from "./pages/guarantee.js";
+import { cambiosPagina } from "./pages/exchanges.js";
 import { montarCarruseles, moverCarrusel, marcarCargadas } from "./ui/carousel.js";
 import { esApp, iniciarBarraApp } from "./ui/barra-app.js";
 
@@ -222,6 +223,7 @@ async function arrancar() {
       { patron: /^\/prenda\/([^/]+)$/, vista: (a) => ficha(a) },
       { patron: /^\/coleccion\/([^/]+)$/, vista: (a) => coleccion(a) },
       { patron: /^\/envios$/, vista: () => garantia() },
+      { patron: /^\/cambios$/, vista: () => cambiosPagina() },
     ],
     traducir: enlaceViejo,
     despues: (vista, el) => {
