@@ -55,7 +55,8 @@ const DIBUJOS = {
   },
   // La bolsa de la tienda (cabecera), del mismo tamaño que los otros.
   bolsa: {
-    vb: "2.4 2.95 14.2 14.2",
+    // Cuadro de 15,6 con el asa y el fondo enteros (con 14,2 el trazo se cortaba arriba y abajo).
+    vb: "1.7 2.25 15.6 15.6",
     cuerpo: `<path d="M4.4 6.6h10.2l-.7 10.6H5.1z"/>`,
     aparte: `<path fill="none" d="M7 6.6V5.4a2.5 2.5 0 0 1 5 0v1.2"/>`,
   },
