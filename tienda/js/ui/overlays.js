@@ -15,7 +15,7 @@ import {
 import { irDesdeCapa } from "../router.js";
 import { esc, imagen, desplegable, parrafos, tarjetaRejilla, alternarDesplegable, enlacePagina, servicio } from "./components.js";
 import { icon } from "./icons.js";
-import { yaInstalada, sistema, pedirInstalar } from "./instalar.js";
+import { puedeInstalar, sistema, pedirInstalar, compartirArriba } from "./instalar.js";
 import { t, tn, IDIOMAS, idioma, nombreIdioma, cambiarIdioma } from "../i18n.js";
 
 const EASE = "cubic-bezier(.32,.72,0,1)";
@@ -289,7 +289,7 @@ function contenidoMenu() {
       ${desplegable(t("pie.envios"), s.envios, { estilo: "menu" })}
       ${desplegable(t("pie.cambios"), s.cambios, { estilo: "menu" })}
       ${desplegable(t("pie.redes"), s.redes, { estilo: "menu" })}
-      ${yaInstalada() ? "" : `<button class="menu__instalar" type="button" data-accion="instalar">${t("app.instalar")}${icon.instalar}</button>`}
+      ${!puedeInstalar() ? "" : `<button class="menu__instalar" type="button" data-accion="instalar">${t("app.instalar")}${icon.instalar}</button>`}
       <p class="menu__grupo">${t("pie.legal")}</p>
       ${desplegable(t("pie.terminos"), enlacePagina(tienda.legal.terminos, t("pie.leerTerminos")), { estilo: "menu" })}
       ${desplegable(t("pie.privacidad"), enlacePagina(tienda.legal.privacidad, t("pie.leerPrivacidad")), { estilo: "menu" })}
@@ -545,10 +545,28 @@ const campoCodigo = () => `<li class="bcodigo">
   </li>`;
 
 // ---------- instalar la app (cuando el navegador no ofrece su aviso) ----------
+/*
+  iPhone/iPad (Mario, 18/12): guía visual. Cada paso muestra el botón tal como
+  se ve en Safari, y una flecha que se mueve señala dónde está Compartir
+  (abajo en Safari del iPhone; arriba en el iPad y en Chrome).
+*/
+function guiaIos() {
+  const arriba = compartirArriba();
+  const flecha = `<div class="instalar__flecha instalar__flecha--${arriba ? "arriba" : "abajo"}" aria-hidden="true">
+      ${icon.flechaGuia}<span>${t(arriba ? "app.iosAqui.arriba" : "app.iosAqui.abajo")}</span></div>`;
+  const pasos = [
+    `<span class="instalar__boton">${icon.compartir}</span><span>${t(arriba ? "app.iosVisual1.arriba" : "app.iosVisual1.abajo")}</span>`,
+    `<span class="instalar__fila"><span>${t("app.iosFila")}</span>${icon.masCuadro}</span><span>${t("app.iosVisual2")}</span>`,
+    `<span class="instalar__agregar">${t("app.iosAgregar")}</span><span>${t("app.iosVisual3")}</span>`,
+  ];
+  return `${arriba ? flecha : ""}
+    <ol class="instalar__pasos instalar__pasos--visual">${pasos.map((p) => `<li>${p}</li>`).join("")}</ol>
+    ${arriba ? "" : flecha}`;
+}
+
 export function abrirInstalar() {
   const so = sistema();
   const pasos = {
-    ios: [t("app.iosPaso1", { icono: `<span class="instalar__ico">${icon.compartir}</span>` }), t("app.iosPaso2"), t("app.iosPaso3")],
     android: [t("app.androidPaso1"), t("app.androidPaso2"), t("app.androidPaso3")],
     otro: [t("app.otroPaso1"), t("app.otroPaso2")],
   }[so];
@@ -556,7 +574,7 @@ export function abrirInstalar() {
     html: `${cabecera(t("app.instalarTitulo"))}
       <div class="instalar">
         <p class="instalar__intro">${t("app.instalarIntro")}</p>
-        <ol class="instalar__pasos">${pasos.map((p) => `<li>${p}</li>`).join("")}</ol>
+        ${so === "ios" ? guiaIos() : `<ol class="instalar__pasos">${pasos.map((p) => `<li>${p}</li>`).join("")}</ol>`}
       </div>`,
   });
 }
@@ -681,3 +699,4 @@ export function iniciarCapas() {
 }
 
 export const capaAbierta = () => abierta?.tipo || null;
+

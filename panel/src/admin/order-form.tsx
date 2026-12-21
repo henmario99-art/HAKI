@@ -2,12 +2,17 @@
 // garments at the top and a sheet over them, which goes down with the finger
 // to show them all. The same one takes a new order and changes a saved one.
 import {
+  CalendarDays,
+  ChevronDown,
+  ChevronUp,
+  MapPin,
+  UserRound,
+  Wallet,
   ChevronLeft,
   ChevronRight,
   Ellipsis,
   Plus,
   ShieldAlert,
-  TicketPercent,
   Trash2,
   X,
 } from "@/admin/icons";
@@ -41,17 +46,20 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DestinationField } from "./destination-field";
 import { goHome } from "./desktop/desk";
-import { useFormKeyboard } from "./form-keyboard";
+import { useDesktopWeb } from "./desktop/use-desktop";
 import { LiquidSwitch } from "./liquid-switch";
+import { useFormKeyboard } from "./form-keyboard";
 import {
   blacklistMatches,
   c807Commission,
   C807_BASE,
   CARRIERS,
   CHANNELS,
+  NOTES_MAX,
   draftCodeError,
   draftFreeShipping,
   draftFromOrder,
+  draftPercent,
   holdsSale,
   localDate,
   money,
@@ -61,8 +69,6 @@ import {
   salePrice,
   shiftDate,
   validateDraft,
-  type Carrier,
-  type Channel,
   type Draft,
   type Order,
   type Product,
@@ -103,40 +109,46 @@ import {
   useTask,
 } from "./ui";
 
+/** The computer: its list of garments, beside the form, takes the finger. */
+function focusGarmentSearch() {
+  if (typeof document === "undefined") return;
+  const field = document.querySelector<HTMLInputElement>(
+    'input[placeholder="Buscar por nombre o código"]',
+  );
+  field?.focus();
+}
+
 /** Where the garments start under the buttons, the room of each, where the
  * sheet rests, and the room of the button after the last garment (pt). */
 const TOP = 11;
 const LINE = 80;
-const REST = 108;
+const REST = 96;
 const ADD = 60;
 /** The part of the sheet with its handle (pt). */
-const GRIP = 36;
+const GRIP = 24;
 /** What the sheet uncovers comes in over this much of it (pt). */
 const UNCOVERED = { from: 20, over: 36 };
 /** The phone app makes room for the keyboard itself, on the web it only comes
  * over the page (form-keyboard.web.ts). */
 const isWeb = Platform.OS === "web";
 
+/** The letters of WhatsApp's own fields (Mario's capture, 17/12): the
+ * phone's system font, regular weight. */
+const WHATSAPP_FONT =
+  '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif';
+
 /** Web: a press inside a field does not take the focus from it. */
 const keepFocus = {
   onMouseDown: (event: { preventDefault(): void }) => event.preventDefault(),
 } as object;
 
-/** "1 dic · Hoy" */
+const shortMonths = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 function pickupLabel(date: string) {
   const today = localDate();
-  const at = new Date(`${date}T12:00:00`);
-  const day = at
-    .toLocaleDateString("es-SV", { day: "numeric", month: "short" })
-    .replace(/\sde\s/, " ")
-    .replace(/\./g, "");
-  const name =
-    date === today
-      ? "Hoy"
-      : date === shiftDate(today, 1)
-        ? "Mañana"
-        : at.toLocaleDateString("es-SV", { weekday: "short" }).replace(/\./g, "");
-  return `${day} · ${name}`;
+  if (date === today) return "Hoy";
+  if (date === shiftDate(today, 1)) return "Mañana";
+  const [, month, day] = date.split("-");
+  return `${Number(day)} ${shortMonths[Number(month) - 1]}`;
 }
 
 /** The colours of the form, light and dark. */
@@ -146,12 +158,18 @@ function useFormLook() {
   return {
     ...look,
     page: c.dark ? c.bg : "#F4F4F4",
+    card: c.dark ? look.card : "#F4F4F4",
     // Read at length, over two backgrounds: a little stronger than elsewhere.
     muted: c.dark ? look.muted : "#636363",
     faint: c.dark ? look.faint : "#7F7F7F",
-    soft: c.dark ? "#222222" : "#F4F4F4",
-    line: c.dark ? "#323232" : "#E7E7E7",
+    soft: c.dark ? "#292929" : "#FFFFFF",
+    // What a field says while empty, as iOS (WhatsApp's own contact form).
+    hint: c.dark ? "#6E6E73" : "#C4C4C7",
+    line: c.dark ? "#414141" : "#E7E7E7",
     button: c.dark ? "#3E3E3E" : "#E7E7E7",
+    active: c.dark ? "#FFFFFF" : "#000000",
+    add: c.dark ? "#61DE96" : "#078343",
+    settled: c.dark ? "#85DEAC" : "#13734C",
     clear: c.dark ? "#707070" : "#ACACAC",
   };
 }
@@ -269,6 +287,13 @@ function OrderForm({
   const { animate } = useMotion();
   const insets = useSafeAreaInsets();
   const [editing, setEditing] = useState(false);
+  const [writing, setWriting] = useState<"name" | "destination" | null>(null);
+  const [notesOpen, setNotesOpen] = useState(false);
+  // Mario (17/12): notes, the creator code and the discount wait folded
+  // under Cobro, unless the order already has one of them.
+  const [extras, setExtras] = useState(
+    () => !!(draft.notes?.trim() || draft.discountCode || draft.discountPercent),
+  );
   const [picking, setPicking] = useState(false);
   const [open, setOpen] = useState(false);
   const [room, setRoom] = useState(0);
@@ -332,6 +357,17 @@ function OrderForm({
   };
   const c807 = draft.carrier === "C807";
   const paid = draft.payment === "En caja";
+  const percent = draftPercent(draft);
+  // Mario (17/12): grey until the order has its garments, the name, where it
+  // goes, its origin and shipping, the charge and the pickup date.
+  const ready =
+    cart.lines.length > 0 &&
+    !!draft.customer.trim() &&
+    !!draft.destination.trim() &&
+    !!draft.channel &&
+    !!draft.carrier &&
+    !!draft.payment &&
+    !!draft.pickupDate;
   // What an order already saved was charged is not decided again.
   const note = saved
     ? ""
@@ -354,41 +390,89 @@ function OrderForm({
       </T>
     </View>
   );
-  const box = (value: string) => (
-    <View
-      style={{
-        height: 48,
-        borderRadius: 16,
-        borderCurve: "continuous",
-        backgroundColor: look.soft,
-        paddingHorizontal: 14,
-        justifyContent: "center",
-      }}
-    >
-      <T
-        size={15}
-        weight={value ? "600" : "500"}
-        color={value ? look.ink : look.muted}
-        lines={1}
-      >
-        {value || "Elegir"}
-      </T>
+  /** An amount that can be changed where it is shown: written at 16, as the
+   * iPhone wants (smaller, it zooms the page), shown at 13. */
+  const priceInput = (name: string, value: string, onChange: (value: string) => void) => (
+    <TextInput
+      accessibilityLabel={name}
+      value={`$${value}`}
+      onChangeText={(v) => onChange(v.replace(/\$/g, ""))}
+      keyboardType="decimal-pad"
+      inputMode="decimal"
+      maxLength={9}
+      selectTextOnFocus
+      {...focus}
+      style={
+        {
+          width: 84,
+          backgroundColor: look.soft,
+          borderRadius: 10,
+          height: 40,
+          marginVertical: -3,
+          paddingHorizontal: 10,
+          textAlign: "right",
+          fontFamily: "DM Sans",
+          fontSize: 16,
+          fontWeight: "600",
+          color: look.ink,
+          transform: [{ scale: 13 / 16 }],
+          transformOrigin: "right center",
+        } as object
+      }
+    />
+  );
+  const lineStyle: ViewStyle = {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    minHeight: 54,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: look.line,
+  };
+  const fieldFocus = (key: "name" | "destination") => ({
+    onFocus: () => {
+      setWriting(key);
+      focus.onFocus();
+    },
+    onBlur: () => {
+      setWriting(null);
+      focus.onBlur();
+    },
+  });
+  const block: ViewStyle = {
+    backgroundColor: look.soft,
+    borderRadius: 17,
+    paddingHorizontal: 14,
+    marginBottom: 9,
+  };
+  const selector = (title: string, value: string, prompt: string) => (
+    <View style={[space.row, { minHeight: 48, gap: 10, paddingVertical: 6 }]}>
+      <T size={15} weight="600">{title}</T>
+      <View style={{ flex: 1, alignItems: "flex-end" }}>
+        <T size={14} lines={2} color={value ? look.ink : look.muted} style={{ textAlign: "right" }}>
+          {value || prompt}
+        </T>
+      </View>
+      <ChevronDown size={16} color={look.muted} />
     </View>
   );
-  /** Its name over it. */
-  const choice = (name: string, children: ReactNode) => (
-    <View style={{ flex: 1, minWidth: 0, gap: 7 }}>
-      {label(name)}
-      {children}
-    </View>
-  );
+  const extrasLabel = extras
+    ? "Ocultar notas y descuentos"
+    : [
+        draft.notes?.trim() && "Notas",
+        discounts && draft.discountCode && `Código ${draft.discountCode}`,
+        percent > 0 && `Descuento ${percent} %`,
+      ]
+        .filter(Boolean)
+        .join(" · ") || "Notas, código y descuento";
+  const delivery = (v: string) => v === "Pedidos Express"
+    ? "Encomienda · Pedidos Express"
+    : v === "C807" ? "Domicilio · C807 Express" : v;
   return (
     <View style={[{ flex: 1 }, withinScreen]}>
-      <Screen
-        scroll={false}
+      <FormFrame
         background={look.page}
-        headerStyle={{ paddingHorizontal: 20, paddingBottom: 10 }}
-        headerChildren={
+        header={
           <View style={[space.between, { paddingTop: 8 }]}>
             <Round
               icon={ChevronLeft}
@@ -532,7 +616,7 @@ function OrderForm({
                   onAccessibilityAction={(e) =>
                     rest(e.nativeEvent.actionName === "increment")
                   }
-                  style={{ height: GRIP, paddingTop: 13, alignItems: "center" }}
+                  style={{ height: GRIP, paddingTop: 8, alignItems: "center" }}
                 >
                   <View
                     style={{
@@ -562,42 +646,32 @@ function OrderForm({
               >
                 <View
                   onLayout={(e) => setContent(e.nativeEvent.layout.height + GRIP)}
-                  // The room left over goes between its groups, the same with
-                  // the keyboard and without it: nothing in it moves.
-                  style={{ paddingHorizontal: 24, minHeight: room ? seen - GRIP : 0 }}
+                  style={{ paddingHorizontal: 16, minHeight: room ? seen - GRIP : 0 }}
                 >
-                  <View
-                    style={{
-                      height: 56,
-                      borderRadius: 22,
-                      borderCurve: "continuous",
-                      backgroundColor: look.soft,
-                      flexDirection: "row",
-                      alignItems: "center",
-                      paddingLeft: 18,
-                      paddingRight: 6,
-                    }}
-                  >
-                    <TextInput
-                      accessibilityLabel="Nombre del cliente"
-                      placeholder="Nombre del cliente"
-                      placeholderTextColor={look.muted}
-                      value={draft.customer}
-                      onChangeText={(customer) => update({ customer })}
-                      autoCapitalize="words"
-                      autoCorrect={false}
-                      returnKeyType="done"
-                      {...focus}
-                      style={{
-                        flex: 1,
-                        minWidth: 0,
-                        height: "100%",
-                        fontFamily: "DM Sans",
-                        fontSize: 19,
-                        fontWeight: "600",
-                        color: look.ink,
-                      }}
-                    />
+                  <View style={block}>
+                  <View style={[lineStyle, { minHeight: 46, borderBottomColor: writing === "name" ? look.active : look.line }]}>
+                    <UserRound size={20} color={writing === "name" ? look.active : look.muted} strokeWidth={1.7} />
+                    <View style={{ flex: 1 }}>
+                      <TextInput
+                        accessibilityLabel="Nombre del cliente"
+                        placeholder="Nombre"
+                        placeholderTextColor={look.hint}
+                        value={draft.customer}
+                        onChangeText={(customer) => update({ customer })}
+                        autoCapitalize="words"
+                        autoCorrect={false}
+                        returnKeyType="done"
+                        {...fieldFocus("name")}
+                        style={{
+                          height: 44,
+                          padding: 0,
+                          fontFamily: WHATSAPP_FONT,
+                          fontSize: 17,
+                          fontWeight: "400",
+                          color: look.ink,
+                        }}
+                      />
+                    </View>
                     {!!draft.customer && (
                       <View {...keepFocus}>
                         <Pressable
@@ -628,51 +702,37 @@ function OrderForm({
                       </View>
                     )}
                   </View>
-                  <View style={{ flexDirection: "row", marginTop: 16 }}>
-                    {choice(
-                      "Origen",
-                      <SelectMenu
-                        label={`Origen${draft.channel ? `: ${draft.channel}` : ""}`}
-                        value={draft.channel}
-                        options={[...CHANNELS]}
-                        onChange={(v) => update({ channel: v as Channel })}
-                      >
-                        {box(draft.channel)}
-                      </SelectMenu>,
-                    )}
-                  </View>
-                  <Spare />
-                  <View style={{ marginTop: 16 }}>
-                    <DestinationField
-                      label="Entrega"
-                      accessibilityLabel="Destino"
-                      carrier={draft.carrier}
-                      value={draft.destination}
-                      onChangeText={(destination) => update({ destination })}
-                      placeholder="Municipio o dirección"
-                      placeholderTextColor={look.faint}
-                      {...focus}
-                      boxStyle={{
-                        borderWidth: 0,
-                        borderRadius: 0,
-                        backgroundColor: "transparent",
-                        paddingHorizontal: 0,
-                        paddingVertical: 6,
-                        paddingRight: 26,
-                      }}
-                      // Smaller, the iPhone zooms the page in as it is touched.
-                      style={{
-                        fontSize: 16,
-                        fontWeight: "600",
-                        backgroundColor: "transparent",
-                      }}
-                    />
-                    <View
-                      pointerEvents="none"
-                      style={{ position: "absolute", right: 0, top: 26 }}
-                    >
-                      <ChevronRight size={16} color={look.faint} strokeWidth={1.8} />
+                  <View style={[lineStyle, { alignItems: "flex-start", paddingVertical: 2, borderBottomColor: writing === "destination" ? look.active : "transparent" }]}>
+                    <MapPin size={20} style={{ marginTop: 11 }} color={writing === "destination" ? look.active : look.muted} strokeWidth={1.7} />
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <DestinationField
+                        label="Entrega"
+                        hideLabel
+                        placeholder="Entrega"
+                        accessibilityLabel="Destino"
+                        carrier={draft.carrier}
+                        value={draft.destination}
+                        onChangeText={(destination) => update({ destination })}
+                        placeholderTextColor={look.hint}
+                        {...fieldFocus("destination")}
+                        boxStyle={{
+                          borderWidth: 0,
+                          borderRadius: 0,
+                          backgroundColor: "transparent",
+                          paddingHorizontal: 0,
+                          paddingVertical: 9,
+                          paddingRight: 0,
+                        }}
+                        // Smaller, the iPhone zooms the page in as it is touched.
+                        style={{
+                          fontFamily: WHATSAPP_FONT,
+                          fontSize: 17,
+                          fontWeight: "400",
+                          backgroundColor: "transparent",
+                        }}
+                      />
                     </View>
+                  </View>
                   </View>
                   {flagged.length > 0 && (
                     // Discreet: it never blocks saving, sometimes the customer is forgiven.
@@ -706,48 +766,61 @@ function OrderForm({
                       </T>
                     </Pressable>
                   )}
-                  <Spare />
-                  <View style={{ flexDirection: "row", gap: 12, marginTop: 18 }}>
-                    {choice(
-                      "Retiro",
-                      <Pressable
-                        motionKind="card"
-                        accessibilityRole="button"
-                        accessibilityLabel={`Fecha de retiro: ${pickupLabel(draft.pickupDate)}`}
-                        onPress={tap(() => setPicking(true))}
-                      >
-                        {box(pickupLabel(draft.pickupDate))}
-                      </Pressable>,
-                    )}
-                    {choice(
-                      "Envío",
-                      <SelectMenu
-                        label={`Encomienda${draft.carrier ? `: ${draft.carrier}` : ""}`}
-                        value={draft.carrier}
-                        options={[...CARRIERS]}
-                        // C807 starts at its usual $4.50 shipping, which stays editable.
-                        onChange={(v) =>
-                          update(
-                            v === "C807" && draft.carrier !== "C807"
-                              ? {
-                                  carrier: v as Carrier,
-                                  shipping: (C807_BASE / 100).toFixed(2),
-                                }
-                              : { carrier: v as Carrier },
-                          )
-                        }
-                      >
-                        {box(draft.carrier)}
-                      </SelectMenu>,
-                    )}
+                  <View style={block}>
+                    <SelectMenu
+                      alignEnd
+                      label={draft.channel ? `Origen: ${draft.channel}` : "Origen"}
+                      value={draft.channel}
+                      options={[...CHANNELS]}
+                      onChange={(value) => {
+                        const channel = CHANNELS.find(item => item === value);
+                        if (channel) update({ channel });
+                      }}
+                    >
+                      {selector("Origen", draft.channel, "Elegir canal")}
+                    </SelectMenu>
+                    <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: look.line }} />
+                    <SelectMenu
+                      alignEnd
+                      label={draft.carrier ? `Envío: ${delivery(draft.carrier)}` : "Método de envío"}
+                      value={delivery(draft.carrier)}
+                      options={CARRIERS.map(delivery)}
+                      onChange={(value) => {
+                        const carrier = CARRIERS.find(item => delivery(item) === value);
+                        if (carrier) update(carrier === "C807" && !c807
+                          ? { carrier, shipping: (C807_BASE / 100).toFixed(2) }
+                          : { carrier });
+                      }}
+                    >
+                      {selector("Envío", delivery(draft.carrier), "Elegir método")}
+                    </SelectMenu>
                   </View>
-                  <Spare />
-                  <View style={[space.between, { marginTop: 22, minHeight: 50 }]}>
-                    <View style={{ gap: 5 }}>
-                      {label("Cobro")}
-                      <T size={16} weight="600" color={paid ? look.green : look.ink}>
-                        {paid ? "Pagado" : "Pendiente"}
-                      </T>
+                  <View style={block}>
+                  <Pressable
+                    motionKind="card"
+                    accessibilityRole="button"
+                    accessibilityLabel={`Fecha de retiro: ${pickupLabel(draft.pickupDate)}`}
+                    onPress={tap(() => {
+                      setPicking(true);
+                    })}
+                  >
+                    <View style={lineStyle}>
+                      <CalendarDays size={19} color={look.muted} strokeWidth={1.7} />
+                      <T size={14} weight="500">Fecha de retiro</T>
+                      <View style={{ flex: 1, alignItems: "flex-end" }}>
+                        <T size={14} weight="600" style={{ textAlign: "right" }}>{pickupLabel(draft.pickupDate)}</T>
+                      </View>
+                      <ChevronRight size={16} color={look.faint} />
+                    </View>
+                  </Pressable>
+                  <View style={lineStyle}>
+                    <Wallet size={19} color={look.muted} strokeWidth={1.7} />
+                    <T size={14} weight="500" color={look.ink}>Cobro</T>
+                    <View style={{ flex: 1, alignItems: "flex-end" }}>
+                      {/* Mario (18/12): paid says so in green; pending, nothing. */}
+                      {paid && (
+                        <T size={14} weight="600" color={look.green}>Pagado</T>
+                      )}
                     </View>
                     {charges && (
                       <LiquidSwitch
@@ -761,7 +834,63 @@ function OrderForm({
                       />
                     )}
                   </View>
-                  <View style={{ height: 1, marginTop: 10, backgroundColor: look.line }} />
+                  <Pressable
+                    motionKind="card"
+                    accessibilityRole="button"
+                    accessibilityLabel={extras ? "Ocultar notas y descuentos" : "Mostrar notas y descuentos"}
+                    accessibilityState={{ expanded: extras }}
+                    onPress={tap(() => setExtras(!extras))}
+                    style={[space.row, { minHeight: 46, gap: 12 }]}
+                  >
+                    <T size={14} weight="500" color={look.muted} style={{ flex: 1 }}>
+                      {extrasLabel}
+                    </T>
+                    {extras ? (
+                      <ChevronUp size={16} color={look.faint} />
+                    ) : (
+                      <ChevronDown size={16} color={look.faint} />
+                    )}
+                  </Pressable>
+                  </View>
+                  {extras && (
+                  <View style={block}>
+                  <View style={discounts || !draft.exchangeOf ? { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: look.line } : null}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={draft.notes?.trim() ? "Editar notas" : "Añadir notas"}
+                      accessibilityState={{ expanded: notesOpen }}
+                      onPress={tap(() => {
+                        setNotesOpen(!notesOpen);
+                      })}
+                      style={[space.row, { minHeight: 48, gap: 10 }]}
+                    >
+                      <ExpandMark expanded={notesOpen} />
+                      <T size={15} weight="600">{draft.notes?.trim() ? "Notas" : "Añadir notas"}</T>
+                      {!notesOpen && !!draft.notes?.trim() && (
+                        <T size={14} lines={1} color={look.muted} style={{ flex: 1, textAlign: "right" }}>
+                          {draft.notes.trim().replace(/\s+/g, " ")}
+                        </T>
+                      )}
+                    </Pressable>
+                    {notesOpen && (
+                      <TextInput
+                        {...focus}
+                        autoFocus
+                        multiline
+                        maxLength={NOTES_MAX}
+                        accessibilityLabel="Notas del pedido"
+                        placeholder="Escribe una nota sobre el pedido"
+                        placeholderTextColor={look.muted}
+                        value={draft.notes ?? ""}
+                        onChangeText={(notes) => update({ notes })}
+                        style={{
+                          borderWidth: 1, borderColor: look.line, height: 92, marginBottom: 10, padding: 12, borderRadius: 12,
+                          fontFamily: "DM Sans", fontSize: 16, textAlignVertical: "top",
+                          backgroundColor: look.soft, color: look.ink,
+                        }}
+                      />
+                    )}
+                  </View>
                   {discounts && (
                     <DiscountField
                       value={draft.discountCode ?? ""}
@@ -770,66 +899,17 @@ function OrderForm({
                       tap={tap}
                     />
                   )}
-                  <Spare />
-                  {/* Its last line stays clear of what fades over the foot. */}
-                  <View style={{ marginTop: 14, paddingBottom: isWeb ? 12 : 0 }}>
-                    {row("Prendas", money(subtotal))}
-                    {freeShipping ? (
-                      row("Envío gratis (código)", money(0))
-                    ) : (
-                      <View style={[space.between, { minHeight: 28 }]}>
-                        <T size={13} weight="500" color={look.muted}>
-                          {c807 ? "Envío C807" : "Envío"}
-                        </T>
-                        {/* Written at 16, as the iPhone wants, shown at 13. */}
-                        <TextInput
-                          accessibilityLabel={c807 ? "Envío C807" : "Envío"}
-                          value={`$${draft.shipping}`}
-                          onChangeText={(v) =>
-                            update({ shipping: v.replace(/\$/g, "") })
-                          }
-                          keyboardType="decimal-pad"
-                          inputMode="decimal"
-                          maxLength={8}
-                          {...focus}
-                          style={
-                            {
-                              width: 140,
-                              height: 40,
-                              marginVertical: -6,
-                              padding: 0,
-                              textAlign: "right",
-                              fontFamily: "DM Sans",
-                              fontSize: 16,
-                              fontWeight: "600",
-                              color: look.ink,
-                              transform: [{ scale: 13 / 16 }],
-                              transformOrigin: "right center",
-                            } as object
-                          }
-                        />
-                      </View>
-                    )}
-                    {c807 &&
-                      row(
-                        paid && !commission
-                          ? "Comisión C807 (ya cobrado)"
-                          : "Comisión C807 (se resta)",
-                        `−${money(commission)}`,
-                      )}
-                    {c807 &&
-                      row("Recibes", money(subtotal + shipping - commission), true)}
-                    {c807 && !!note && (
-                      <T size={12} color={look.muted} style={{ paddingVertical: 6 }}>
-                        {note}
-                      </T>
-                    )}
-                    {!!problem && (
-                      <T size={12} color={red.color} style={{ paddingVertical: 6 }}>
-                        {problem}
-                      </T>
-                    )}
+                  {!draft.exchangeOf && (
+                    <PercentField
+                      value={draft.discountPercent ?? ""}
+                      onChange={(discountPercent) => update({ discountPercent })}
+                      focus={focus}
+                      tap={tap}
+                    />
+                  )}
                   </View>
+                  )}
+                  <View style={{ flexGrow: 1, minHeight: 12 }} />
                   {children && (
                     <View style={{ gap: 12, paddingTop: 12, paddingBottom: 12 }}>
                       {children}
@@ -846,7 +926,6 @@ function OrderForm({
               testID="order-form-foot"
               onLayout={(e) => setFoot(e.nativeEvent.layout.height)}
               style={[
-                space.between,
                 {
                   position: "absolute",
                   left: 0,
@@ -875,6 +954,71 @@ function OrderForm({
                   }
                 />
               )}
+              {(
+                <View
+                  style={{
+                    marginHorizontal: -8,
+                    marginBottom: 12,
+                    paddingHorizontal: 14,
+                    paddingVertical: 8,
+                    borderRadius: 17,
+                    backgroundColor: look.soft,
+                  }}
+                >
+                  {/* Mario (18/12): the price of each garment can be changed here. */}
+                  {cart.lines.map((line) => {
+                    const p = cart.product(line.productId);
+                    if (!p) return null;
+                    const key = `${line.productId}:${line.size}`;
+                    const usual = cart.unit(p, line.size);
+                    const typed = draft.prices?.[key];
+                    return (
+                      <View key={key} style={[space.between, { minHeight: 28, gap: 10 }]}>
+                        <T size={13} weight="500" color={look.muted} lines={1} style={{ flex: 1 }}>
+                          {`${garmentName(p.name)} · ${line.size}${line.quantity > 1 ? ` · ${line.quantity} ×` : ""}`}
+                        </T>
+                        {priceInput(
+                          `Precio de ${p.name}, talla ${line.size}`,
+                          typed ?? (usual / 100).toFixed(2),
+                          (v) => update({ prices: { ...draft.prices, [key]: v } }),
+                        )}
+                      </View>
+                    );
+                  })}
+                  {percent > 0 && cart.total > subtotal &&
+                    row(`Descuento ${percent} %`, `−${money(cart.total - subtotal)}`)}
+                  {freeShipping ? (
+                    row("Envío gratis (código)", money(0))
+                  ) : (
+                    <View style={[space.between, { minHeight: 28 }]}>
+                      <T size={13} weight="500" color={look.muted}>
+                        {c807 ? "Envío C807" : "Envío"}
+                      </T>
+                      {priceInput(c807 ? "Envío C807" : "Envío", draft.shipping, (shipping) => update({ shipping }))}
+                    </View>
+                  )}
+                  {c807 &&
+                    row(
+                      paid && !commission
+                        ? "Comisión C807 (ya cobrado)"
+                        : "Comisión C807 (se resta)",
+                      `−${money(commission)}`,
+                    )}
+                  {c807 &&
+                    row("Recibes", money(subtotal + shipping - commission), true)}
+                  {c807 && !!note && (
+                    <T size={12} color={look.muted} style={{ paddingVertical: 6 }}>
+                      {note}
+                    </T>
+                  )}
+                </View>
+              )}
+              {!!problem && (
+                <T size={12} color={red.color} style={{ paddingBottom: 8 }}>
+                  {problem}
+                </T>
+              )}
+              <View style={space.between}>
               <View style={{ gap: 2 }}>
                 {label("Total")}
                 <T
@@ -889,15 +1033,14 @@ function OrderForm({
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Guardar pedido"
-                accessibilityState={{ disabled: busy || !cart.lines.length, busy }}
-                disabled={busy || !cart.lines.length}
+                accessibilityState={{ disabled: busy || !ready, busy }}
+                disabled={busy || !ready}
                 onPress={onSave}
                 style={{
                   width: 184,
                   height: 55,
                   borderRadius: 27.5,
-                  backgroundColor: look.strong,
-                  opacity: cart.lines.length ? 1 : 0.35,
+                  backgroundColor: ready ? look.strong : look.button,
                   alignItems: "center",
                   justifyContent: "center",
                 }}
@@ -905,15 +1048,16 @@ function OrderForm({
                 {busy ? (
                   <ActivityIndicator color={look.onStrong} />
                 ) : (
-                  <T size={15} weight="700" color={look.onStrong}>
+                  <T size={15} weight="700" color={ready ? look.onStrong : look.faint}>
                     Guardar
                   </T>
                 )}
               </Pressable>
+              </View>
             </View>
           )}
         </View>
-      </Screen>
+      </FormFrame>
       <CalendarPicker
         visible={picking}
         title="Fecha de retiro"
@@ -933,8 +1077,47 @@ function OrderForm({
   );
 }
 
-/** Part of the room that is left over. */
-const Spare = () => <View style={{ flexGrow: 1, flexBasis: 0, maxHeight: 20 }} />;
+/** The phone's screen; on the computer, the detail pane, with the form in a
+ * column as wide as a phone's, more or less. */
+function FormFrame({
+  background,
+  header,
+  children,
+}: {
+  background: string;
+  header: ReactNode;
+  children: ReactNode;
+}) {
+  const desktop = useDesktopWeb();
+  if (!desktop)
+    return (
+      <Screen
+        scroll={false}
+        background={background}
+        headerStyle={{ paddingHorizontal: 20, paddingBottom: 10 }}
+        headerChildren={header}
+      >
+        {children}
+      </Screen>
+    );
+  return (
+    <View style={{ flex: 1, backgroundColor: background }}>
+      <View
+        style={{
+          width: "100%",
+          maxWidth: 640,
+          alignSelf: "center",
+          flex: 1,
+        }}
+      >
+        <View style={{ paddingHorizontal: 20, paddingTop: 14, paddingBottom: 10 }}>
+          {header}
+        </View>
+        {children}
+      </View>
+    </View>
+  );
+}
 
 /** Something under the sheet, which comes in as the sheet uncovers it: it is
  * never seen cut by its edge. */
@@ -989,11 +1172,31 @@ function AddGarment({ onPress }: { onPress: () => void }) {
         backgroundColor: look.button,
       }}
     >
-      <Plus size={17} color={look.ink} strokeWidth={2} />
+      <Plus size={17} color={look.add} strokeWidth={2} />
       <T size={14} weight="600" color={look.ink}>
         Añadir otra prenda
       </T>
     </Pressable>
+  );
+}
+
+function ExpandMark({ expanded }: { expanded: boolean }) {
+  const c = usePalette();
+  return (
+    <View
+      accessible={false}
+      style={{
+        width: 20, height: 20, borderRadius: 10,
+        alignItems: "center", justifyContent: "center",
+        backgroundColor: c.dark ? "#168555" : "#078343",
+      }}
+    >
+      {expanded ? (
+        <View style={{ width: 10, height: 2, borderRadius: 1, backgroundColor: "#fff" }} />
+      ) : (
+        <Plus size={14} color="#fff" strokeWidth={3} />
+      )}
+    </View>
   );
 }
 
@@ -1011,6 +1214,7 @@ function DiscountField({
 }) {
   const { state } = useAdmin();
   const look = useFormLook();
+  const [expanded, setExpanded] = useState(false);
   const [text, setText] = useState(value);
   // Written from elsewhere (a pasted quote): that is the one.
   const [known, setKnown] = useState(value);
@@ -1020,11 +1224,29 @@ function DiscountField({
   }
   const error = draftCodeError(state, value);
   const applied = !!value && text === value && !error;
+  const shown = expanded || !!error;
   return (
-    <>
+    <View style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: look.line }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Código de creador"
+        accessibilityState={{ expanded: shown }}
+        onPress={tap(() => {
+          if (shown) onChange(text);
+          setExpanded(!shown);
+        })}
+        style={[space.row, { minHeight: 48, gap: 10 }]}
+      >
+        <ExpandMark expanded={shown} />
+        <T size={15} weight="600">Código de creador</T>
+        {!!value && !shown && <T size={14} color={look.settled} lines={1} style={{ flex: 1, textAlign: "right" }}>{value}</T>}
+      </Pressable>
+      {shown && (
       <View
         style={{
-          marginTop: 16,
+          marginBottom: 10,
+          borderWidth: 1, borderColor: look.line,
+          marginLeft: 29,
           height: 44,
           borderRadius: 12,
           borderCurve: "continuous",
@@ -1036,10 +1258,10 @@ function DiscountField({
           gap: 10,
         }}
       >
-        <TicketPercent size={18} color={look.muted} strokeWidth={1.7} />
         <TextInput
-          accessibilityLabel="Código de descuento"
-          placeholder="Código de descuento"
+          autoFocus={expanded}
+          accessibilityLabel="Código de creador"
+          placeholder="Código"
           placeholderTextColor={look.muted}
           value={text}
           onChangeText={(v) =>
@@ -1089,6 +1311,7 @@ function DiscountField({
           </T>
         </Pressable>
       </View>
+      )}
       {!!error && (
         <T
           size={13}
@@ -1098,7 +1321,110 @@ function DiscountField({
           {error}
         </T>
       )}
-    </>
+    </View>
+  );
+}
+
+/** Mario (17/12): a discount in percent for this order, apart from the
+ * creator code. Written as a whole number, 1 to 90. */
+function PercentField({
+  value,
+  onChange,
+  focus,
+  tap,
+}: {
+  value: string;
+  onChange: (percent: string) => void;
+  focus: { onFocus: () => void; onBlur: () => void };
+  tap: (then: () => void) => () => void;
+}) {
+  const look = useFormLook();
+  const [expanded, setExpanded] = useState(false);
+  const percent = draftPercent({ discountPercent: value });
+  const wrong = !!value.trim() && !percent;
+  const shown = expanded || wrong;
+  return (
+    <View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Añadir descuento"
+        accessibilityState={{ expanded: shown }}
+        onPress={tap(() => setExpanded(!shown))}
+        style={[space.row, { minHeight: 48, gap: 10 }]}
+      >
+        <ExpandMark expanded={shown} />
+        <T size={15} weight="600">{percent ? "Descuento" : "Añadir descuento"}</T>
+        {!!percent && !shown && (
+          <T size={14} color={look.settled} lines={1} style={{ flex: 1, textAlign: "right" }}>{`${percent} %`}</T>
+        )}
+      </Pressable>
+      {shown && (
+        <View
+          style={{
+            marginBottom: 10,
+            borderWidth: 1, borderColor: look.line,
+            marginLeft: 29,
+            height: 44,
+            borderRadius: 12,
+            borderCurve: "continuous",
+            backgroundColor: look.soft,
+            flexDirection: "row",
+            alignItems: "center",
+            paddingLeft: 14,
+            paddingRight: 8,
+            gap: 10,
+          }}
+        >
+          <TextInput
+            autoFocus={expanded}
+            accessibilityLabel="Descuento en porcentaje"
+            placeholder="Porcentaje"
+            placeholderTextColor={look.muted}
+            value={value}
+            onChangeText={(v) => onChange(v.replace(/[^0-9]/g, "").slice(0, 2))}
+            keyboardType="number-pad"
+            inputMode="numeric"
+            maxLength={2}
+            returnKeyType="done"
+            onFocus={focus.onFocus}
+            onBlur={focus.onBlur}
+            style={{
+              flex: 1,
+              minWidth: 0,
+              height: "100%",
+              fontFamily: "DM Sans",
+              fontSize: 16,
+              fontWeight: "500",
+              color: look.ink,
+            }}
+          />
+          <T size={15} weight="600" color={look.muted}>%</T>
+          {!!value && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Quitar el descuento"
+              hitSlop={7}
+              onPress={tap(() => onChange(""))}
+              style={{
+                width: 70,
+                height: 30,
+                borderRadius: 9,
+                backgroundColor: look.button,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <T size={12} weight="600" color={look.ink}>Quitar</T>
+            </Pressable>
+          )}
+        </View>
+      )}
+      {wrong && (
+        <T size={13} color={statusAppearance["No retirado"].color} style={{ marginBottom: 8 }}>
+          El descuento debe ser de 1 a 90 %.
+        </T>
+      )}
+    </View>
   );
 }
 
@@ -1126,15 +1452,20 @@ function OrderLine({
       accessibilityLabel={`${name}, talla ${line.size}, ${units(line.quantity)}, ${money(price)}`}
       onPress={() => tap(onPress)}
       style={{
-        height: LINE,
-        paddingHorizontal: 24,
-        paddingBottom: 18,
+        height: LINE - 5,
+        marginBottom: 5,
+        marginHorizontal: 16,
+        paddingHorizontal: 10,
+        backgroundColor: look.soft,
+        borderRadius: 0,
+        borderWidth: StyleSheet.hairlineWidth,
+        borderColor: look.line,
         flexDirection: "row",
         alignItems: "center",
         gap: 14,
       }}
     >
-      <Photo square uri={p?.images?.[0]} index={p?.photos?.[0]} size={62} />
+      <Photo square uri={p?.images?.[0]} index={p?.photos?.[0]} size={56} />
       <View style={{ flex: 1, gap: 6 }}>
         <T size={15} weight="600" color={look.ink} lines={1}>
           {name}
@@ -1192,8 +1523,14 @@ export function NewOrderForm() {
       startOrder();
       goHome("/");
     }, "Pedido guardado");
+  const desktop = useDesktopWeb();
+  // The computer chooses garments in the list beside the form.
   const addMore = () =>
-    router.canGoBack() ? goBack() : router.replace("/nuevo");
+    desktop
+      ? focusGarmentSearch()
+      : router.canGoBack()
+        ? goBack()
+        : router.replace("/nuevo");
   return (
     <OrderForm
       draft={draft}
@@ -1211,7 +1548,7 @@ export function NewOrderForm() {
         "Revisar pedido": review,
         "Añadir otra prenda": addMore,
       }}
-      onBack={addMore}
+      onBack={desktop ? () => goHome("/") : addMore}
       onAdd={addMore}
       onSave={save}
     >

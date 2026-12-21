@@ -13,3 +13,4 @@ for (const step of steps) {
   if (r.status !== 0) { failed++; console.log(`${r.stdout}${r.stderr}`.split('\n').slice(-15).join('\n')); }
 }
 process.exit(failed ? 1 : 0);
+

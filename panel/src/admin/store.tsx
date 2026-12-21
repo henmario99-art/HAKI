@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, Text, useColorScheme, View } from "react-native";
 import { AdminRepository, RECOVERY_KEY, type Lock } from "./repository";
 import { photoDisplayUri, photoStore } from "./photo-store";
 import { saveBackupFile } from "./backup-file";
@@ -293,7 +293,9 @@ function DataProvider({ children, onReady }: ProviderProps) {
       signOut,
     ],
   );
-  const palette = paletteOf(state?.design === "Aire", state?.theme === "Oscuro");
+  // Mario (18/12): light or dark as the phone or computer is set, never chosen here.
+  const system = useColorScheme();
+  const palette = paletteOf(state?.design === "Aire", system === "dark");
   if (REMOTE && needsLogin)
     return (
       <LoginScreen
@@ -417,13 +419,13 @@ const AIR = {
     dark: false,
     headerLight: true,
     design: "Aire" as const,
-    headerBg: "#F2F2F7",
+    headerBg: "#F4F4F4",
     headerInk: "#000000",
     headerMuted: "#6D6D72",
     headerControl: "#FFFFFF",
-    bg: "#FFFFFF",
-    surface: "#F2F2F7",
-    field: "#F2F2F7",
+    bg: "#F4F4F4",
+    surface: "#FFFFFF",
+    field: "#FFFFFF",
     ink: "#000000",
     muted: "#6D6D72",
     line: "#E5E5EA",
@@ -459,9 +461,9 @@ const CLASSIC = {
     headerInk: "#FFFFFF",
     headerMuted: "#C7C7C7",
     headerControl: "#2A2A2A",
-    bg: "#FFFFFF",
-    surface: "#F2F2F7",
-    field: "#F2F2F7",
+    bg: "#F4F4F4",
+    surface: "#FFFFFF",
+    field: "#FFFFFF",
     ink: "#000000",
     muted: "#6D6D72",
     line: "#E5E5EA",

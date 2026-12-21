@@ -1,26 +1,19 @@
 // A new order on the phone: garments, cart and form (Forma, "HAKI · Formulario
 // claro"). The desktop layout keeps its own (desktop/order-pane.tsx, orders.tsx).
-import {
-  Check,
-  ChevronLeft,
-  Plus,
-  Search,
-  X,
-} from "@/admin/icons";
+import { ChevronLeft, Search, X } from "@/admin/icons";
 import { router } from "expo-router";
-import { useState } from "react";
+import { startTransition, useCallback, useEffect, useRef, useState } from "react";
 import { ScrollView, TextInput, View } from "react-native";
 import { BAR_BUTTON, TITLE } from "./bar-button";
 import { CartSheet } from "./cart-sheet";
-import { DesktopDraftPane } from "./desktop/order-pane";
 import { useDesktopWeb } from "./desktop/use-desktop";
 import { headerFade, titleFade } from "./list-row";
-import { money, mostStockFirst, type Product, garmentName } from "./model";
+import { mostStockFirst, type Product } from "./model";
 import { MotionPressable as Pressable } from "./motion";
 import { MotionSheet, withinScreen } from "./motion-sheet";
+import { GarmentGrid } from "./garment-grid";
 import { NewOrderForm } from "./order-form";
 import { Round, useCart, useGarmentPanel, useLook } from "./order-parts";
-import { DesktopCompleteOrder } from "./orders";
 import { goBack } from "./page-stack";
 import { PasteQuoteButton } from "./paste-quote";
 import {
@@ -30,22 +23,22 @@ import {
   type PickerFilter,
 } from "./product-filters";
 import { useAdmin, usePalette } from "./store";
-import { stripFill } from "./week";
 import {
   Empty,
   IconButton,
-  Photo,
   Screen,
   space,
   T,
   useProgressive,
 } from "./ui";
 
+// Mario (17/12): the computer has the phone's form too, beside its list of
+// garments (desktop/shell.tsx), without the liquid glass.
 export function ChooseProductsScreen() {
-  return useDesktopWeb() ? <DesktopDraftPane /> : <GarmentsScreen />;
+  return useDesktopWeb() ? <NewOrderForm /> : <GarmentsScreen />;
 }
 export function CompleteOrderScreen() {
-  return useDesktopWeb() ? <DesktopCompleteOrder /> : <NewOrderForm />;
+  return <NewOrderForm />;
 }
 
 // ---- Choosing garments ------------------------------------------------------
@@ -53,12 +46,15 @@ export function CompleteOrderScreen() {
 const ALL = "Todas";
 /** What stays of the header while the list moves: the search, with its air. */
 const SEARCH = { air: 10, height: 47, below: 6 };
+/** The row of categories: its pills and the room around them. */
+const PILLS = 6 + 32 + 2;
 function GarmentsScreen() {
   const { state, storeConfig } = useAdmin();
   const c = usePalette();
   const look = useLook();
   const cart = useCart();
   const [search, setSearch] = useState("");
+  const [searching, setSearching] = useState(false);
   const [category, setCategory] = useState("");
   const panel = useGarmentPanel(cart);
   const collections = collectionNames(storeConfig);
@@ -68,17 +64,31 @@ function GarmentsScreen() {
       (!category || matchesFilter(p, category as PickerFilter, collections)),
   );
   // What fills the screen: the less there is to draw, the sooner it opens.
-  const shown = useProgressive(products.length, 9);
+  const shown = useProgressive(products.length, 12);
   const some = cart.count > 0;
   const page = c.bg;
+  // Mario (17/12): the "+" stumbled. While the screen slides in its rows are
+  // only drawn; what moves them under a finger comes once it is still.
+  const [live, setLive] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => startTransition(() => setLive(true)), 380);
+    return () => clearTimeout(timer);
+  }, []);
+  // The same function always: choosing a garment does not draw them all again.
+  const openPanel = useRef(panel.open);
+  useEffect(() => {
+    openPanel.current = panel.open;
+  });
+  const onAdd = useCallback((p: Product) => openPanel.current(p), []);
   return (
     <View style={[{ flex: 1 }, withinScreen]}>
       <Screen
         pinnedHeader
         background={page}
-        headerKeeps={SEARCH.air + SEARCH.height + SEARCH.below}
+        headerKeeps={(searching ? SEARCH.height + SEARCH.air - 10 : 0) + PILLS + SEARCH.below}
         listKey={`${category}|${search}`}
         headerStyle={{ paddingHorizontal: 0, paddingBottom: SEARCH.below }}
+        edgeBelow={2}
         headerChildren={
           <View style={{ paddingTop: 8 }}>
             <View style={{ paddingHorizontal: 19 }}>
@@ -91,7 +101,16 @@ function GarmentsScreen() {
                   router.canGoBack() ? goBack() : router.replace("/")
                 }
               />
-              <PasteQuoteButton size={BAR_BUTTON} bar />
+              <View style={{ flexDirection: "row", gap: 10 }}>
+                {/* Mario (18/12): the search waits behind a magnifier. */}
+                <Round
+                  icon={Search}
+                  label="Buscar prenda"
+                  side="right"
+                  onPress={() => setSearching(!searching)}
+                />
+                <PasteQuoteButton size={BAR_BUTTON} bar />
+              </View>
               </View>
               <View
                 {...titleFade}
@@ -106,9 +125,11 @@ function GarmentsScreen() {
                 </T>
               </View>
             </View>
+            {searching && (
             <View
               style={{
                 marginHorizontal: 19,
+                marginTop: SEARCH.air - 10,
                 height: SEARCH.height,
                 borderRadius: 15,
                 borderCurve: "continuous",
@@ -130,6 +151,7 @@ function GarmentsScreen() {
                 value={search}
                 onChangeText={setSearch}
                 autoCorrect={false}
+                autoFocus
                 style={{
                   flex: 1,
                   minWidth: 0,
@@ -141,20 +163,21 @@ function GarmentsScreen() {
                   color: c.ink,
                 }}
               />
-              {!!search && (
-                <IconButton
-                  icon={X}
-                  size={36}
-                  motionDisabled
-                  label="Borrar búsqueda"
-                  color={look.muted}
-                  onPress={() => setSearch("")}
-                />
-              )}
+              <IconButton
+                icon={X}
+                size={36}
+                motionDisabled
+                label="Cerrar búsqueda"
+                color={look.muted}
+                onPress={() => {
+                  setSearch("");
+                  setSearching(false);
+                }}
+              />
             </View>
-          </View>
-        }
-        headerTail={
+            )}
+            {/* Mario (18/12): the categories stay on top while the list
+                moves, over the page's colour; the title goes away. */}
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -162,7 +185,7 @@ function GarmentsScreen() {
               contentContainerStyle={{
                 paddingHorizontal: 19,
                 paddingTop: 6,
-                paddingBottom: 12,
+                paddingBottom: 2,
                 gap: 6,
               }}
             >
@@ -197,25 +220,17 @@ function GarmentsScreen() {
                 );
               })}
             </ScrollView>
+          </View>
         }
       >
-        <View
-          style={{
-            paddingHorizontal: 14,
-            paddingTop: 4,
-            gap: 9,
-            paddingBottom: some ? 118 : 60,
-          }}
-        >
-          {products.slice(0, shown).map((p) => (
-            <GarmentCard
-              key={p.id}
-              product={p}
-              price={cart.unit(p)}
-              chosen={cart.inOrder(p)}
-              onPress={() => panel.open(p)}
-            />
-          ))}
+        <View style={{ paddingTop: 4, paddingBottom: some ? 118 : 60 }}>
+          <GarmentGrid
+            products={products.slice(0, shown)}
+            price={cart.unit}
+            chosen={cart.inOrder}
+            onPress={onAdd}
+            soldOutLocked
+          />
         </View>
         {!products.length && (
           <Empty
@@ -224,89 +239,23 @@ function GarmentsScreen() {
           />
         )}
       </Screen>
-      <CartSheet
-        onEdit={panel.edit}
-        onContinue={() => router.push("/nuevo/completar")}
-      />
-      <MotionSheet
-        visible={panel.visible}
-        veil={look.veil}
-        onClose={panel.close}
-        header={panel.header}
-      >
-        {panel.body}
-      </MotionSheet>
-    </View>
-  );
-}
-
-function GarmentCard({
-  product: p,
-  price,
-  chosen,
-  onPress,
-}: {
-  product: Product;
-  price: number;
-  chosen: number;
-  onPress: () => void;
-}) {
-  const look = useLook();
-  const c = usePalette();
-  return (
-    <Pressable
-      motionKind="card"
-      accessibilityRole="button"
-      accessibilityLabel={`Elegir ${p.name}, ${money(price)}${chosen ? `, ${chosen} en el pedido` : ""}`}
-      onPress={onPress}
-      style={{
-        height: 76,
-        borderRadius: 20,
-        borderCurve: "continuous",
-        backgroundColor: stripFill(c.dark),
-        flexDirection: "row",
-        alignItems: "center",
-        paddingLeft: 8,
-        paddingRight: 12,
-        gap: 12,
-      }}
-    >
-      <Photo square uri={p.images?.[0]} index={p.photos[0]} size={60} />
-      <T size={15} weight="600" lines={2} style={{ flex: 1 }}>
-        {garmentName(p.name)}
-      </T>
-      <View style={{ height: 52, alignItems: "flex-end", justifyContent: "space-between" }}>
-      <View style={[space.row, { gap: 6, paddingRight: 2 }]}>
-      {price < p.price && (
-        <T size={12} color={c.muted} style={{ textDecorationLine: "line-through" }}>
-          {money(p.price)}
-        </T>
+      {/* After the entrance too: nothing to show until something is chosen. */}
+      {(live || some) && (
+        <CartSheet
+          onEdit={panel.edit}
+          onContinue={() => router.push("/nuevo/completar")}
+        />
       )}
-      <T size={13} weight="600">
-        {money(price)}
-      </T>
-      </View>
-      <View
-        style={{
-          width: 26,
-          height: 26,
-          borderRadius: 13,
-          backgroundColor: chosen ? look.picked : look.add,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        {chosen > 1 ? (
-          <T size={12} weight="800" color={look.pickedInk}>
-            {chosen}
-          </T>
-        ) : chosen ? (
-          <Check size={15} color={look.pickedInk} strokeWidth={2.4} />
-        ) : (
-          <Plus size={15} color={c.ink} strokeWidth={2.2} />
-        )}
-      </View>
-      </View>
-    </Pressable>
+      {(live || panel.visible) && (
+        <MotionSheet
+          visible={panel.visible}
+          veil={look.veil}
+          onClose={panel.close}
+          header={panel.header}
+        >
+          {panel.body}
+        </MotionSheet>
+      )}
+    </View>
   );
 }

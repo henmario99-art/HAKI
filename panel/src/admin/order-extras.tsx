@@ -4,7 +4,7 @@ import { Archive, Camera, Check, ImagePlus, Repeat, RotateCcw, Trash2, X } from 
 import { useEffect, useId, useState } from "react";
 import { ActivityIndicator, Modal, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { draftFromOrder, money, NOTES_MAX, type Order, type OrderStatus } from "./model";
+import { draftFromOrder, money, NOTES_MAX, shownNumber, type Order, type OrderStatus } from "./model";
 import { setTopVeil } from "./native-feel";
 import { pickPackagePhoto } from "./package-photo";
 import { useAdmin, usePalette } from "./store";
@@ -37,21 +37,21 @@ function usePackagePhotoUri(order: Order) {
 }
 
 /** The notes of a saved order, written right on it. */
-export function OrderNotes({ order }: { order: Order }) {
+export function OrderNotes({ order, bare = false }: { order: Order; bare?: boolean }) {
   const { mutate } = useAdmin();
   const task = useTask();
   const [text, setText] = useState(order.notes ?? "");
   if (order.archived)
     return order.notes ? (
       <View style={{ gap: 10 }}>
-        <T size={18} weight="700">Notas</T>
+        {!bare && <T size={18} weight="700">Notas</T>}
         <T size={14}>{order.notes}</T>
       </View>
     ) : null;
   const changed = text.trim() !== (order.notes ?? "");
   return (
     <View style={{ gap: 10 }}>
-      <T size={18} weight="700">Notas</T>
+      {!bare && <T size={18} weight="700">Notas</T>}
       <Field
         inset
         label="Notas del pedido"
@@ -237,7 +237,7 @@ export function ExchangeInfo({ order }: { order: Order }) {
   return (
     <View style={{ gap: 4 }}>
       <T size={13} weight="700">
-        {`Cambio${original ? ` del pedido ${original.number}` : ""}`}
+        {`Cambio${original && shownNumber(original) ? ` del pedido ${shownNumber(original)}` : ""}`}
       </T>
       <T size={13} color={c.muted}>
         {back ? `Devolvió: ${back} (ya en el inventario)` : "No devolvió prendas"}

@@ -25,12 +25,12 @@ import { useAdmin, usePalette } from "./store";
 const items: [string, Href, DockIconName][] = [
   ["Ventas", "/", "bag"],
   ["Inventario", "/inventario", "box"],
-  ["Gastos", "/gastos", "receipt"],
   ["Cobros", "/cobros", "card"],
+  ["Gastos", "/gastos", "receipt"],
   ["Perfil", "/perfil", "person"],
 ];
 /** Widths of those labels at 10.5 pt DM Sans semibold. */
-const LABELS = [36, 52, 36, 37, 26];
+const LABELS = [36, 52, 37, 36, 26];
 const ICON = 27;
 const LABEL = { size: 10.5, line: 12.6, gap: 1.9 };
 

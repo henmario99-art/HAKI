@@ -42,3 +42,4 @@ export async function comprobarDisponibilidad(lineas) {
     return "sin-conexion";
   }
 }
+

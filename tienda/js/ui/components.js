@@ -141,7 +141,7 @@ export function servicio(extra = "") {
       + `<p><a class="enlace" href="#/envios" ${extra}>${t("info.verTodo")}</a></p>`
       + enlacePagina(l.encomiendas, t("pie.encomiendas")) + enlacePagina(l.domicilios, t("pie.domicilios"))
       + enlacePagina(l.envios, t("pie.leerEnvios")),
-    cambios: parrafos(x.cambios) + enlacePagina(l.cambios, t("pie.leerCambios")),
+    cambios: parrafos(x.cambios) + `<p><a class="enlace" href="#/cambios" ${extra}>${t("pie.pasosCambios")}</a></p>` + enlacePagina(l.cambios, t("pie.leerCambios")),
     redes: tienda.redes.map((r) => enlaceFuera(r.url, r.nombre)).join(""),
   };
 }

@@ -13,12 +13,10 @@ import {
   FolderOpen,
   History,
   LockKeyhole,
-  Moon,
   Pencil,
   RotateCcw,
   Store,
   TicketPercent,
-  Sun,
   Trash2,
   Users,
   UserX,
@@ -37,7 +35,6 @@ import {
   shiftDate,
   weekDates,
   type Design,
-  type Theme,
 } from "./model";
 import { useDesktopWeb } from "./desktop/use-desktop";
 import { statusAppearance } from "./sales";
@@ -117,40 +114,10 @@ export function RepairsNotice({ style }: { style?: ViewStyle }) {
     </Pressable>
   );
 }
-/** Light or dark in one touch, right in the profile. */
-function ThemeChoice({ theme, onChange }: { theme: Theme; onChange: (theme: Theme) => void }) {
-  const c = usePalette();
-  return (
-    <View style={{ paddingVertical: 12 }}>
-      <View style={{ flexDirection: "row", padding: 4, borderRadius: 16, borderCurve: "continuous", backgroundColor: c.subtle }}>
-        {(["Claro", "Oscuro"] as Theme[]).map((option) => {
-          const Icon = option === "Claro" ? Sun : Moon;
-          const chosen = option === theme;
-          return (
-            <Pressable
-              key={option}
-              accessibilityRole="button"
-              accessibilityLabel={`Apariencia ${option}`}
-              accessibilityState={{ selected: chosen }}
-              onPress={() => {
-                if (!chosen) onChange(option);
-              }}
-              style={{ flex: 1, height: 44, borderRadius: 12, borderCurve: "continuous", flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", backgroundColor: chosen ? c.ink : "transparent" }}
-            >
-              <Icon size={18} color={chosen ? c.bg : c.muted} />
-              <T size={14} weight="600" color={chosen ? c.bg : c.muted}>{option}</T>
-            </Pressable>
-          );
-        })}
-      </View>
-    </View>
-  );
-}
 /** Memoised: opening or leaving the tab does not draw its content again. */
 export const ProfileScreen = memo(function ProfileScreen() {
-  const { state, remote, mutate, access } = useAdmin();
+  const { state, remote, access } = useAdmin();
   const c = usePalette();
-  const task = useTask();
   const role = access?.session?.role;
   return (
     <Screen title="Perfil">
@@ -182,11 +149,6 @@ export const ProfileScreen = memo(function ProfileScreen() {
           Configuración
         </T>
         <Card style={{ paddingVertical: 0, borderRadius: 18 }}>
-          <ThemeChoice
-            theme={state.theme}
-            onChange={(theme) => void task.run(() => mutate({ type: "theme", theme }))}
-          />
-          <View style={{ height: 1, backgroundColor: c.line }} />
           <RowLink
             title="Apariencia"
             right={state.design ?? "Clásico"}
@@ -409,58 +371,6 @@ export function EditProfileScreen() {
     </Screen>
   );
 }
-function ThemePreview({ dark }: { dark: boolean }) {
-  return (
-    <View
-      style={{
-        height: 116,
-        borderRadius: 10,
-        backgroundColor: dark ? "#2F2F2F" : "#E5E5EA",
-        paddingVertical: 12,
-        paddingHorizontal: 24,
-      }}
-    >
-      <View
-        style={{
-          flex: 1,
-          borderRadius: 8,
-          backgroundColor: dark ? "#000000" : "#fff",
-          padding: 10,
-          gap: 7,
-        }}
-      >
-        <View
-          style={{
-            width: 36,
-            height: 5,
-            backgroundColor: dark ? "#EAEAEA" : "#2C2C2C",
-            borderRadius: 3,
-          }}
-        />
-        {[0, 1].map((n) => (
-          <View
-            key={n}
-            style={{
-              height: 18,
-              backgroundColor: dark ? "#424242" : "#E5E5E5",
-              padding: 5,
-              borderRadius: 3,
-            }}
-          >
-            <View
-              style={{
-                height: 3,
-                width: n ? 30 : 40,
-                backgroundColor: dark ? "#E3E3E3" : "#343434",
-                borderRadius: 2,
-              }}
-            />
-          </View>
-        ))}
-      </View>
-    </View>
-  );
-}
 export function AppearanceScreen() {
   const { state, mutate } = useAdmin();
   const c = usePalette();
@@ -469,64 +379,10 @@ export function AppearanceScreen() {
   return (
     <Screen title="Apariencia" back>
       <View style={[space.pad, { paddingTop: 12 }]}>
-        <T size={20} weight="700" style={{ marginBottom: 20 }}>
-          Tema de la app
-        </T>
-        <View style={{ flexDirection: "row", gap: 16 }}>
-          {(["Claro", "Oscuro"] as Theme[]).map((theme) => (
-            <Pressable
-              key={theme}
-              accessibilityRole="button"
-              accessibilityLabel={`Tema ${theme}`}
-              accessibilityState={{ selected: state.theme === theme }}
-              onPress={() =>
-                void task.run(() => mutate({ type: "theme", theme }))
-              }
-              style={{
-                flex: 1,
-                borderRadius: 16,
-                borderWidth: 1,
-                borderColor: state.theme === theme ? c.blue : c.line,
-                padding: 10,
-              }}
-            >
-              <ThemePreview dark={theme === "Oscuro"} />
-              <View
-                style={[
-                  space.between,
-                  { paddingVertical: 17, paddingHorizontal: 6 },
-                ]}
-              >
-                <View style={[space.row, { gap: 6 }]}>
-                  {theme === "Claro" ? (
-                    <Sun color={c.ink} size={19} />
-                  ) : (
-                    <Moon color={c.ink} size={19} />
-                  )}
-                  <T weight="700">{theme}</T>
-                </View>
-                {state.theme === theme && (
-                  <View
-                    style={{
-                      width: 22,
-                      height: 22,
-                      borderRadius: 11,
-                      backgroundColor: c.action,
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    <Check size={14} color="#fff" />
-                  </View>
-                )}
-              </View>
-            </Pressable>
-          ))}
-        </View>
         {/* The app's look; the desktop web layout has its own and ignores it. */}
         {!desktop && (
           <>
-            <T size={20} weight="700" style={{ marginTop: 30, marginBottom: 6 }}>
+            <T size={20} weight="700" style={{ marginBottom: 6 }}>
               Diseño de la app
             </T>
             <T size={13} color={c.muted} style={{ marginBottom: 18 }}>
@@ -572,7 +428,7 @@ export function AppearanceScreen() {
 function DesignPreview({ design, dark }: { design: Design; dark: boolean }) {
   const air = design === "Aire";
   const page = dark ? (air ? "#0A0A0A" : "#000000") : "#FFFFFF";
-  const header = air ? (dark ? "#171717" : "#F2F2F7") : dark ? "#FFFFFF" : "#000000";
+  const header = air ? (dark ? "#171717" : "#F4F4F4") : dark ? "#FFFFFF" : "#000000";
   const ink = air ? (dark ? "#FFFFFF" : "#000000") : dark ? "#000000" : "#FFFFFF";
   const capsule = air ? (dark ? "rgba(255,255,255,.14)" : "rgba(0,0,0,.1)") : dark ? "rgba(0,0,0,.29)" : "rgba(255,255,255,.29)";
   const row = dark ? "#2F2F2F" : "#E5E5EA";

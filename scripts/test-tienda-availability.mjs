@@ -197,3 +197,4 @@ test("el pedido usa un botón, sin enlace alternativo que salte la comprobación
   assert.match(overlaySource, /class="bolsa__pedir" type="button" data-accion="pedir"/);
   assert.doesNotMatch(overlaySource, /<a class="bolsa__pedir"/);
 });
+

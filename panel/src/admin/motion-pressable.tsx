@@ -22,6 +22,8 @@ export type MotionPressableProps = PressableProps & {
   barSide?: "left" | "right";
   /** Web: near the bottom bar, it melts into it while held. */
   melts?: boolean;
+  /** Web: it only swells a little under the finger, without leaning. */
+  calm?: boolean;
 };
 
 /** Keeps Pressable semantics and invokes the action once, without delaying taps. */
@@ -38,6 +40,7 @@ export function MotionPressable({
   row: _row,
   barSide: _barSide,
   melts: _melts,
+  calm: _calm,
   disabled,
   ...props
 }: MotionPressableProps) {

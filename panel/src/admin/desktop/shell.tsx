@@ -4,7 +4,6 @@ import {
   Repeat,
   CalendarDays,
   ChartColumn,
-  Check,
   ChevronLeft,
   ChevronRight,
   CircleCheck,
@@ -12,7 +11,6 @@ import {
   CreditCard,
   House,
   LayoutGrid,
-  Minus,
   Package,
   History,
   LockKeyhole,
@@ -29,14 +27,14 @@ import {
   type LucideIcon,
 } from "@/admin/icons";
 import { Children, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { FlatList, Pressable, ScrollView, TextInput, View } from "react-native";
+import { Pressable, ScrollView, TextInput, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { ProfileImage } from "../avatar";
 import {
   collectible,
-  draftUnitPrice,
   localDate,
   salePrice,
+  shownNumber,
   money, mostStockFirst,
   nextStatus,
   ORDER_STATUSES,
@@ -47,16 +45,18 @@ import {
   weekDates,
   type Carrier,
   type Order,
-  type Product,
   type Size,
   unitsLeft,
 } from "../model";
-import { OrderSubline, statusAppearance } from "../sales";
+import { GarmentGrid } from "../garment-grid";
+import { MotionSheet } from "../motion-sheet";
+import { useCart, useGarmentPanel, useLook } from "../order-parts";
+import { OrderSubline, statusAppearance, statusVivid } from "../sales";
 import { RepairsNotice } from "../settings";
 import { useDayState, useToday } from "../today";
-import { useAdmin, useDraft } from "../store";
+import { useAdmin } from "../store";
 import { collectionNames, matchesFilter, PICKER_FILTERS, type PickerFilter } from "../product-filters";
-import { DateField, Photo, T, useFeedback, useTask } from "../ui";
+import { DateField, T, useFeedback, useTask } from "../ui";
 import { rangeDays } from "./period-stats";
 import {
   activeSection,
@@ -107,7 +107,7 @@ const sections: { key: Exclude<Section, "perfil">; label: string; icon: LucideIc
   { key: "cobros", label: "Cobros", icon: CreditCard, home: "/cobros" },
   { key: "dashboard", label: "Dashboard", icon: ChartColumn, home: "/" },
 ];
-const railOrder: (Exclude<Section, "perfil"> | "divider")[] = ["ventas", "cobros", "inventario", "gastos", "divider", "dashboard"];
+const railOrder: (Exclude<Section, "perfil"> | "divider")[] = ["ventas", "gastos", "inventario", "cobros", "divider", "dashboard"];
 const homeOf = (section: Section): Href =>
   section === "perfil" ? "/perfil" : sections.find((s) => s.key === section)!.home;
 
@@ -445,12 +445,12 @@ function Pill({ label, selected, onPress }: { label: string; selected: boolean; 
         height: 30,
         borderRadius: 15,
         justifyContent: "center",
-        backgroundColor: selected ? d.selected : (state as { hovered?: boolean }).hovered ? d.hover : "transparent",
+        backgroundColor: selected ? d.strong : (state as { hovered?: boolean }).hovered ? d.hover : "transparent",
         borderWidth: 1,
-        borderColor: selected ? d.selected : d.line,
+        borderColor: selected ? d.strong : d.line,
       })}
     >
-      <T size={12} weight={selected ? "700" : "500"}>{label}</T>
+      <T size={12} weight={selected ? "700" : "500"} color={selected ? d.onStrong : d.ink}>{label}</T>
     </Pressable>
   );
 }
@@ -713,12 +713,8 @@ function OrderListRow({ order, selected, onPress, collection = false }: { order:
       }
       style={(state) => ({ borderRadius: 22, opacity: state.pressed ? 0.6 : 1, transform: [{ scale: (state as { hovered?: boolean }).hovered && (collection || next) ? 1.06 : 1 }] })}
     >
-      {/* Same colors as the app: status tints, and green once collected. */}
-      {collection ? (
-        <RoundIcon icon={Icon} bg={paid ? PAID.bg : TO_COLLECT.bg} color={paid ? PAID.ink : TO_COLLECT.ink} />
-      ) : (
-        <RoundIcon icon={Icon} bg={look.bg} color={look.color} />
-      )}
+      {/* As in the app (Mario, 17/12): a muted circle with a white icon. */}
+      <RoundIcon icon={Icon} bg={statusVivid(order, collection)} color="#FFFFFF" />
     </Pressable>
   );
   return (
@@ -728,12 +724,10 @@ function OrderListRow({ order, selected, onPress, collection = false }: { order:
       onPress={onPress}
       avatar={icon}
       avatarIsButton
-      // The whole card takes the icon's color (Cobros: green once collected).
-      tone={collection ? (paid ? PAID : TO_COLLECT) : { bg: look.bg, ink: look.color }}
       title={order.customer}
       subtitle={
         collection
-          ? `${order.destination} · ${order.number}${orderCommission(order) ? ` · comisión C807 ${money(orderCommission(order))}` : ""}`
+          ? `${order.destination}${shownNumber(order) ? ` · ${shownNumber(order)}` : ""}${orderCommission(order) ? ` · comisión C807 ${money(orderCommission(order))}` : ""}`
           // The coloured icon already tells the status.
           : <OrderSubline order={order} color={d.muted} />
       }
@@ -744,9 +738,6 @@ function OrderListRow({ order, selected, onPress, collection = false }: { order:
 
 // ---------- Cobros ----------
 
-/** Cobros colors: yellow while the money is pending, green once collected. */
-const TO_COLLECT = { bg: "#FBF0C2", ink: "#8A6D0B" };
-const PAID = { bg: "#E7F2E9", ink: "#3F7650" };
 
 function CollectionsList({ searchRef, listRef }: ListProps) {
   const { state } = useAdmin();
@@ -856,9 +847,11 @@ function ExpensesList({ searchRef, listRef }: ListProps) {
 // ---------- Inventario ----------
 
 function InventoryList({ searchRef, listRef }: ListProps) {
-  const { state } = useAdmin();
+  const { state, storeConfig } = useAdmin();
   const [query, setQuery] = useState("");
   const [hidden, setHidden] = useState(false);
+  const [category, setCategory] = useState("");
+  const collections = useMemo(() => collectionNames(storeConfig), [storeConfig]);
   const { size, low } = useInventoryFilter();
   const q = query.trim().toLowerCase();
   const products = useMemo(
@@ -867,14 +860,15 @@ function InventoryList({ searchRef, listRef }: ListProps) {
         .filter((p) => !q || p.name.toLowerCase().includes(q) || p.code.toLowerCase().includes(q))
         .filter((p) => (low ? unitsLeft(p) <= LOW_STOCK : true))
         .filter((p) => (size ? p.stock[size] > 0 : true))
-        .filter((p) => (hidden ? !p.visible : true)),
-    [state.products, q, low, size, hidden],
+        .filter((p) => (hidden ? !p.visible : true))
+        .filter((p) => !category || matchesFilter(p, category as PickerFilter, collections)),
+    [state.products, q, low, size, hidden, category, collections],
   );
   const items = useMemo(
     () => products.map((p) => ({ href: { pathname: "/prenda/[id]", params: { id: p.id } } as Href, path: `/prenda/${p.id}` })),
     [products],
   );
-  const { path, selected: active } = useListApi(listRef, items);
+  const { path } = useListApi(listRef, items);
   useEffect(() => listView.set({ section: "inventario", week: "", day: "" }), []);
   const setFilter = (next: Partial<{ size: "" | Size; low: boolean }>) => inventoryFilter.set({ size, low, ...next });
   return (
@@ -882,44 +876,26 @@ function InventoryList({ searchRef, listRef }: ListProps) {
       <ListHeader title="Inventario" action={{ label: "Nueva prenda", onPress: () => openDetail(path, { pathname: "/prenda/[id]", params: { id: "nueva" } }) }} />
       <SearchBox inputRef={searchRef} value={query} onChange={setQuery} placeholder="Buscar prenda o código" />
       <Pills>
-        <Pill label="Todas" selected={!low && !size && !hidden} onPress={() => { setFilter({ size: "", low: false }); setHidden(false); }} />
+        <Pill label="Todas" selected={!low && !size && !hidden && !category} onPress={() => { setFilter({ size: "", low: false }); setHidden(false); setCategory(""); }} />
+        {PICKER_FILTERS.map((value) => (
+          <Pill key={value} label={value} selected={category === value} onPress={() => setCategory(category === value ? "" : value)} />
+        ))}
         {SIZES.map((s) => (
           <Pill key={s} label={`Solo ${s}`} selected={size === s} onPress={() => setFilter({ size: size === s ? "" : s })} />
         ))}
         <Pill label="Pocas unidades" selected={low} onPress={() => setFilter({ low: !low })} />
         <Pill label="Ocultas" selected={hidden} onPress={() => setHidden(!hidden)} />
       </Pills>
-      <FlatList
-        style={{ flex: 1 }}
-        data={products}
-        keyExtractor={(p) => p.id}
-        initialNumToRender={12}
-        maxToRenderPerBatch={10}
-        windowSize={7}
-        removeClippedSubviews
-        renderItem={({ item: p, index: i }) => {
-          const stock = size ? p.stock[size] : unitsLeft(p);
-          const row = (
-            <Row
-              label={`Prenda ${p.name}`}
-              selected={i === active}
-              onPress={() => openDetail(path, items[i].href)}
-              avatar={
-                <View style={{ width: 52, height: 52, borderRadius: 26, overflow: "hidden" }}>
-                  <Photo uri={p.images?.[0]} index={p.photos[0]} size={52} />
-                </View>
-              }
-              title={p.name}
-              meta={p.code}
-              subtitle={`${stock} ${stock === 1 ? "unidad" : "unidades"}${size ? ` en ${size}` : ""}${p.visible ? "" : " · Oculta"}`}
-              trailing={money(salePrice(state, p))}
-            />
-          );
-          // Only the first rows animate in; the rest stay plain for smooth scrolling.
-          return i < 10 ? <EntranceSection delay={40 + i * 35}>{row}</EntranceSection> : row;
-        }}
-        ListEmptyComponent={<EmptyList title="No hay prendas con esa búsqueda." />}
-      />
+      {/* Mario (18/12): squares in rows, as on the phone. */}
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: 4, paddingBottom: 24 }}>
+        <GarmentGrid
+          products={products}
+          edge={14}
+          price={(p) => salePrice(state, p)}
+          onPress={(p) => openDetail(path, items[products.indexOf(p)].href)}
+        />
+        {!products.length && <EmptyList title="No hay prendas con esa búsqueda." />}
+      </ScrollView>
     </>
   );
 }
@@ -927,51 +903,18 @@ function InventoryList({ searchRef, listRef }: ListProps) {
 // ---------- Nuevo pedido: the inventory opens where the orders were ----------
 
 function ProductPicker({ searchRef }: { searchRef: React.RefObject<SearchInput | null> }) {
-  const d = useDesk();
-  const path = usePathname();
   const { state, storeConfig } = useAdmin();
-  const { draft, setDraft } = useDraft();
   const collections = collectionNames(storeConfig);
-  const { show } = useFeedback();
+  const cart = useCart();
+  // The phone's panel: size, quantity, and its warnings (Mario, 18/12).
+  const panel = useGarmentPanel(cart);
+  const look = useLook();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
-  const [open, setOpen] = useState<string | null>(null);
-  const [size, setSize] = useState<Size>("M");
-  const [quantity, setQuantity] = useState(1);
   const q = query.trim().toLowerCase();
   const products = mostStockFirst(state.products)
     .filter((p) => !q || `${p.name} ${p.code}`.toLowerCase().includes(q))
     .filter((p) => !category || matchesFilter(p, category as PickerFilter, collections));
-  const reserved = (p: Product, s: Size) =>
-    draft.items.filter((i) => i.productId === p.id && i.size === s).reduce((n, i) => n + i.quantity, 0);
-  const total = draft.items.reduce((sum, item) => {
-    const p = state.products.find((x) => x.id === item.productId);
-    return sum + (p ? draftUnitPrice(state, draft, p) : 0) * item.quantity;
-  }, 0);
-  const count = draft.items.reduce((n, i) => n + i.quantity, 0);
-
-  const expand = (p: Product) => {
-    if (open === p.id) return setOpen(null);
-    setOpen(p.id);
-    setQuantity(1);
-    setSize(SIZES.find((s) => s === "M" && p.stock[s] - reserved(p, s) > 0) ?? SIZES.find((s) => p.stock[s] - reserved(p, s) > 0) ?? "M");
-  };
-  const add = (p: Product) => {
-    const remaining = p.stock[size] - reserved(p, size);
-    if (quantity < 1 || quantity > remaining) {
-      show({ title: "Revisa la cantidad", message: "No hay suficientes existencias para esa talla." });
-      return;
-    }
-    setDraft((old) => ({
-      ...old,
-      items: [
-        ...old.items.filter((i) => !(i.productId === p.id && i.size === size)),
-        { productId: p.id, size, quantity: reserved(p, size) + quantity },
-      ],
-    }));
-    setOpen(null);
-  };
-
   return (
     <>
       <ListHeader title="Nuevo pedido" onBack={() => goHome("/")} extra={<PasteQuoteButton size={36} />} />
@@ -982,83 +925,20 @@ function ProductPicker({ searchRef }: { searchRef: React.RefObject<SearchInput |
           <Pill key={value} label={value} selected={category === value} onPress={() => setCategory(category === value ? "" : value)} />
         ))}
       </Pills>
-      <ScrollView style={{ flex: 1 }}>
-        {products.map((p) => {
-          const inOrder = draft.items.filter((i) => i.productId === p.id).reduce((n, i) => n + i.quantity, 0);
-          const expanded = open === p.id;
-          const remaining = p.stock[size] - reserved(p, size);
-          return (
-            <View key={p.id} style={{ marginHorizontal: expanded ? 8 : 0, marginBottom: expanded ? 2 : 0, borderRadius: 16, backgroundColor: expanded ? d.selected : "transparent" }}>
-              <Row
-                label={`Elegir ${p.name}`}
-                selected={false}
-                onPress={() => expand(p)}
-                avatar={
-                  <Photo uri={p.images?.[0]} index={p.photos[0]} size={52} />
-                }
-                title={p.name}
-                meta={inOrder ? `${inOrder} en el pedido` : undefined}
-                subtitle={`${p.code} · ${unitsLeft(p)} disponibles`}
-                trailing={money(draftUnitPrice(state, draft, p))}
-              />
-              {expanded && (
-                <View style={{ paddingHorizontal: 16, paddingBottom: 14, paddingTop: 4, gap: 12 }}>
-                  <View style={{ flexDirection: "row", gap: 8 }}>
-                    {SIZES.map((s) => {
-                      const available = p.stock[s] - reserved(p, s);
-                      const chosen = size === s;
-                      return (
-                        <Pressable
-                          key={s}
-                          accessibilityRole="button"
-                          accessibilityLabel={`Talla ${s}`}
-                          accessibilityState={{ selected: chosen, disabled: available <= 0 }}
-                          disabled={available <= 0}
-                          onPress={() => { setSize(s); setQuantity(1); }}
-                          style={{ flex: 1, height: 38, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: chosen ? d.strong : d.card, borderWidth: 1, borderColor: chosen ? d.strong : d.line, opacity: available <= 0 ? 0.35 : 1 }}
-                        >
-                          <T size={13} weight="700" color={chosen ? d.onStrong : d.ink}>{s}</T>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                  <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-                    <T size={12} color={d.muted}>{Math.max(remaining, 0)} disponibles en {size}</T>
-                    <View style={{ flexDirection: "row", alignItems: "center", gap: 4, borderRadius: 10, backgroundColor: d.card, borderWidth: 1, borderColor: d.line, paddingHorizontal: 4 }}>
-                      <IconTap label="Quitar una unidad" onPress={() => setQuantity((n) => Math.max(1, n - 1))}><Minus size={15} color={d.ink} /></IconTap>
-                      <T size={14} weight="700" style={{ minWidth: 20, textAlign: "center" }}>{quantity}</T>
-                      <IconTap label="Sumar una unidad" onPress={() => setQuantity((n) => Math.min(Math.max(1, remaining), n + 1))}><Plus size={15} color={d.ink} /></IconTap>
-                    </View>
-                  </View>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Añadir ${p.name} al pedido`}
-                    disabled={remaining < 1}
-                    onPress={() => add(p)}
-                    style={({ pressed }) => ({ height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8, backgroundColor: d.strong, opacity: remaining < 1 ? 0.4 : pressed ? 0.75 : 1 })}
-                  >
-                    <T size={13} weight="700" color={d.onStrong}>Añadir · {money(draftUnitPrice(state, draft, p) * quantity)}</T>
-                  </Pressable>
-                </View>
-              )}
-            </View>
-          );
-        })}
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: 4, paddingBottom: 24 }}>
+        <GarmentGrid
+          products={products}
+          edge={14}
+          price={cart.unit}
+          chosen={cart.inOrder}
+          onPress={panel.open}
+          soldOutLocked
+        />
         {!products.length && <EmptyList title="Sin coincidencias." />}
       </ScrollView>
-      {count > 0 && (
-        <View style={{ padding: 12, borderTopWidth: 1, borderColor: d.line, backgroundColor: d.list }}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Confirmar ${count} prendas por ${money(total)}`}
-            onPress={() => { if (!path.startsWith("/nuevo/completar")) router.push("/nuevo/completar"); }}
-            style={({ pressed }) => ({ height: 46, borderRadius: 23, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: d.strong, opacity: pressed ? 0.75 : 1 })}
-          >
-            <Check size={17} color={d.onStrong} />
-            <T size={14} weight="700" color={d.onStrong}>Confirmar {count} {count === 1 ? "prenda" : "prendas"} · {money(total)}</T>
-          </Pressable>
-        </View>
-      )}
+      <MotionSheet visible={panel.visible} veil={look.veil} onClose={panel.close} header={panel.header}>
+        {panel.body}
+      </MotionSheet>
     </>
   );
 }
@@ -1220,7 +1100,7 @@ function ProfileList({ listRef }: { listRef: React.RefObject<ListApi> }) {
   const role = access?.session?.role;
   const rows: { title: string; icon: LucideIcon; href: Href; path: string; right?: string }[] = [
     { title: "Editar perfil", icon: Pencil, href: "/perfil/editar", path: "/perfil/editar" },
-    { title: "Apariencia", icon: WandSparkles, href: "/perfil/apariencia", path: "/perfil/apariencia", right: state.theme },
+    { title: "Apariencia", icon: WandSparkles, href: "/perfil/apariencia", path: "/perfil/apariencia", right: state.design ?? "Clásico" },
     { title: "Equipo", icon: Users, href: "/equipo", path: "/equipo" },
     { title: "Copia de seguridad", icon: CloudDownload, href: "/respaldo", path: "/respaldo" },
     ...(remote ? [{ title: "Actividad", icon: History, href: "/actividad" as Href, path: "/actividad" }, { title: "Mi acceso", icon: LockKeyhole, href: "/perfil/acceso" as Href, path: "/perfil/acceso" }] : []),

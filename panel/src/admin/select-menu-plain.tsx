@@ -32,6 +32,8 @@ export interface SelectMenuProps {
   onChange: (value: string) => void;
   /** Things to do instead of a value to choose: no tick, a round button. */
   actions?: boolean;
+  /** Opens at the end of its row, where its arrow is (Mario, 17/12). */
+  alignEnd?: boolean;
   children: ReactNode;
 }
 interface Anchor {

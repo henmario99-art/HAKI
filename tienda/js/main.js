@@ -6,6 +6,7 @@ import { alCambiar, cantidadTotal, sanearBolsa, alternarFavorito, iniciarDescuen
 import { iniciarRouter, ir, atras } from "./router.js";
 import { iniciarCapas, abrir, capaAbierta, abrirIdiomas } from "./ui/overlays.js";
 import { iniciarInstalar } from "./ui/instalar.js";
+import { iniciarSugerirApp } from "./ui/sugerir-app.js";
 import { t, aplicarIdioma } from "./i18n.js";
 import { icon, logo } from "./ui/icons.js";
 import { esc, parrafos, alternarDesplegable } from "./ui/components.js";
@@ -13,6 +14,7 @@ import { inicio } from "./pages/home.js";
 import { ficha } from "./pages/product.js";
 import { coleccion } from "./pages/collection.js";
 import { garantia } from "./pages/guarantee.js";
+import { cambiosPagina } from "./pages/exchanges.js";
 import { montarCarruseles, moverCarrusel, marcarCargadas } from "./ui/carousel.js";
 import { esApp, iniciarBarraApp } from "./ui/barra-app.js";
 
@@ -30,6 +32,7 @@ function pintarCabecera() {
         <button class="cab__btn cab__btn--volver" data-accion="volver" aria-label="${t("cab.volver")}">${icon.volver}</button>
       </span>
     </div>
+    <p class="cab__titulo" aria-hidden="true"></p>
     <a class="cab__logo" href="#/" aria-label="${esc(t("cab.inicio", { tienda: tienda.nombre }))}">${logo()}</a>
     <nav class="cab__nav" aria-label="${t("menu.nombre")}">
       ${tienda.categorias.map(({ slug, nombre, corto }) =>
@@ -210,6 +213,7 @@ async function arrancar() {
     setTimeout(() => abrir("bolsa"), reducido.matches ? 0 : 350);
   });
   document.addEventListener("click", alClic);
+  iniciarSugerirApp(); // ofrecer la app tras un «me gusta» o añadir a la bolsa
 
   iniciarCabeceraAuto();
   iniciarRouter({
@@ -219,11 +223,13 @@ async function arrancar() {
       { patron: /^\/prenda\/([^/]+)$/, vista: (a) => ficha(a) },
       { patron: /^\/coleccion\/([^/]+)$/, vista: (a) => coleccion(a) },
       { patron: /^\/envios$/, vista: () => garantia() },
+      { patron: /^\/cambios$/, vista: () => cambiosPagina() },
     ],
     traducir: enlaceViejo,
     despues: (vista, el) => {
       document.getElementById("cab").dataset.modo = vista.cabecera;
       document.documentElement.dataset.modo = vista.cabecera; // la app quita la cabecera en Inicio
+      document.querySelector(".cab__titulo").textContent = vista.nombreCab || ""; // app: nombre de la prenda arriba
       const ruta = location.hash.split("?")[0];
       document.querySelectorAll(".cab__nav a").forEach((enlace) => {
         if (enlace.hash === ruta) enlace.setAttribute("aria-current", "page");
@@ -261,6 +267,7 @@ function quitarEntrada() {
   Promise.all([pintada, logo]).then(() =>
     requestAnimationFrame(() => {
       raiz.classList.add("entrada-fuera");
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#ffffff");
       setTimeout(() => el.remove(), 450);
     })
   );

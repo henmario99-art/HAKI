@@ -9,10 +9,11 @@ export function useDesk() {
   return c.dark
     // Dark: WhatsApp-like charcoal greys instead of absolute black (PC only).
     ? { ...c, line: "#2B2B2B", rail: "#1E1E1E", list: "#171717", pane: "#131313", card: "#202020", bubble: "#232323", outgoing: "#2F2F2F", hover: "#242424", selected: "#2F2F2F", search: "#272727", strong: "#FFFFFF", onStrong: "#000000" }
-    : { ...c, rail: "#F2F2F7", list: "#FFFFFF", pane: "#F2F2F2", card: "#FFFFFF", bubble: "#FFFFFF", outgoing: "#E5E5E5", hover: "#F7F7F7", selected: "#E5E5EA", search: "#F2F2F2", strong: "#000000", onStrong: "#FFFFFF" };
+    // Mario (17/12): the phone's #F4F4F4 under everything, white on top.
+    : { ...c, rail: "#F4F4F4", list: "#F4F4F4", pane: "#F4F4F4", card: "#FFFFFF", bubble: "#FFFFFF", outgoing: "#E5E5E5", hover: "#EBEBEB", selected: "#E3E3E3", search: "#FFFFFF", strong: "#000000", onStrong: "#FFFFFF" };
 }
 
-export const sectionHomes = ["/", "/inventario", "/gastos", "/cobros", "/perfil"];
+export const sectionHomes = ["/", "/inventario", "/cobros", "/gastos", "/perfil"];
 
 /** The section home a detail belongs to, so closing it returns to its list. */
 export function homeForPath(path: string): Href {

@@ -2054,3 +2054,24 @@ test("apertura: sesión y datos se piden a la vez; sin sesión no se entrega nad
     globalThis.fetch = real;
   }
 });
+
+test("numeración: desde el 1 de enero de 2027 empieza en HK-00001 y los pedidos anteriores no muestran número", async () => {
+  const { shownNumber } = await import("../src/admin/model.ts");
+  let s = save(createSeed(date));
+  const old = s.orders.find((o) => o.id === "test-order")!;
+  assert.equal(shownNumber(old), "");
+  s = reduceAdmin(s, { type: "save-order", draft: draft("enero-1"), date: "2027-01-01" });
+  s = reduceAdmin(s, { type: "save-order", draft: draft("enero-2"), date: "2027-01-02" });
+  assert.equal(s.orders.find((o) => o.id === "enero-1")!.number, "HK-00001");
+  assert.equal(s.orders.find((o) => o.id === "enero-2")!.number, "HK-00002");
+  assert.equal(shownNumber(s.orders.find((o) => o.id === "enero-2")!), "HK-00002");
+});
+
+test("precio editado: la prenda se cobra al precio escrito y uno no válido no se guarda", () => {
+  const s = createSeed(date);
+  const typed = { ...draft(), prices: { "boxy-skull:M": "20" } };
+  assert.equal(priceDraft(s, typed).subtotal, 4000);
+  const saved = save(s, typed).orders.find((o) => o.id === "test-order")!;
+  assert.equal(saved.items[0].unitPrice, 2000);
+  assert.throws(() => save(s, { ...draft(), prices: { "boxy-skull:M": "veinte" } }), /precio/);
+});

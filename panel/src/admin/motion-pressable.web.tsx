@@ -16,6 +16,7 @@ export function MotionPressable({
   row = false,
   barSide,
   melts = false,
+  calm = false,
   disabled,
   ...props
 }: MotionPressableProps) {
@@ -41,6 +42,7 @@ export function MotionPressable({
   if (enabled) data.liquid = motionKind === "icon" ? "free" : "";
   if (glassDark) data.liquidDark = "";
   if (melts) data.liquidMelts = "";
+  if (calm) data.liquidCalm = "";
   // The light of the touch replaces the dimming of a pressed style.
   const still = { pressed: false, hovered: false };
   const base = StyleSheet.flatten(
@@ -58,7 +60,10 @@ export function MotionPressable({
         radius={Number(base?.borderRadius ?? 0)}
         dark={glassDark}
         tint={glassTint}
-        backdropBlur={barSide || melts ? 7 : 0}
+        // Mario (17/12): the app was slow. A blur behind a button is redrawn
+        // on every frame of a scroll on the iPhone; the top bar is solid
+        // now, so the buttons are plain glass over it, without it.
+        backdropBlur={0}
         topFade={!!barSide}
       />
       <View

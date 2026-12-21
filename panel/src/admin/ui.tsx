@@ -338,9 +338,12 @@ export function Field({
   grow = false,
   leading,
   boxStyle,
+  hideLabel = false,
   ...props
 }: TextInputProps & {
   label: string;
+  /** Only the field: its label is read out, not shown. */
+  hideLabel?: boolean;
   /** The box of an inset field. */
   boxStyle?: StyleProp<ViewStyle>;
   /** Beside the label and the text, inside the box (null: none for now). */
@@ -352,9 +355,11 @@ export function Field({
   const c = usePalette();
   const content = (
     <>
-      <T size={inset ? 11 : 12} weight="600" color={c.muted}>
-        {label}
-      </T>
+      {!hideLabel && (
+        <T size={inset ? 11 : 12} weight="600" color={c.muted}>
+          {label}
+        </T>
+      )}
       <TextInput
         accessibilityLabel={label}
         placeholderTextColor={c.muted}
@@ -420,9 +425,12 @@ export function SearchField({
   placeholder = "Buscar por nombre o código",
   plain = false,
   bare = false,
+  autoFocus = false,
 }: {
   value: string;
   onChangeText: (value: string) => void;
+  /** Opened from a magnifier: ready to type. */
+  autoFocus?: boolean;
   placeholder?: string;
   /** Over the page's own colour instead of the black header. */
   plain?: boolean;
@@ -473,6 +481,7 @@ export function SearchField({
         value={value}
         onChangeText={onChangeText}
         autoCorrect={false}
+        autoFocus={autoFocus}
         placeholderTextColor={muted}
         style={{
           flex: 1,
@@ -786,6 +795,7 @@ export function Screen({
   pinnedHeader = false,
   headerTail,
   headerKeeps,
+  edgeBelow,
   listKey,
   back = false,
   right,
@@ -818,6 +828,8 @@ export function Screen({
   headerTail?: ReactNode;
   /** Phone web: of a pinned header, only its last points stay (all of it). */
   headerKeeps?: number;
+  /** Where the line under the header sits, below what stays (pt). */
+  edgeBelow?: number;
   /** Phone web: what the list shows. Another one is read from its start. */
   listKey?: string;
   back?: boolean;
@@ -1132,6 +1144,7 @@ export function Screen({
           paddingBottom={24 + dockInset}
           onSize={setExpandedHeight}
           onUserScroll={onUserScroll}
+          below={edgeBelow}
         >
           {children}
         </ScrollScreen>

@@ -100,6 +100,7 @@ function LiquidMenu({
   options,
   onChange,
   actions = false,
+  alignEnd = false,
   children,
 }: SelectMenuProps) {
   const c = usePalette();
@@ -228,6 +229,7 @@ function LiquidMenu({
           value={value}
           options={options}
           actions={actions}
+          alignEnd={alignEnd}
           from={open.from}
           back={open.back}
           finger={open.finger}
@@ -245,6 +247,7 @@ function OpenMenu({
   value,
   options,
   actions,
+  alignEnd = false,
   from,
   back,
   finger,
@@ -302,7 +305,10 @@ function OpenMenu({
   );
   const left = Math.max(
     margin,
-    Math.min(view.width - margin - width, back.left),
+    Math.min(
+      view.width - margin - width,
+      alignEnd ? back.left + back.width - width : back.left,
+    ),
   );
   const top = morphs
     ? Math.max(margin, back.top)
@@ -322,7 +328,11 @@ function OpenMenu({
     const start = morphs
       ? from
       : {
-          left: up || from.width < 80 ? from.left : left,
+          left: alignEnd
+            ? left + width * 0.64
+            : up || from.width < 80
+              ? from.left
+              : left,
           top: up ? top + height - 30 : top - 6,
           width: width * 0.36,
           height: 30,

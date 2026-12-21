@@ -1,7 +1,7 @@
 // What the screens of an order share on the phone: its colours, its garments
 // and the panel that chooses a size (order-flow.tsx, order-form.tsx).
 import { Minus, Plus, type LucideIcon } from "@/admin/icons";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Platform, View } from "react-native";
 import { BAR_BUTTON } from "./bar-button";
 import { draftUnitPrice, money, SIZES, type Draft, type Product, type Size } from "./model";
@@ -37,9 +37,10 @@ export function useLook() {
         row: "#242424",
         strong: "#FFFFFF",
         onStrong: "#121212",
-        picked: "#363636",
-        pickedLine: "#4E4E4E",
-        pickedInk: "#FFFFFF",
+        // Mario (18/12): what is chosen is black (white in dark mode).
+        picked: "#FFFFFF",
+        pickedLine: "#FFFFFF",
+        pickedInk: "#000000",
         add: "#383838",
         remove: "#3C3C3C",
         off: "#505050",
@@ -58,12 +59,12 @@ export function useLook() {
         soft: "#F0F0F0",
         line: "#E6E6E6",
         handle: "#CBCBCB",
-        row: "#F2F2F7",
+        row: "#FFFFFF",
         strong: "#171717",
         onStrong: "#FFFFFF",
-        picked: "#E7E7E7",
-        pickedLine: "#DADADA",
-        pickedInk: "#686868",
+        picked: "#000000",
+        pickedLine: "#000000",
+        pickedInk: "#FFFFFF",
         add: "#EDEDED",
         remove: "#DADADA",
         off: "#E3E3E3",
@@ -263,6 +264,9 @@ export function Wide({
 }
 
 /** Size and quantity of a garment: for a new line, or to change one. */
+/** The red of a warning (iOS system red). */
+const RED = "#E5383B";
+
 export function useGarmentPanel(cart: Cart, onDone?: () => void) {
   const look = useLook();
   const { show } = useFeedback();
@@ -270,11 +274,19 @@ export function useGarmentPanel(cart: Cart, onDone?: () => void) {
   const [editing, setEditing] = useState<Line | undefined>();
   const [size, setSize] = useState<Size>("M");
   const [quantity, setQuantity] = useState(1);
+  // Mario (18/12): asking for more than there is says so, in red.
+  const [warning, setWarning] = useState("");
   const left = product ? cart.left(product, size, editing) : 0;
+  useEffect(() => {
+    if (!warning) return;
+    const timer = setTimeout(() => setWarning(""), 2400);
+    return () => clearTimeout(timer);
+  }, [warning]);
 
   const open = (p: Product) => {
     setProduct(p);
     setEditing(undefined);
+    setWarning("");
     setQuantity(1);
     setSize(
       SIZES.find((s) => s === "M" && cart.left(p, s) > 0) ??
@@ -286,6 +298,7 @@ export function useGarmentPanel(cart: Cart, onDone?: () => void) {
     const p = cart.product(line.productId);
     if (!p) return;
     setProduct(p);
+    setWarning("");
     setEditing(line);
     setQuantity(line.quantity);
     setSize(line.size);
@@ -296,7 +309,13 @@ export function useGarmentPanel(cart: Cart, onDone?: () => void) {
   };
   const confirm = () => {
     if (!product) return;
-    if (quantity > left || quantity < 1) {
+    // The minus down to none takes the garment out of the order.
+    if (quantity < 1) {
+      if (editing) cart.remove(editing);
+      close();
+      return;
+    }
+    if (quantity > left) {
       show({
         title: "Revisa la cantidad",
         message: "No hay suficientes existencias para esa talla.",
@@ -342,6 +361,7 @@ export function useGarmentPanel(cart: Cart, onDone?: () => void) {
               disabled={available <= 0}
               onPress={() => {
                 setSize(s);
+                setWarning("");
                 setQuantity(1);
               }}
               style={{
@@ -381,9 +401,15 @@ export function useGarmentPanel(cart: Cart, onDone?: () => void) {
           <T size={16} weight="700" color={look.ink}>
             Cantidad
           </T>
-          <T size={12} weight="600" color={look.green}>
-            {`${Math.max(left, 0)} disponibles`}
-          </T>
+          {warning || left < 1 ? (
+            <T size={12} weight="600" color={RED}>
+              {warning || "No quedan unidades"}
+            </T>
+          ) : (
+            <T size={12} weight="600" color={look.green}>
+              {`${left} disponibles`}
+            </T>
+          )}
         </View>
         <View
           style={{
@@ -401,9 +427,8 @@ export function useGarmentPanel(cart: Cart, onDone?: () => void) {
             icon={Minus}
             motionDisabled
             label="Quitar una unidad"
-            color={look.ink}
-            disabled={quantity <= 1}
-            onPress={() => setQuantity((q) => q - 1)}
+            color={quantity > 0 ? look.ink : look.faint}
+            onPress={() => setQuantity((q) => Math.max(0, q - 1))}
           />
           <T size={16} weight="700" color={look.ink}>
             {quantity}
@@ -412,9 +437,11 @@ export function useGarmentPanel(cart: Cart, onDone?: () => void) {
             icon={Plus}
             motionDisabled
             label="Sumar una unidad"
-            color={look.ink}
-            disabled={quantity >= left}
-            onPress={() => setQuantity((q) => q + 1)}
+            color={quantity < left ? look.ink : look.faint}
+            onPress={() => {
+              if (quantity >= left) setWarning("No hay más unidades");
+              else setQuantity((q) => q + 1);
+            }}
           />
         </View>
       </View>
@@ -432,8 +459,8 @@ export function useGarmentPanel(cart: Cart, onDone?: () => void) {
         </T>
       </View>
       <Wide
-        title={editing ? "Guardar" : "Añadir"}
-        disabled={left < 1}
+        title={quantity < 1 ? (editing ? "Quitar del pedido" : "Cerrar") : editing ? "Guardar" : "Añadir"}
+        disabled={quantity > 0 && left < 1}
         onPress={confirm}
       />
     </>

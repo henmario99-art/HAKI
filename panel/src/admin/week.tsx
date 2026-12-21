@@ -81,7 +81,7 @@ export const matchesSearch = (query: string, ...texts: string[]) => {
   return !q || texts.some((t) => plainText(t).includes(q));
 };
 /** The strips of a list without a status colour of their own. */
-export const stripFill = (dark: boolean) => (dark ? "#171717" : "#F2F2F7");
+export const stripFill = (dark: boolean) => (dark ? "#171717" : "#FFFFFF");
 
 function Day({
   day,
@@ -327,6 +327,8 @@ interface TopBarProps {
   menu: Record<string, () => void>;
   /** The option in force, if the menu chooses a filter. */
   current?: string;
+  /** Beside the photo, on its left (Inventario: its magnifier). */
+  extra?: ReactNode;
 }
 
 /** The top of a screen: its menu and the owner's photo. */
@@ -339,12 +341,10 @@ function BarButtons({
 }: TopBarProps & {
   /** Between the two. */
   children?: ReactNode;
-  /** Beside the photo, on its left. */
-  extra?: ReactNode;
 }) {
   const c = usePalette();
   const { state } = useAdmin();
-  const round = c.dark ? "#222222" : "#F2F2F7";
+  const round = c.dark ? "#222222" : "#FFFFFF";
   return (
     <View
       style={{
@@ -633,7 +633,7 @@ export function useCalendarHeading({
               label={weekShown ? "Mostrar búsqueda" : "Mostrar semana"}
               barSide="right"
               color={c.ink}
-              background={c.dark ? "#222222" : "#F2F2F7"}
+              background={c.dark ? "#222222" : "#FFFFFF"}
               size={BAR_BUTTON}
               onPress={toggleWeek}
             >
@@ -836,10 +836,8 @@ export function AddButton({
               motionKind: "icon",
               glass: true,
               glassDark: c.dark,
-              glassTint: c.dark
-                ? "rgba(28,31,29,.42)"
-                : "rgba(244,245,243,.42)",
-              melts: true,
+              glassTint: c.dark ? "#222222" : "#FFFFFF",
+              calm: true,
             }
           : null)}
         style={{

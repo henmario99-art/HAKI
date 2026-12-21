@@ -8,6 +8,7 @@ import {
   dayOf,
   EXPENSE_CATEGORIES,
   EXPENSE_METHODS,
+  NUMBERING_FROM,
   SIZES,
   validPercent,
   type Carrier,
@@ -138,21 +139,30 @@ export function orderFromSale(sale: Json, options: { number: string; archived?: 
 }
 
 /** HK numbers: the stored `numero` when there is one; otherwise by creation
- * order, after the highest stored one. */
+ * order, after the highest stored one. From 1 January 2027 (Mario, 18/12)
+ * the numbers start again at HK-00001, counted only among those orders. */
 export function numberOrders(sales: Json[]) {
   const numbers = new Map<string, string>();
+  const day = (sale: Json) => (text(sale.createdAt) || text(sale.fecha)).slice(0, 10);
+  const fresh = (sale: Json) => day(sale) >= NUMBERING_FROM;
   let highest = 0;
+  let highestFresh = 0;
   for (const sale of sales) {
     const match = /^HK-(\d+)$/.exec(text(sale.numero));
-    if (match) highest = Math.max(highest, Number(match[1]));
+    if (!match) continue;
+    if (fresh(sale)) highestFresh = Math.max(highestFresh, Number(match[1]));
+    else highest = Math.max(highest, Number(match[1]));
   }
   const sorted = [...sales].sort((a, b) =>
     (text(a.createdAt) || text(a.fecha)).localeCompare(text(b.createdAt) || text(b.fecha)),
   );
   let next = highest;
+  let nextFresh = highestFresh;
   for (const sale of sorted) {
     const stored = text(sale.numero);
-    numbers.set(text(sale.id), /^HK-\d+$/.test(stored) ? stored : `HK-${String(++next).padStart(4, "0")}`);
+    if (/^HK-\d+$/.test(stored)) numbers.set(text(sale.id), stored);
+    else if (fresh(sale)) numbers.set(text(sale.id), `HK-${String(++nextFresh).padStart(5, "0")}`);
+    else numbers.set(text(sale.id), `HK-${String(++next).padStart(4, "0")}`);
   }
   return { numbers, next: next + 1 };
 }

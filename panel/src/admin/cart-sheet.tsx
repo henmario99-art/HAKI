@@ -144,8 +144,10 @@ export function CartSheet({
     Math.min(viewport * 0.94, viewport - Math.max(insets.top, 24) - 12),
   );
   const fullHeight = Math.min(available, LIST + list + footer);
-  const restHeight =
-    (some ? REST.some : REST.empty) + Math.max(14, insets.bottom - 6);
+  // Mario (17/12): no card at all until a garment is in the cart.
+  const restHeight = some
+    ? REST.some + Math.max(14, insets.bottom - 6)
+    : 0;
   const scrolls = LIST + list + footer > fullHeight + 1;
   const full = useSharedValue(fullHeight);
   const rest = useSharedValue(restHeight);
@@ -206,6 +208,8 @@ export function CartSheet({
   const grip = useSharedValue({ p: 0, at: 0 });
   const fromList = useSharedValue(false);
   const held = useSharedValue(false);
+  /** When a pull last ended: the press it ends is not a tap. */
+  const pulledAt = useSharedValue(0);
   const pan = usePanGesture({
     enabled: some,
     activeOffsetY: [-8, 8],
@@ -258,6 +262,7 @@ export function CartSheet({
     onFinalize: () => {
       // It was only touched: it goes on to where it was going.
       if (!held.get() && p.get() !== goal.get()) go(goal.get());
+      if (held.get()) pulledAt.set(Date.now());
       held.set(false);
     },
   });
@@ -275,6 +280,11 @@ export function CartSheet({
     },
   );
 
+  /** Touched at rest: it comes up, unless the touch was a pull. */
+  const lift = () => {
+    if (Date.now() - pulledAt.get() > 300) go(1);
+  };
+
   // ---- What it does ----
   const height = useDerivedValue(
     () => rest.get() + (full.get() - rest.get()) * p.get() + past.get(),
@@ -283,6 +293,7 @@ export function CartSheet({
   useTopVeil(look.veil, shade);
   const veil = useAnimatedStyle(() => ({ opacity: clamp(p.get()) }));
   const card = useAnimatedStyle(() => ({
+    opacity: shown.get(),
     transform: [{ translateY: -height.get() }],
   }));
   const lifted = useAnimatedStyle(() => ({ opacity: clamp(p.get()) }));
@@ -356,6 +367,11 @@ export function CartSheet({
           accessibilityViewIsModal={open}
           onAccessibilityEscape={() => go(0)}
           {...(open ? pageHeld : null)}
+          // Web: the pull holds the pointer, so a click lands on the card
+          // itself, never on what is inside it.
+          {...(Platform.OS === "web" && some && !open
+            ? ({ onClick: lift } as object)
+            : null)}
           style={[
             {
               position: "absolute",
@@ -386,6 +402,23 @@ export function CartSheet({
             ]}
           />
           <SheetGlass radius={RADIUS} />
+          {some && !open && (
+            // Mario (17/12): touched at rest, it comes up, as if pulled.
+            // The web takes it below, as a click of the whole card.
+            <Touch
+              accessible={false}
+              disabled={Platform.OS === "web"}
+              onPress={lift}
+              style={{
+                position: "absolute",
+                left: 0,
+                right: 0,
+                top: 0,
+                height: restHeight,
+                zIndex: 1,
+              }}
+            />
+          )}
           <View
             testID="cart-handle"
             accessible
@@ -397,7 +430,7 @@ export function CartSheet({
             }
             accessibilityHint={
               some
-                ? "Desliza hacia arriba para ver el carrito, hacia abajo para cerrarlo."
+                ? "Tócalo o desliza hacia arriba para ver el carrito, hacia abajo para cerrarlo."
                 : undefined
             }
             accessibilityActions={
