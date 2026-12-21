@@ -156,6 +156,13 @@ const TEXTOS = {
     "ficha.elige": "Elige una talla",
     "ficha.anadida": "Añadida al carrito",
     "ficha.tallaAgotada": "Talla agotada",
+    "stock.revisando": "Comprobando disponibilidad…",
+    "stock.sinConexion": "No pudimos verificar las tallas. Vuelve a intentarlo.",
+    "stock.carritoAgotado": "Una talla del carrito se agotó. Quita esa prenda o elige otra talla.",
+    "stock.carritoCambio": "El carrito cambió. Vuelve a tocar Pedir por WhatsApp.",
+    "stock.carritoUltima": "De una prenda del carrito solo queda 1 unidad. Baja su cantidad a 1.",
+    "stock.ultimaUnidad": "Solo queda 1 unidad y ya está en tu carrito",
+    "stock.confirmado": "Disponibilidad comprobada.",
     "ficha.descripcion": "Descripción de la prenda",
     "ficha.envios": "Envíos",
     "ficha.sugeridas": "Prendas sugeridas",
@@ -278,6 +285,13 @@ const TEXTOS = {
     "ficha.elige": "Choose a size",
     "ficha.anadida": "Added to bag",
     "ficha.tallaAgotada": "Size sold out",
+    "stock.revisando": "Checking availability…",
+    "stock.sinConexion": "We could not verify the sizes. Please try again.",
+    "stock.carritoAgotado": "A size in your bag sold out. Remove that item or choose another size.",
+    "stock.carritoCambio": "Your bag changed. Tap Order on WhatsApp again.",
+    "stock.carritoUltima": "Only 1 unit is left of an item in your bag. Lower its quantity to 1.",
+    "stock.ultimaUnidad": "Only 1 left and it's already in your bag",
+    "stock.confirmado": "Availability checked.",
     "ficha.descripcion": "Product description",
     "ficha.envios": "Shipping",
     "ficha.sugeridas": "You may also like",
@@ -355,3 +369,4 @@ export function descripcionesEn(prendas) {
     if (d) p.descripcion = d;
   }
 }
+

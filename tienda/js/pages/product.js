@@ -3,7 +3,8 @@ import { tienda } from "../../data/tienda.js";
 import {
   prenda, variante, todas, seccion, precioHtml, tallasOrdenadas, disponible, agotada,
 } from "../catalog.js";
-import { agregar } from "../store.js";
+import { agregar, lineas } from "../store.js";
+import { comprobarDisponibilidad } from "../availability.js";
 import { t } from "../i18n.js";
 import { icon } from "../ui/icons.js";
 
@@ -138,12 +139,37 @@ export function ficha({ id, query }) {
       });
     });
 
-    btn.addEventListener("click", () => {
+    let comprobando = false;
+    btn.addEventListener("click", async () => {
+      if (comprobando) return;
       if (!talla) return avisar(t("ficha.elige"), "is-aviso");
-      if (agregar(p.id, v.id, talla)) {
-        avisar(t("ficha.anadida"), "is-ok");
-        document.dispatchEvent(new CustomEvent("verum:agregado"));
-      } else avisar(t("ficha.tallaAgotada"), "is-aviso");
+      const codigo = v.codigo || p.codigo;
+      // Lo que ya hay en el carrito de esta prenda cuenta: con una sola unidad no se añade otra.
+      const enCarrito = lineas().filter((l) => (l.v.codigo || l.p.codigo) === codigo)
+        .reduce((n, l) => n + l.cantidad, 0);
+      const seleccion = { codigo, talla, variante: v.id, cantidad: enCarrito + 1 };
+      comprobando = true;
+      clearTimeout(temporizador);
+      btn.disabled = true;
+      txt.textContent = t("stock.revisando");
+      try {
+        const estado = await comprobarDisponibilidad([seleccion]);
+        // Cambiar de color o talla durante la consulta cancela la selección anterior.
+        if (v.id !== seleccion.variante || talla !== seleccion.talla) {
+          ponerBoton();
+          return;
+        }
+        if (estado !== "disponible") {
+          const aviso = { agotada: "ficha.tallaAgotada", insuficiente: "stock.ultimaUnidad" }[estado];
+          avisar(t(aviso || "stock.sinConexion"), "is-aviso");
+        } else if (agregar(p.id, seleccion.variante, seleccion.talla)) {
+          avisar(t("ficha.anadida"), "is-ok");
+          document.dispatchEvent(new CustomEvent("verum:agregado"));
+        } else avisar(t("ficha.tallaAgotada"), "is-aviso");
+      } finally {
+        comprobando = false;
+        btn.disabled = agotada(v);
+      }
     });
 
     // Galería: indicador activo al deslizar.
@@ -210,3 +236,4 @@ function montarGaleria(el) {
     { passive: true }
   );
 }
+
