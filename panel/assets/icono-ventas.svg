@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <!-- HAKI Admin, icon 01 "Pedido" (Mario, 18/12): a white bag with a check,
+  <!-- HAKI Admin, (Mario, 23/12): a white bag with HAKI's H,
        on black. Square: iOS rounds it. PNGs in public/ are drawn from this. -->
   <rect width="1024" height="1024" fill="#000000"/>
   <path d="M388 400 V314 a124 124 0 0 1 248 0 V400" fill="none" stroke="#FFFFFF" stroke-width="50" stroke-linecap="round"/>
   <polygon points="286.8,416 737.2,416 781.2,806 242.8,806" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="80" stroke-linejoin="round"/>
-  <polyline points="392,600 476,682 640,518" fill="none" stroke="#000000" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/>
+  <path transform="translate(512 608) scale(1.244) translate(-75.25 -108)" d="M23 3.5 L60 3.5 L60 84 L45.5 98.5 L60 114 L60 145 C60 175 40 200 3.5 212.5 C17 195 23 175 23 150 Z M147 3.5 C115 13 96 36 96 58 L96 82.5 L80 98.5 L96 116 L96 211.5 L129 211.5 L129 47 C129 30 135 15 147 3.5 Z" fill="#000000"/>
 </svg>
