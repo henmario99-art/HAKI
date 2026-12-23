@@ -136,6 +136,11 @@ function paintTop() {
     .map((value) => Math.round(value).toString(16).padStart(2, "0"))
     .join("")}`;
   if (color === topPainted) return;
+  // Black while the launch screen shows (public/index.html); painted when it goes.
+  if (document.documentElement.classList.contains("haki-cargando")) {
+    window.addEventListener("haki-launch-left", paintTop, { once: true });
+    return;
+  }
   topPainted = color;
   document.documentElement.style.backgroundColor = color;
   document.body.style.backgroundColor = color;

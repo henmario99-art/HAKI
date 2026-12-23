@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="%LANG_ISO_CODE%">
+<html lang="%LANG_ISO_CODE%" class="haki-cargando">
   <head>
     <meta charset="utf-8" />
     <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
@@ -8,20 +8,22 @@
     <!-- HAKI Admin (Mario, 18/12): its own icon, a bag with sales going up. -->
     <link rel="apple-touch-icon" href="/admin-nuevo/apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/admin-nuevo/icono-192.png" />
+    <!-- The clock's strip stays black while the launch screen shows (native-feel.ts). -->
+    <meta name="theme-color" content="#000000" />
     <!-- What iOS shows while the icon opens out: the launch screen below, drawn
-         for each iPhone (same bag, same wheel, same place). -->
-    <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/admin-nuevo/inicio/inicio-2-1320x2868.png" />
-    <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/admin-nuevo/inicio/inicio-2-1290x2796.png" />
-    <link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/admin-nuevo/inicio/inicio-2-1284x2778.png" />
-    <link rel="apple-touch-startup-image" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/admin-nuevo/inicio/inicio-2-1260x2736.png" />
-    <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/admin-nuevo/inicio/inicio-2-1242x2688.png" />
-    <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/admin-nuevo/inicio/inicio-2-828x1792.png" />
-    <link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/admin-nuevo/inicio/inicio-2-1206x2622.png" />
-    <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/admin-nuevo/inicio/inicio-2-1179x2556.png" />
-    <link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/admin-nuevo/inicio/inicio-2-1170x2532.png" />
-    <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/admin-nuevo/inicio/inicio-2-1125x2436.png" />
-    <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/admin-nuevo/inicio/inicio-2-1242x2208.png" />
-    <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/admin-nuevo/inicio/inicio-2-750x1334.png" />
+         for each iPhone (the H in grey, same place). -->
+    <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/admin-nuevo/inicio/inicio-3-1320x2868.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/admin-nuevo/inicio/inicio-3-1290x2796.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/admin-nuevo/inicio/inicio-3-1284x2778.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/admin-nuevo/inicio/inicio-3-1260x2736.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/admin-nuevo/inicio/inicio-3-1242x2688.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/admin-nuevo/inicio/inicio-3-828x1792.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/admin-nuevo/inicio/inicio-3-1206x2622.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/admin-nuevo/inicio/inicio-3-1179x2556.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/admin-nuevo/inicio/inicio-3-1170x2532.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/admin-nuevo/inicio/inicio-3-1125x2436.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/admin-nuevo/inicio/inicio-3-1242x2208.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/admin-nuevo/inicio/inicio-3-750x1334.png" />
     <title>%WEB_TITLE%</title>
     <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
     <style id="expo-reset">
@@ -42,117 +44,60 @@
       }
     </style>
     <!-- Launch screen of the phone (startup.tsx takes it away). Should the app
-         never start, it goes by itself. Design of Mario (18/12): cream screen,
-         the black bag with the check a bit above the middle and a turning
-         wheel at the foot (assets/diseno-carga/ventas-referencia.webp). -->
+         never start, it goes by itself. Mario, 23/12: black screen, HAKI's H in
+         grey and a white light crossing it again and again (1.6 s). The same
+         one opens the store (tienda/index.html). -->
     <style id="haki-launch-style">
       #haki-launch {
         position: fixed;
         inset: 0;
         z-index: 2147483647;
-        background: #f7f6f0;
+        background: #000;
         animation: haki-launch-away 0.2s linear 12s forwards;
       }
-      /* Placed as in the design: the bag's middle at 46.13 % of the screen,
-         the wheel's at 90.2 %. */
-      #haki-launch-mark,
-      #haki-launch-spin {
+      @media (max-width: 1023px) {
+        html.haki-cargando,
+        html.haki-cargando body {
+          background: #000 !important;
+        }
+      }
+      /* The H is in the middle of the screen. Installed on an iPhone the page
+         starts under the clock, while the launch picture covers the whole
+         screen: there top = the picture's spot minus the clock's height. */
+      #haki-launch-mark {
         position: absolute;
         left: 0;
         right: 0;
         margin: 0 auto;
         display: block;
+        width: 92px;
+        height: 132px;
+        top: calc(50% - 66px);
         pointer-events: none;
       }
-      #haki-launch-mark {
-        width: 114px;
-        height: 114px;
-        top: calc(46.13% - 57px);
+      #haki-launch-mark .luz {
+        animation: haki-luz 1.6s cubic-bezier(0.5, 0, 0.4, 1) infinite;
       }
-      #haki-launch-spin {
-        width: 27px;
-        height: 27px;
-        top: calc(90.2% - 13.5px);
+      @keyframes haki-luz {
+        from { transform: translateX(-150px); }
+        to { transform: translateX(230px); }
       }
-      /* The gap of the wheel starts at the top right (-25deg), as drawn. */
-      #haki-launch-spin > circle {
-        transform-box: view-box;
-        transform-origin: 14px 14px;
-        transform: rotate(-25deg);
-        animation: haki-launch-turn 0.9s linear infinite;
+      @media (prefers-reduced-motion: reduce) {
+        #haki-launch-mark .luz { display: none; }
+        #haki-launch-mark .base { fill: #fff; }
       }
-      @keyframes haki-launch-turn {
-        from {
-          transform: rotate(-25deg);
-        }
-        to {
-          transform: rotate(335deg);
-        }
-      }
-      /* The bag and the wheel come in as they go out (launch-screen.ts):
-         0.3 s ease-out. "backwards" only, so the way out can take over. */
-      #haki-launch-mark,
-      #haki-launch-spin {
-        animation: haki-launch-in 0.3s ease-out backwards;
-      }
-      @keyframes haki-launch-in {
-        from {
-          opacity: 0;
-        }
-      }
-      /* Installed on an iPhone the page starts under the clock, while the
-         launch picture (what iOS fades from) covers the whole screen. Placed
-         from the top, the bag and the wheel land where the picture has them
-         and stay put while iOS settles the page's height. top = screen spot
-         minus the clock's height on that iPhone. */
-      @media (display-mode: standalone) and (device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) {
-        #haki-launch-mark { top: 322px; }
-        #haki-launch-spin { top: 786.8px; }
-      }
-      @media (display-mode: standalone) and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) {
-        #haki-launch-mark { top: 318.9px; }
-        #haki-launch-spin { top: 773.2px; }
-      }
-      @media (display-mode: standalone) and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) {
-        #haki-launch-mark { top: 323.2px; }
-        #haki-launch-spin { top: 774.8px; }
-      }
-      @media (display-mode: standalone) and (device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) {
-        #haki-launch-mark { top: 295.7px; }
-        #haki-launch-spin { top: 741.1px; }
-      }
-      @media (display-mode: standalone) and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) {
-        #haki-launch-mark { top: 312.3px; }
-        #haki-launch-spin { top: 750.7px; }
-      }
-      @media (display-mode: standalone) and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) {
-        #haki-launch-mark { top: 308.3px; }
-        #haki-launch-spin { top: 746.7px; }
-      }
-      @media (display-mode: standalone) and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) {
-        #haki-launch-mark { top: 284.2px; }
-        #haki-launch-spin { top: 712.8px; }
-      }
-      @media (display-mode: standalone) and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) {
-        #haki-launch-mark { top: 282px; }
-        #haki-launch-spin { top: 701px; }
-      }
-      @media (display-mode: standalone) and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) {
-        #haki-launch-mark { top: 285.3px; }
-        #haki-launch-spin { top: 700.8px; }
-      }
-      @media (display-mode: standalone) and (device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) {
-        #haki-launch-mark { top: 273.6px; }
-        #haki-launch-spin { top: 674.9px; }
-      }
-      @media (display-mode: standalone) and (device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) {
-        #haki-launch-mark { top: 262.5px; }
-        #haki-launch-spin { top: 630.4px; }
-      }
-      @media (display-mode: standalone) and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) {
-        #haki-launch-mark { top: 230.7px; }
-        #haki-launch-spin { top: 568.1px; }
-      }
+      @media (display-mode: standalone) and (device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) { #haki-launch-mark { top: 350px; } }
+      @media (display-mode: standalone) and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) { #haki-launch-mark { top: 346px; } }
+      @media (display-mode: standalone) and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) { #haki-launch-mark { top: 350px; } }
+      @media (display-mode: standalone) and (device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) { #haki-launch-mark { top: 322px; } }
+      @media (display-mode: standalone) and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) { #haki-launch-mark { top: 338px; } }
+      @media (display-mode: standalone) and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) { #haki-launch-mark { top: 334px; } }
+      @media (display-mode: standalone) and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) { #haki-launch-mark { top: 309px; } }
+      @media (display-mode: standalone) and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) { #haki-launch-mark { top: 306px; } }
+      @media (display-mode: standalone) and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) { #haki-launch-mark { top: 309px; } }
+      @media (display-mode: standalone) and (device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) { #haki-launch-mark { top: 296px; } }
+      @media (display-mode: standalone) and (device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) { #haki-launch-mark { top: 282px; } }
+      @media (display-mode: standalone) and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) { #haki-launch-mark { top: 247.5px; } }
       @keyframes haki-launch-away {
         to {
           opacity: 0;
@@ -172,6 +117,6 @@
     <noscript> You need to enable JavaScript to run this app. </noscript>
     <!-- The root element for your Expo app. -->
     <div id="root"></div>
-    <div id="haki-launch" aria-hidden="true"><svg id="haki-launch-mark" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg"><rect width="1024" height="1024" rx="164" fill="#000"/><g transform="translate(512 560) scale(1.05) translate(-512 -560)"><path d="M388 400 V314 a124 124 0 0 1 248 0 V400" fill="none" stroke="#fff" stroke-width="58" stroke-linecap="round"/><polygon points="286.8,416 737.2,416 781.2,806 242.8,806" fill="#fff" stroke="#fff" stroke-width="80" stroke-linejoin="round"/><polyline points="392,600 476,682 640,518" fill="none" stroke="#000" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/></g></svg><svg id="haki-launch-spin" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg"><circle cx="14" cy="14" r="11.9" fill="none" stroke="#000" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="60 100"/></svg></div>
+    <div id="haki-launch" aria-hidden="true"><svg id="haki-launch-mark" viewBox="0 0 150 216" xmlns="http://www.w3.org/2000/svg"><clipPath id="haki-launch-mark-forma"><path d="M23 3.5 L60 3.5 L60 84 L45.5 98.5 L60 114 L60 145 C60 175 40 200 3.5 212.5 C17 195 23 175 23 150 Z"/><path d="M147 3.5 C115 13 96 36 96 58 L96 82.5 L80 98.5 L96 116 L96 211.5 L129 211.5 L129 47 C129 30 135 15 147 3.5 Z"/></clipPath><g clip-path="url(#haki-launch-mark-forma)"><rect class="base" width="150" height="216" fill="#3a3a3a"/><path class="luz" d="M20 -5 L90 -5 L50 221 L-20 221 Z" fill="#fff"/></g></svg></div>
   </body>
 </html>

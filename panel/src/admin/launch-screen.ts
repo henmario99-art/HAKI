@@ -1,4 +1,4 @@
-/** The white screen with the mark of public/index.html (web, phone layout). */
+/** The black screen with the H of public/index.html (web, phone layout). */
 const launch = () =>
   typeof document === "undefined"
     ? null
@@ -6,7 +6,7 @@ const launch = () =>
 
 /** Shown at least this long since the page was asked for: less is a flash (ms). */
 const LEAST = 700;
-/** The mark and the word going out, as WhatsApp's do (ms). */
+/** The black screen going out (ms). */
 const FADE = 300;
 
 /** What is left of it (ms). */
@@ -17,17 +17,17 @@ export function launchLeft() {
   return Math.max(60, LEAST - performance.now());
 }
 
-/** Uncovers the app, as WhatsApp does: the mark and the word fade into the
- * white, then the white goes at once and the app, drawn under it meanwhile,
- * is simply there. */
+/** Uncovers the app: the black screen fades and the app, drawn under it
+ * meanwhile, is there. The clock's strip takes the app's colour (native-feel.ts
+ * listens; no import, as the crash screen uses this too). */
 export function leaveLaunch() {
   const el = launch();
   if (!el) return;
+  document.documentElement.classList.remove("haki-cargando");
+  window.dispatchEvent(new Event("haki-launch-left"));
   el.style.animation = "none";
   el.style.pointerEvents = "none";
-  for (const part of Array.from(el.children) as HTMLElement[]) {
-    part.style.transition = `opacity ${FADE}ms ease-out`;
-    part.style.opacity = "0";
-  }
+  el.style.transition = `opacity ${FADE}ms ease-out`;
+  el.style.opacity = "0";
   setTimeout(() => el.remove(), FADE + 40);
 }
