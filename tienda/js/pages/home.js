@@ -88,7 +88,7 @@ function portada() {
   const pt = tienda.portada;
   const ds = pt.diapositivas;
   return `
-    <section class="portada portada--haki" aria-label="${t("portada.nombre")}" aria-roledescription="carrusel">
+    <section class="portada portada--haki" data-reloj="#010101" aria-label="${t("portada.nombre")}" aria-roledescription="carrusel">
       <!-- lazy: en el celular está oculta y así no se descarga -->
       <img class="portada__escritorio" src="${esc(pt.escritorio.src)}" width="${pt.escritorio.w}" height="${pt.escritorio.h}"
         alt="${esc(ds[0].nombre)}" loading="lazy" decoding="async">
@@ -139,6 +139,7 @@ function montarPortada(el) {
       p.classList.toggle("is-on", k === actual);
       p.setAttribute("aria-pressed", k === actual);
     });
+    document.dispatchEvent(new Event("portada:cambio")); // franja de la hora (reloj.js)
     programar();
   };
   const programar = () => {

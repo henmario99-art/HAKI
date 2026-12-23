@@ -61,11 +61,11 @@
         (matchMedia("(display-mode: fullscreen)").matches && /Android/i.test(navigator.userAgent));
       if (!app) return;
       d.classList.add("con-entrada");
-      // Barra del reloj negra mientras se ve la entrada (main.js la vuelve blanca).
+      // Barra del reloj negra mientras se ve la entrada (luego la pinta js/ui/reloj.js).
       var tema = document.querySelector('meta[name="theme-color"]');
       if (tema) tema.setAttribute("content", "#000000");
       // Por si algo falla al cargar: nunca se queda tapando la tienda.
-      setTimeout(function () { d.classList.add("entrada-fuera"); if (tema) tema.setAttribute("content", "#ffffff"); }, 6000);
+      setTimeout(function () { if (d.classList.contains("entrada-fuera")) return; d.classList.add("entrada-fuera"); if (tema) tema.setAttribute("content", "#ffffff"); }, 6000);
     })();
   </script>
   <style>
@@ -111,6 +111,7 @@
     @media (display-mode: standalone) and (device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) { #entrada-marca { top: 296px; } }
     @media (display-mode: standalone) and (device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) { #entrada-marca { top: 282px; } }
     @media (display-mode: standalone) and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) { #entrada-marca { top: 247.5px; } }
+    html.con-entrada:not(.entrada-fuera) { background: #000; } /* franja de la hora negra desde el inicio */
     html.entrada-fuera .entrada { opacity: 0; pointer-events: none; }
   </style>
   <link rel="stylesheet" href="css/styles.css">

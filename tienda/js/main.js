@@ -17,6 +17,7 @@ import { garantia } from "./pages/guarantee.js";
 import { cambiosPagina } from "./pages/exchanges.js";
 import { montarCarruseles, moverCarrusel, marcarCargadas } from "./ui/carousel.js";
 import { esApp, iniciarBarraApp } from "./ui/barra-app.js";
+import { iniciarReloj, pintarReloj } from "./ui/reloj.js";
 
 const reducido = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -238,10 +239,12 @@ async function arrancar() {
       mostrarCabecera();
       montarCarruseles(el);
       marcarCargadas(el);
+      pintarReloj(); // franja de la hora del color de la portada (app)
+      setTimeout(pintarReloj, 700); // y otra vez al terminar la transición
     },
   });
   document.documentElement.classList.add("listo");
-  if (app) iniciarBarraApp();
+  if (app) { iniciarBarraApp(); iniciarReloj(); }
   quitarEntrada();
 }
 
@@ -267,7 +270,7 @@ function quitarEntrada() {
   Promise.all([pintada, logo]).then(() =>
     requestAnimationFrame(() => {
       raiz.classList.add("entrada-fuera");
-      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#ffffff");
+      pintarReloj();
       setTimeout(() => el.remove(), 450);
     })
   );

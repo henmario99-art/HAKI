@@ -845,6 +845,14 @@ img { display: block; max-width: 100%; }
 /* Sin logo (Mario, 14/12): en Inicio solo queda la franja de la hora; en una prenda, la flecha. */
 .modo-app .cab__logo { display: none; }
 html.modo-app[data-modo="inicio"] { --cab: 0px; }
+/* La franja de la hora toma el color de la portada (js/ui/reloj.js); si la app
+   ocupa también esa franja (Android), el hueco de arriba va del mismo color. */
+html.modo-app[data-modo="inicio"] .pantalla { background: linear-gradient(var(--reloj, #fff) var(--st), #fff 0); }
+/* La luz de algunas fotos se funde con la franja: sin línea de corte. */
+.modo-app .portada__carrusel::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 58px; pointer-events: none;
+  background: linear-gradient(var(--reloj, #010101), transparent);
+}
 html.modo-app[data-modo="inicio"] .cab.is-oculta { transform: none; visibility: visible; }
 .modo-app .pantallas { padding-bottom: calc(var(--dock-h, 63px) + var(--dock-abajo, 18px) + 8px); }
 /* Buscar, Carrito y Me gusta ocupan toda la pantalla, sin la «×» ni los íconos de arriba. */
