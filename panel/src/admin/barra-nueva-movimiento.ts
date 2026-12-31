@@ -21,9 +21,12 @@ export type Plan = {
   faces?: [number, number][];
 };
 
-/** Laid out like the native bar: a capsule is its label and 39 pt more, never
- * under 74.7; they overlap one another by the same amount, 3.4 pt from the
- * ends of the bar. `labels` are the widths of the names (pt, at scale 1). */
+/** Laid out like the native bar: tabs that share it evenly, their capsules
+ * overlapping one another by 7.5 pt, 3.4 pt from the ends. Read on Mario's own
+ * app with the native bar (31/12): 75.4 pt each on a 390 pt phone, `Inventario`
+ * too. Only a name that does not fit (`labels`, its width in pt at scale 1)
+ * makes its own wider: 39 pt more than it, as in WhatsApp. */
+const TAB = { laps: 7.46, around: 16, wider: 39 };
 export function planOf(
   width: number,
   height: number,
@@ -31,7 +34,11 @@ export function planOf(
   labels: number[],
   icon: Plan["icon"],
 ): Plan {
-  const widths = labels.map((label) => Math.max(74.7, label + 39) * scale);
+  const even =
+    (width - 6.8 * scale + TAB.laps * scale * (labels.length - 1)) / labels.length;
+  const widths = labels.map((label) =>
+    (label + TAB.around) * scale > even ? (label + TAB.wider) * scale : even,
+  );
   const inside = width - 6.8 * scale;
   const total = widths.reduce((sum, w) => sum + w, 0);
   const over = (total - inside) / (widths.length - 1);
@@ -66,7 +73,7 @@ export type Pose = {
 /** The capsule at rest. Held, it is as much larger as the bar, and then by this
  * each way, and wider still by that `part` of its width: about 1.24 times as
  * wide in all, on any tab. And it rises a little. */
-export const CAPSULE = { height: 48.8, wider: 6.56, part: 0.129, taller: 16.4, higher: 0.2 };
+export const CAPSULE = { height: 48.8, wider: 6.56, part: 0.129, taller: 17.7, higher: 0.2 };
 /** Tied to the finger: 44 ms behind it. */
 const HELD: Feel = [40, 0.88];
 /** On its own way to a tab. */
@@ -117,16 +124,21 @@ const SHAPE = { flat: 0.313, tall: 0.45, longer: 0.513, shorter: 1.23, runs: 0.0
  * about this way (pt) in the other direction. */
 const FRONT = { shorter: 0.834, longer: 0.325, turn: 11.4 };
 /** The whole bar: how much it swells, and how much of the finger's way it goes
- * along to the sides and up or down. Pulled up or down (pt) it does not move but
- * stretches: the far edge stays, the near one goes twice as far, and it gets
- * narrower. */
+ * along to the sides and up or down. For each point it goes it is drawn out that
+ * way and gets thinner across: up or down, `reach` taller and `thins` narrower;
+ * to the sides, `spreads` wider and `flattens` lower. However far the finger is,
+ * no more than `most` points up or down: past it the native one was never seen,
+ * nor taller than 61.5 pt. Read on its icons and its outline in four videos. */
 const BAR = {
-  wider: 0.0379,
-  taller: 0.0345,
+  wider: 0.0378,
+  taller: 0.0313,
   sides: 0.0121,
   follows: 0.0105,
-  reach: 0.0327,
-  thins: 0.0195,
+  reach: 0.0117,
+  thins: 0.0164,
+  spreads: 0.0025,
+  flattens: 0.001,
+  most: 2.2,
 };
 const BAR_FOLLOW: Feel = [30, 0.75];
 /** Past the last tab the bubble gives this much (pt), harder and harder: a wall,
@@ -375,10 +387,12 @@ export class Movimiento {
     const { width: W, height: H, scale } = this.plan;
     const swell = this.barSwell.value;
     const dx = this.barX.value;
-    const dy = clamp(this.barY.value, -3, 3);
-    const pulled = Math.abs(dy) / scale;
-    const kx = 1 + BAR.wider * swell - BAR.thins * pulled;
-    const ky = 1 + BAR.taller * swell + BAR.reach * pulled;
+    const most = BAR.most * scale;
+    const dy = clamp(this.barY.value, -most, most);
+    const up = Math.abs(dy) / scale;
+    const aside = Math.abs(dx) / scale;
+    const kx = 1 + BAR.wider * swell - BAR.thins * up + BAR.spreads * aside;
+    const ky = 1 + BAR.taller * swell + BAR.reach * up - BAR.flattens * aside;
     const s = PULL.gain * this.pull.value;
     const grown = scale * this.swell.value;
     const capsule = (width: number) =>

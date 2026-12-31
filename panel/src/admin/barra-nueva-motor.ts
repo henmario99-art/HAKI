@@ -28,16 +28,25 @@ uniform vec2 uStretch;
 uniform vec4 uTabs[6];
 // The icon that jumps: its middle, where its name begins, how many times as large.
 uniform vec4 uPop;
+// How light the page is behind the whole bar (0…1), on a light theme.
+flat in float vAround;
 out vec4 result;
 
 // Every number of the material; pairs are light and dark.
 // What the glass does to the light: how vivid, how much of it, how much veil.
 // Over the clear view lies a mist of it, far out of focus (MIST_WIDE points).
-const vec2 VIVID = vec2(2.074, 1.508), CLEAR = vec2(.318, .381), VEIL = vec2(.486, .12);
-const vec2 MIST = vec2(.19, .165), MIST_VIVID = vec2(3.456, 1.276);
+const vec2 VIVID = vec2(1.939, 1.508), CLEAR = vec2(.283, .381), VEIL = vec2(.602, .12);
+const vec2 MIST = vec2(.1, .165), MIST_VIVID = vec2(4.461, 1.276);
+// A light bar lets through more of a dark part of the page (a photo) than of
+// what is written on white: DEEP more, all of it when the mist is as dark as
+// DEEP_FROM and none from DEEP_TO on. White (DEEP_TOP) stays as it is. And less
+// of it (DEEP_LESS) where nearly all behind the bar is light: a small photo on
+// a white page stays pale.
+const float DEEP = .28, DEEP_FROM = .426, DEEP_TO = .985, DEEP_TOP = .97;
+const float DEEP_LESS = .951, DEEP_LESS_FROM = .7, DEEP_LESS_TO = 1.05;
 const float MIST_WIDE = 10.797;
 // The bar's round edge: how far it moves what is behind, over how many points.
-const float BEND = 28.031, EDGE = 15.484, BLUR = .696;
+const float BEND = 31.053, EDGE = 14.883, BLUR = .696;
 const vec2 BAR_SHADE = vec2(.026, .017), BAR_LIP = vec2(.144, .019);
 // Its hairline, how strong at the ends, and how much more below than above; and
 // how deep it lies.
@@ -107,10 +116,15 @@ const float ARC_WIDE = 1.1;
 // a little warm.
 const vec2 HAIR = vec2(.72, 1.1), LIT_BLUE = vec2(.9, .84);
 const float HAIR_AT = .2;
-const vec2 DROP_LIT_LOW = vec2(-.2, 0.), DROP_LIT_AT = vec2(.3, 0.), DROP_LIT_WIDE = vec2(.65, 1.1);
+const vec2 DROP_LIT_LOW = vec2(-.1, 0.), DROP_LIT_AT = vec2(.3, 0.), DROP_LIT_WIDE = vec2(.65, 1.1);
 const vec2 DROP_HAIR = vec2(.31, .5), DROP_LIT = vec2(.82, .37), DROP_LIP = vec2(.312, .031);
 // How soon it fades from the middle to the corners.
 const vec2 DROP_LIT_BOW = vec2(1., 4.);
+// On light, where the edge runs straight (sooner gone in the curve the higher
+// EVEN is), it is a white line of its own under the dark one: this much deeper,
+// wider and stronger.
+const float EVEN = 25.;
+const vec3 DROP_LIT_EVEN = vec3(1.1, 1.9, -.15);
 // Touched, the whole bar lights up, more around the bubble (GLOW_NEAR) as far
 // as GLOW_REACH points.
 const vec2 GLOW = vec2(.005, .014), GLOW_ADD = vec2(.043, .023);
@@ -158,7 +172,9 @@ vec3 vivid(vec3 c, float much) {
 }
 /** What the glass does to the light that goes through it. */
 vec3 tone(vec3 c, vec3 mist) {
-  return vivid(c, pick(VIVID)) * pick(CLEAR) + vivid(mist, pick(MIST_VIVID)) * pick(MIST) + pick(VEIL);
+  float deep = DEEP * (1. - uDark) * (1. - smoothstep(DEEP_FROM, DEEP_TO, dot(mist, vec3(.213, .715, .072))));
+  deep *= 1. - DEEP_LESS * smoothstep(DEEP_LESS_FROM, DEEP_LESS_TO, vAround);
+  return vivid(c, pick(VIVID)) * (pick(CLEAR) + deep) + vivid(mist, pick(MIST_VIVID)) * pick(MIST) + pick(VEIL) - DEEP_TOP * deep;
 }
 /** What the touch does to the light of the bar, its names and its icons. Those
  * seen in the bubble are not lit: black ones stay black there. */
@@ -249,11 +265,14 @@ void main() {
   fall += pick(BAR_OUT) * (1. + BAR_OUT_ENDS * end * end) * exp(-max(bd, 0.) / pick(BAR_OUT_WIDE));
   vec4 color = vec4(0., 0., 0., fall);
   float barBody = clamp(.5 - bd / px, 0., 1.);
+  // The bar out of focus, as it is seen outside the bubble or under a flat one.
+  bool quiet = uLift < .004;
+  vec3 rest = barBody > 0. || (quiet && body > 0.) ? bar(p, BLUR, 0.) : vec3(0.);
   if (barBody > 0. && body < 1.) {
     vec4 k = ink(uPlain, atRest(p));
     vec2 touch = touched(p);
     k.rgb = min(k.rgb * touch.x + touch.y * k.a, k.a);
-    color = over(vec4(over(k, vec4(bar(p, BLUR, 0.), 1.)).rgb, 1.) * barBody, color);
+    color = over(vec4(over(k, vec4(rest, 1.)).rgb, 1.) * barBody, color);
   }
   // The bubble's own shadow falls on bar and page alike.
   float low = e + 2.85 - 8.5 * n.y;
@@ -267,30 +286,27 @@ void main() {
     // Red goes this way (pt), blue the other.
     float corner = 2. * n.x * n.y;
     vec2 apart = (vec2(-n.y, n.x) * (ALONG.x * n.y * n.y - ALONG.y + SLANT * corner) - n * (ACROSS.x + ACROSS.y * n.x * n.y)) * vec2(1., uStretch.y) * uLift;
-    vec3 c;
-    if (depth >= 20. || uLift < .004) {
-      vec4 k = chosen(p);
-      c = uLift < .004 ? bar(p, BLUR, 0.) : ground(p);
-      c = mix(c, vec3(0.), grey);
-      c = c * (1. - k.a) + k.rgb;
-    } else {
-      float level = asin(min(1., abs(n.y))) * .6366;
-      float back = READ(BACK, depth) * (1. - FAR.x * max(0., 1. - level * 3.)) * (1. + FAR.y * n.y) * uLift;
+    // Deep inside, or flat, the light goes straight through: only the middle look.
+    bool deep = quiet || depth >= 20.;
+    float level = asin(min(1., abs(n.y))) * .6366;
+    float back = 0., run = 0., mixes = 0.;
+    if (!deep) {
+      back = READ(BACK, depth) * (1. - FAR.x * max(0., 1. - level * 3.)) * (1. + FAR.y * n.y) * uLift;
       float rows = n.y < 0. ? READ(INK_TOP, depth) : READ(INK_LOW, depth);
-      float run = mix(READ(INK, depth), rows, clamp(level * 3. - 2., 0., 1.)) * uLift;
-      // Of the capsule before it was drawn out, like the depth.
-      vec2 outward = n * uStretch;
-      float mixes = READ(MIX, depth);
-      float pale = max(0., PALE.x - PALE.y * depth) * uLift;
-      vec3 kept = 1. - clamp(vec3(PALE_RED.x + PALE_RED.y * corner, 0., PALE_BLUE.x + PALE_BLUE.y * corner) * pale, 0., 1.);
-      c = vec3(0.);
-      for (int i = 0; i < 9; i++) {
-        vec3 w = look(i) * mixes + (i == 4 ? 1. - mixes : 0.);
-        vec2 aside = apart * (1. - float(i) * .25);
-        vec3 g = mix(ground(p + outward * back + aside), vec3(0.), grey);
-        vec4 v = chosen(p + aside - outward * run);
-        c += (g * (1. - v.a * kept) + v.rgb * kept) * w;
-      }
+      run = mix(READ(INK, depth), rows, clamp(level * 3. - 2., 0., 1.)) * uLift;
+      mixes = READ(MIX, depth);
+    }
+    // Of the capsule before it was drawn out, like the depth.
+    vec2 outward = n * uStretch;
+    float pale = deep ? 0. : max(0., PALE.x - PALE.y * depth) * uLift;
+    vec3 kept = 1. - clamp(vec3(PALE_RED.x + PALE_RED.y * corner, 0., PALE_BLUE.x + PALE_BLUE.y * corner) * pale, 0., 1.);
+    vec3 c = vec3(0.);
+    for (int i = deep ? 4 : 0; i < (deep ? 5 : 9); i++) {
+      vec3 w = look(i) * mixes + (i == 4 ? 1. - mixes : 0.);
+      vec2 aside = apart * (1. - float(i) * .25);
+      vec3 g = mix(quiet ? rest : ground(p + outward * back + aside), vec3(0.), grey);
+      vec4 v = chosen(p + aside - outward * run);
+      c += (g * (1. - v.a * kept) + v.rgb * kept) * w;
     }
     float turn = min(mod(atan(n.y, n.x) * 3.8197 + 24., 24.), 23.99);
     vec4 arcs = mix(ARCS[int(turn)], ARCS[(int(turn) + 1) % 24], fract(turn));
@@ -308,15 +324,31 @@ void main() {
     float red = roundNormal(dq - apart * .4, dh).y, blue = roundNormal(dq + apart * .4, dh).y;
     vec3 shine = pow(abs(vec3(red, n.y, blue)), vec3(pick(DROP_LIT_BOW)));
     shine *= vec3(1., 1., pick(LIT_BLUE)) * (1. + pick(DROP_LIT_LOW) * n.y);
-    float lit = 1. - smoothstep(0., pick(DROP_LIT_WIDE), abs(off + pick(DROP_LIT_AT)));
-    c = mix(c, vec3(1.), lit * lit * shine * formed * pick(DROP_LIT));
+    float even = pow(abs(n.y), EVEN) * (1. - uDark);
+    float lit = 1. - smoothstep(0., pick(DROP_LIT_WIDE) + DROP_LIT_EVEN.y * even, abs(off + pick(DROP_LIT_AT) + DROP_LIT_EVEN.x * even));
+    c = mix(c, vec3(1.), lit * lit * shine * formed * pick(DROP_LIT) * (1. + DROP_LIT_EVEN.z * even));
     color = over(vec4(clamp(c, 0., 1.), 1.) * body, color);
   }
   result = color;
 }`;
 
 const VERTEX = `#version 300 es
-in vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }`;
+in vec2 a;
+uniform sampler2D uPage;
+uniform vec2 uPageAt, uPageSize;
+uniform float uPageScale;
+uniform vec4 uBar;
+flat out float vAround;
+void main() {
+  gl_Position = vec4(a, 0., 1.);
+  // Seven looks along the bar, 40 points wide each. Once a frame, not a pixel.
+  vec3 sum = vec3(0.);
+  for (int i = -3; i <= 3; i++) {
+    vec2 p = uBar.xy + vec2(float(i) / 3. * max(0., uBar.z - 20.), 0.);
+    sum += textureLod(uPage, clamp((p - uPageAt) / uPageSize, 0., 1.), log2(40. * uPageScale)).rgb;
+  }
+  vAround = dot(sum / 7., vec3(.213, .715, .072));
+}`;
 
 /** A piece of the DOM as a texture, and where it was: the page on the canvas,
  * names and icons on the bar, which they never leave. */

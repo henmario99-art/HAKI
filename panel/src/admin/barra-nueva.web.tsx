@@ -29,7 +29,10 @@ const SECTIONS = items.map(([, href]) => href);
 /** Widths of those names at 10.4 pt DM Sans semibold. */
 const LABELS = [36, 52, 37, 36, 26];
 /** The native bar on a 390 pt phone: 354 x 58, and where things sit in it. */
-const SIZE = { width: 354, most: 430, side: 18, height: 58 };
+const SIZE = { most: 430, side: 18, height: 58 };
+/** The native bar is as tall, and its names as large, on any iPhone: only a
+ * window narrower than any of them (375 pt) makes ours smaller. */
+const FULL = 375 - SIZE.side * 2;
 const ICON = { size: 25, middle: 22 };
 const NAME = { size: 10.4, line: 12, top: 35.6 };
 const FONT = '"DM Sans", system-ui, sans-serif';
@@ -73,7 +76,7 @@ function Glass() {
   if (section >= 0 && section !== active) setActive(section);
 
   const barWidth = Math.min(SIZE.most, width - SIZE.side * 2);
-  const scale = Math.min(1.12, Math.max(0.84, barWidth / SIZE.width));
+  const scale = Math.min(1, Math.max(0.84, barWidth / FULL));
   const height = SIZE.height * scale;
   const plan = useMemo(
     () =>
