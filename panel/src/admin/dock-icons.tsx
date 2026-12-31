@@ -81,7 +81,9 @@ export function DockIcon({
     width: size,
     height: size,
     viewBox: "0 0 24 24",
-    strokeWidth: 1.75,
+    // WhatsApp's line, read off Mario's screenshots (31/12): 1.5 pt on the
+    // bar, where these 24 units are 25 pt.
+    strokeWidth: 1.44,
     strokeLinecap: "round",
     strokeLinejoin: "round",
     "aria-hidden": true,
