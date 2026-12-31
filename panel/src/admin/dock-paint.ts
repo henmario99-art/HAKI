@@ -226,6 +226,7 @@ function walk(
   el: Element,
   area: Area,
   skip: Element | null,
+  root = false,
 ) {
   if (el === skip) return;
   // A tab that was just left is still painted, under the new one.
@@ -236,7 +237,9 @@ function walk(
     return;
   const r = el.getBoundingClientRect();
   const empty = !r.width || !r.height;
+  // Never the root: a list has rows past its own box, those about to come in.
   if (
+    !root &&
     !empty &&
     (r.right < area.left ||
       r.left > area.left + area.width ||
@@ -301,5 +304,5 @@ export function paintDom(
   }
   ctx.scale(scale, scale);
   ctx.translate(-area.left, -area.top);
-  walk(ctx, root, area, skip);
+  walk(ctx, root, area, skip, true);
 }

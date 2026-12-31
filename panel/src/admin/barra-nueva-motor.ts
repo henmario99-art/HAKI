@@ -11,7 +11,8 @@
 // moved along the rim, one way above and below and the other at the ends.
 //
 // Safari cannot bend the live page, so the page is a picture of the DOM
-// (dock-paint.ts) that slides with the scroll.
+// (dock-paint.ts) that slides with the scroll. Its texture is a ring: what
+// comes in takes the place of what went furthest away, and only that is loaded.
 import type { Plan, Pose, Rect } from "./barra-nueva-movimiento";
 import { paintDom, type Area } from "./dock-paint";
 
@@ -22,7 +23,7 @@ const FRAGMENT = `#version 300 es
 precision highp float;
 uniform sampler2D uPage, uPlain, uFull;
 uniform vec2 uView, uPageAt, uPageSize, uInkAt, uInkSize;
-uniform float uDpr, uPageScale, uDark, uLift, uBend, uGlow;
+uniform float uDpr, uPageScale, uPageTurn, uDark, uLift, uBend, uGlow;
 uniform vec4 uBar, uDrop, uRest;
 uniform vec2 uStretch;
 uniform vec4 uTabs[6];
@@ -150,7 +151,7 @@ float roundEdge(float depth, float bend, float edge) {
 }
 /** The page at a point of the canvas; lod in texels of its picture. */
 vec3 page(vec2 p, float lod) {
-  return textureLod(uPage, clamp((p - uPageAt) / uPageSize, 0., 1.), lod).rgb;
+  return textureLod(uPage, clamp((p - uPageAt) / uPageSize, 0., 1.) + vec2(0., uPageTurn), lod).rgb;
 }
 /** Softly out of focus, s points wide. */
 vec3 soft(vec2 p, float s) {
@@ -336,7 +337,7 @@ const VERTEX = `#version 300 es
 in vec2 a;
 uniform sampler2D uPage;
 uniform vec2 uPageAt, uPageSize;
-uniform float uPageScale;
+uniform float uPageScale, uPageTurn;
 uniform vec4 uBar;
 flat out float vAround;
 void main() {
@@ -345,7 +346,7 @@ void main() {
   vec3 sum = vec3(0.);
   for (int i = -3; i <= 3; i++) {
     vec2 p = uBar.xy + vec2(float(i) / 3. * max(0., uBar.z - 20.), 0.);
-    sum += textureLod(uPage, clamp((p - uPageAt) / uPageSize, 0., 1.), log2(40. * uPageScale)).rgb;
+    sum += textureLod(uPage, clamp((p - uPageAt) / uPageSize, 0., 1.) + vec2(0., uPageTurn), log2(40. * uPageScale)).rgb;
   }
   vAround = dot(sum / 7., vec3(.213, .715, .072));
 }`;
@@ -370,7 +371,10 @@ export class Motor {
   private full = new Layer();
   private pageScale = 1;
   private strip = document.createElement("canvas");
-  private spare = document.createElement("canvas");
+  /** Where the top of the picture was when it was taken, and which row of the
+   * ring that top is on now (dots). */
+  private home = 0;
+  private turn = 0;
   private dpr = 1;
   private view = { width: 1, height: 1 };
   dark = false;
@@ -391,6 +395,11 @@ export class Motor {
   }
   get works() {
     return !!this.gl;
+  }
+  /** How far the picture is from where it was taken (pt): down the page, more
+   * than 0. */
+  get drift() {
+    return this.home - this.page.area.top + this.slid;
   }
   get ready() {
     return !!(this.gl && this.page.texture && this.full.texture);
@@ -476,7 +485,11 @@ export class Motor {
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, layer.texture);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(
+      gl.TEXTURE_2D,
+      gl.TEXTURE_WRAP_T,
+      layer === this.page ? gl.REPEAT : gl.CLAMP_TO_EDGE,
+    );
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(
       gl.TEXTURE_2D,
@@ -510,20 +523,29 @@ export class Motor {
       left: area.left - origin.left,
       top: area.top - origin.top,
     };
-    this.slid = 0;
+    this.home = this.page.area.top;
+    this.slid = this.turn = 0;
     this.upload(this.page);
   }
   /** The page scrolled: the picture moves back over the bar, and only the part
-   * that came in is painted. */
+   * that came in is painted and loaded. Up to where the ring closes: what is
+   * left is for the next frame, long before it is seen. */
   slidePage(
     root: Element,
     skip: Element | null,
     origin: { left: number; top: number },
     background: string,
   ) {
-    const { page, strip, spare, pageScale: scale } = this;
-    const { area, canvas } = page;
-    const by = Math.round(this.slid * scale) / scale;
+    const { gl, page, strip, pageScale: scale } = this;
+    const { area } = page;
+    const rows = page.canvas.height;
+    const far = Math.round(this.drift * scale);
+    const dots =
+      far > 0
+        ? Math.min(far, rows - this.turn)
+        : -Math.min(-far, this.turn || rows);
+    if (!gl || !page.texture || !dots) return;
+    const by = dots / scale;
     const top = area.top - this.slid;
     const height = Math.abs(by);
     const part: Area = {
@@ -533,17 +555,23 @@ export class Motor {
       height,
     };
     paintDom(strip, root, part, scale, background, skip);
-    spare.width = canvas.width;
-    spare.height = canvas.height;
-    const ctx = spare.getContext("2d");
-    if (!ctx) return;
-    ctx.drawImage(canvas, 0, -by * scale);
-    ctx.drawImage(strip, 0, by > 0 ? canvas.height - by * scale : 0);
-    page.canvas = spare;
-    this.spare = canvas;
+    // Down the page, over what was at its top; up, over what was at its foot.
+    const first = dots > 0 ? this.turn : (this.turn || rows) + dots;
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, page.texture);
+    gl.texSubImage2D(
+      gl.TEXTURE_2D,
+      0,
+      0,
+      first,
+      gl.RGBA,
+      gl.UNSIGNED_BYTE,
+      strip,
+    );
+    gl.generateMipmap(gl.TEXTURE_2D);
+    this.turn = dots > 0 ? (this.turn + dots) % rows : first;
     page.area = { ...area, top: top + by };
     this.slid = 0;
-    this.upload(page);
   }
   /** Pictures names and icons, a little sharper than the screen. `bar` is where
    * the bar was then: it may be sliding in with its page. */
@@ -600,6 +628,7 @@ export class Motor {
     gl.uniform2f(this.at("uPageAt"), page.area.left, page.area.top - this.slid);
     gl.uniform2f(this.at("uPageSize"), page.area.width, page.area.height);
     gl.uniform1f(this.at("uPageScale"), this.pageScale);
+    gl.uniform1f(this.at("uPageTurn"), this.turn / page.canvas.height);
     gl.uniform2f(this.at("uInkAt"), at.x + plain.area.left, at.y + plain.area.top);
     gl.uniform2f(this.at("uInkSize"), plain.area.width, plain.area.height);
     gl.uniform1f(this.at("uDark"), this.dark ? 1 : 0);

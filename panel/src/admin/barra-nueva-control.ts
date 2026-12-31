@@ -32,7 +32,7 @@ export type Settings = {
  * moving bubble; and as the page scrolls, only what comes in, every STRIP. */
 const REACH = 420;
 const NEAR = 70;
-const STRIP = 130;
+const STRIP = 66;
 /** A new picture this long after the page stops (ms). */
 const CALM = 120;
 /** What changes how the page looks without changing the page. */
@@ -210,13 +210,18 @@ export class Control {
     return lists.every((el) => el === lists[0]) ? lists[0] : null;
   }
   private slide() {
+    // Where the list is as it is painted: it may have moved since its event,
+    // and what it moved would be lost from the picture for good.
+    const top = this.scroll.from?.scrollTop ?? 0;
+    this.motor.slid = top - this.scroll.top;
     this.motor.slidePage(
       this.scroll.from ?? this.page(),
       this.parts.frame.parentElement,
       this.origin,
       this.settings.background,
     );
-    this.scroll.top = this.scroll.from?.scrollTop ?? 0;
+    // All of it, unless there was nothing to paint.
+    this.scroll.top = top - this.motor.slid;
   }
   /** Takes the page again a little later; what is there will do until then. */
   private retakeSoon(ms: number) {
@@ -267,12 +272,14 @@ export class Control {
       event.target instanceof Element
         ? event.target
         : document.scrollingElement;
-    if (!el || el.scrollHeight <= el.clientHeight) return;
-    // It travels with that list, and so does what is behind it.
-    if (el.contains(this.parts.frame)) return;
+    if (!el) return;
     // Another screen's, over this one.
     if (this.parts.frame.closest("[data-page-below]")) return;
+    // Nothing is measured of the list it already follows: it is moving.
     if (el !== this.scroll.from) {
+      if (el.scrollHeight <= el.clientHeight) return;
+      // It travels with that list, and so does what is behind it.
+      if (el.contains(this.parts.frame)) return;
       if (el.getBoundingClientRect().bottom < this.frameAt.top) return;
       this.scroll.from = el;
       // What it had scrolled when pictured is not known: a new one.
@@ -305,9 +312,9 @@ export class Control {
     this.busy = this.motion.step(elapsed);
     const { motor } = this;
     // Too far for the picture there is: all of it again.
-    if (Math.abs(motor.slid) > this.reach - MARGIN) this.pageStale = true;
+    if (Math.abs(motor.drift) > this.reach - MARGIN) this.pageStale = true;
     const due = this.pageStale || this.inkStale;
-    const far = Math.abs(motor.slid) > STRIP;
+    const far = Math.abs(motor.drift) > STRIP;
     const away = (due || far) && this.away();
     if (motor.works && !away) {
       if (due) this.picture();
