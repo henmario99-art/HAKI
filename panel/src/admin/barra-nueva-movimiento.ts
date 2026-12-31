@@ -123,22 +123,24 @@ const SHAPE = { flat: 0.313, tall: 0.45, longer: 0.513, shorter: 1.23, runs: 0.0
  * gives; as it gets longer both do. It has a new front after
  * about this way (pt) in the other direction. */
 const FRONT = { shorter: 0.834, longer: 0.325, turn: 11.4 };
-/** The whole bar: how much it swells, and how much of the finger's way it goes
- * along to the sides and up or down. For each point it goes it is drawn out that
- * way and gets thinner across: up or down, `reach` taller and `thins` narrower;
- * to the sides, `spreads` wider and `flattens` lower. However far the finger is,
- * no more than `most` points up or down: past it the native one was never seen,
- * nor taller than 61.5 pt. Read on its icons and its outline in four videos. */
+/** The whole bar: how much it swells, and how it goes after the finger, to the
+ * sides and up or down alike: `follows` of its way at first, less and less, and
+ * never past `most` points. With the finger at the top of the screen it is 6 pt
+ * up. For each point it goes it is drawn out that way and gets thinner across:
+ * up or down, `reach` taller (half as much once it has gone `eases` points) and
+ * `thins` narrower; to the sides, `spreads` wider and `flattens` lower. Read on
+ * its icons and its outline in Mario's videos; pulled all the way up (31/12),
+ * 334 x 66 pt. */
 const BAR = {
   wider: 0.0378,
   taller: 0.0313,
-  sides: 0.0121,
-  follows: 0.0105,
-  reach: 0.0117,
-  thins: 0.0164,
+  follows: 0.0142,
+  most: 6.7,
+  reach: 0.026,
+  eases: 10.5,
+  thins: 0.0156,
   spreads: 0.0025,
   flattens: 0.001,
-  most: 2.2,
 };
 const BAR_FOLLOW: Feel = [30, 0.75];
 /** Past the last tab the bubble gives this much (pt), harder and harder: a wall,
@@ -366,9 +368,10 @@ export class Movimiento {
     const heads = (this.way.velocity + this.drag.velocity) / scale;
     this.front +=
       (Math.sign(heads) - this.front) * (1 - Math.exp((-Math.abs(heads) * dt) / FRONT.turn));
-    const along = (way: number, part: number) => (finger ? way * part : 0);
-    this.barX.step(along((finger?.x ?? 0) - (finger?.fromX ?? 0), BAR.sides), ...BAR_FOLLOW, dt);
-    this.barY.step(along((finger?.y ?? 0) - (finger?.fromY ?? 0), BAR.follows), ...BAR_FOLLOW, dt);
+    const goesMost = BAR.most * scale;
+    const along = (way: number) => goesMost * Math.tanh((way * BAR.follows) / goesMost);
+    this.barX.step(finger ? along(finger.x - finger.fromX) : 0, ...BAR_FOLLOW, dt);
+    this.barY.step(finger ? along(finger.y - finger.fromY) : 0, ...BAR_FOLLOW, dt);
     const calm =
       !up &&
       this.way.near(home, 0.05) &&
@@ -387,16 +390,18 @@ export class Movimiento {
     const { width: W, height: H, scale } = this.plan;
     const swell = this.barSwell.value;
     const dx = this.barX.value;
-    const most = BAR.most * scale;
-    const dy = clamp(this.barY.value, -most, most);
+    const dy = this.barY.value;
     const up = Math.abs(dy) / scale;
     const aside = Math.abs(dx) / scale;
-    const kx = 1 + BAR.wider * swell - BAR.thins * up + BAR.spreads * aside;
-    const ky = 1 + BAR.taller * swell + BAR.reach * up - BAR.flattens * aside;
+    const held = 1 + BAR.wider * swell;
+    const kx = held - BAR.thins * up + BAR.spreads * aside;
+    const taller = (BAR.reach * up) / (1 + up / BAR.eases);
+    const ky = 1 + BAR.taller * swell + taller - BAR.flattens * aside;
     const s = PULL.gain * this.pull.value;
     const grown = scale * this.swell.value;
+    // Pulled, the bubble gets as much narrower as the bar.
     const capsule = (width: number) =>
-      width * (kx + CAPSULE.part * this.swell.value) + CAPSULE.wider * grown;
+      (width * (held + CAPSULE.part * this.swell.value) + CAPSULE.wider * grown) * (kx / held);
     const wide = capsule(this.width.value);
     const tall = CAPSULE.height * scale * ky + CAPSULE.taller * grown;
     const y = 1 - bound(s, SHAPE.flat, SHAPE.tall);
