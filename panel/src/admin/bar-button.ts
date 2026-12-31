@@ -14,3 +14,7 @@ export const TITLE = { size: 20, height: 44, left: 4 };
  * loses height from below; then everything goes up together. */
 export const LARGE_TITLE = { size: 32, top: 7, height: 55 };
 export const SEARCH_BAR = { height: 38, below: 18, pin: 46 };
+/** Phone web (Mario, 31/12): the list passes under a strip of glass, as in the
+ * native bars (top-glass.web.tsx). `false` brings back what he chose on 17/12:
+ * the page's own colour over the list and a thin line at its foot. */
+export const TOP_GLASS = true;

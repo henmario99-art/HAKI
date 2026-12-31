@@ -19,7 +19,7 @@ import type { Framing } from "./framing";
 import { pickPackagePhoto, STORE_PHOTO } from "./package-photo";
 import { useAdmin, usePalette } from "./store";
 import { EntranceSection } from "./startup";
-import { BAR_BUTTON, TITLE } from "./bar-button";
+import { BAR_BUTTON, TITLE, TOP_GLASS } from "./bar-button";
 import { GarmentGrid } from "./garment-grid";
 import { useLook } from "./order-parts";
 import { collectionNames, matchesFilter, PICKER_FILTERS, type PickerFilter } from "./product-filters";
@@ -115,7 +115,7 @@ export const InventoryScreen = memo(function InventoryScreen() {
       floating={<AddButton label="Nueva prenda" onPress={() => router.push("/prenda/nueva")} />}
       // Mario (18/12): the categories (and the search, once open) stay on
       // top while the list moves; the title goes away.
-      edgeBelow={-18}
+      edgeBelow={TOP_GLASS ? -10 : -18}
       headerChildren={
         <View style={{ gap: 8 }}>
           {searching && (

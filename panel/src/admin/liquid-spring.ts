@@ -31,32 +31,51 @@ export function inSteps(elapsed: number, move: (dt: number) => void) {
   for (let i = 0; i < steps; i++) move(elapsed / steps);
 }
 
+/** Where a spring with bounce is, `t` seconds after it was at `from` going at
+ * `pace` per second: the exact curve, whatever the frames. */
+export function sprung(
+  t: number,
+  [from, pace, to, speed, damping]: readonly [
+    from: number,
+    pace: number,
+    to: number,
+    speed: number,
+    damping: number,
+  ],
+) {
+  const turn = speed * Math.sqrt(1 - damping * damping);
+  const loss = speed * damping;
+  const gone = from - to;
+  return (
+    to +
+    Math.exp(-loss * t) *
+      (gone * Math.cos(turn * t) +
+        ((pace + loss * gone) / turn) * Math.sin(turn * t))
+  );
+}
+
 /** What is left to travel (1 to 0) after `t` seconds, without bounce, when it
  * starts at `pull` lengths per second towards its end. */
 export function settling(speed: number, t: number, pull = 0) {
   return (1 + (speed - pull) * t) * Math.exp(-speed * t);
 }
 
-/** Drawn out towards (x, y) by `amount`, thinner across: the linear part of a
- * CSS matrix. Glass keeps its volume, so what it gains along it loses across. */
-export function stretched(
-  x: number,
-  y: number,
-  amount: number,
-): readonly [number, number, number, number] {
+/** Longer along (x, y) by `amount` (shorter, if negative), and the opposite
+ * across: the linear part of a CSS matrix. */
+export function drawn(x: number, y: number, amount: number) {
   const length = Math.hypot(x, y);
-  if (length < 0.001 || amount <= 0) return [1, 0, 0, 1];
+  if (length < 0.001) return [1, 0, 0, 1] as const;
   const cos = x / length;
   const sin = y / length;
-  const along = 1 + amount;
-  const across = 1 / (along * along);
+  const along = Math.exp(amount);
+  const across = 1 / along;
   const shear = (along - across) * cos * sin;
   return [
     along * cos * cos + across * sin * sin,
     shear,
     shear,
     along * sin * sin + across * cos * cos,
-  ];
+  ] as const;
 }
 
 /** A finger's pull, with growing resistance: never more than `most`. */

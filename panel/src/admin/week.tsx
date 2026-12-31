@@ -814,7 +814,14 @@ const afterPaint = (then: () => void) => () => {
   else then();
 };
 
-/** The floating "+": the same clear glass as the other buttons. */
+/** Mario (31/12): the "+", and only it, has WhatsApp's green, measured on his
+ * videos: with a white sign on a light page and a black one on a dark page. */
+const ADD = {
+  light: { fill: "#1DAA61", ink: "#FFFFFF" },
+  dark: { fill: "#21C063", ink: "#0A0A0A" },
+} as const;
+
+/** The floating "+": the same glass as the other buttons, in its own colour. */
 export function AddButton({
   label,
   onPress,
@@ -823,6 +830,7 @@ export function AddButton({
   onPress: () => void;
 }) {
   const c = usePalette();
+  const { fill, ink } = c.dark ? ADD.dark : ADD.light;
   // Its rim no longer bends what is behind it (Mario, 14/12), as the bar at
   // rest; button-glass.web.ts stays for when it is wanted again.
   return (
@@ -836,7 +844,8 @@ export function AddButton({
               motionKind: "icon",
               glass: true,
               glassDark: c.dark,
-              glassTint: c.dark ? "#222222" : "#FFFFFF",
+              glassTint: fill,
+              vivid: true,
               calm: true,
             }
           : null)}
@@ -849,10 +858,19 @@ export function AddButton({
         }}
       >
         {/* Degraded blur where the glass is unavailable. */}
-        {!isWeb && <GlassSurface radius={29} dark={c.dark} clear interactive />}
+        {!isWeb && (
+          <GlassSurface
+            radius={29}
+            dark={c.dark}
+            tint={fill}
+            vivid
+            clear
+            interactive
+          />
+        )}
         {/* Above the absolutely positioned glass layer. */}
         <View style={{ zIndex: 1 }}>
-          <Plus size={26} strokeWidth={2.2} color={c.ink} />
+          <Plus size={26} strokeWidth={2.2} color={ink} />
         </View>
       </Pressable>
     </View>

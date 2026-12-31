@@ -5,6 +5,9 @@
 
 export type Area = { left: number; top: number; width: number; height: number };
 
+/** Points per dot of the picture that the strip at the top is blurred with. */
+const STRIP = 5;
+
 const px = (value: string) => parseFloat(value) || 0;
 const visible = (color: string) =>
   color !== "transparent" && !/^rgba.*,\s*0\)$|\/\s*0\)$/.test(color);
@@ -27,8 +30,12 @@ function paintBox(
     ),
   );
   const photo = s.backgroundImage.startsWith("url(");
-  if (photo || visible(s.backgroundColor)) {
-    ctx.fillStyle = photo ? "rgba(140,140,140,.35)" : s.backgroundColor;
+  // A flat colour given as an image (glass-surface.web.tsx).
+  const flat = /^linear-gradient\((.+), \1\)$/.exec(s.backgroundImage)?.[1];
+  if (photo || flat || visible(s.backgroundColor)) {
+    ctx.fillStyle = photo
+      ? "rgba(140,140,140,.35)"
+      : (flat ?? s.backgroundColor);
     ctx.beginPath();
     ctx.roundRect(r.left, r.top, r.width, r.height, radii);
     ctx.fill();
@@ -188,6 +195,32 @@ function paintImage(
   ctx.drawImage(img, r.left + (r.width - w) / 2, r.top + (r.height - h) / 2, w, h);
 }
 
+/** The strip of glass at the top of a screen (top-glass.web.tsx): what is
+ * already painted under it, blurred and veiled. */
+function paintStrip(ctx: CanvasRenderingContext2D, el: Element, r: DOMRect) {
+  const { a: scale, e, f } = ctx.getTransform();
+  const small = document.createElement("canvas");
+  small.width = Math.max(1, Math.round(r.width / STRIP));
+  small.height = Math.max(1, Math.round(r.height / STRIP));
+  const to = small.getContext("2d");
+  if (!to) return;
+  to.imageSmoothingQuality = "high";
+  to.drawImage(
+    ctx.canvas,
+    r.left * scale + e,
+    r.top * scale + f,
+    r.width * scale,
+    r.height * scale,
+    0,
+    0,
+    small.width,
+    small.height,
+  );
+  ctx.drawImage(small, r.left, r.top, r.width, r.height);
+  ctx.fillStyle = getComputedStyle(el).getPropertyValue("--veil");
+  ctx.fillRect(r.left, r.top, r.width, r.height);
+}
+
 function walk(
   ctx: CanvasRenderingContext2D,
   el: Element,
@@ -211,6 +244,10 @@ function walk(
       r.top > area.top + area.height)
   )
     return;
+  if (el.hasAttribute("data-top-glass")) {
+    if (!empty && el.hasAttribute("data-on")) paintStrip(ctx, el, r);
+    return;
+  }
   const s = getComputedStyle(el);
   if (s.display === "none" || s.visibility === "hidden" || s.opacity === "0")
     return;
@@ -230,12 +267,17 @@ function walk(
       ctx.roundRect(r.left + edge, r.top + edge, r.width - edge * 2, r.height - edge * 2, Math.max(0, round));
       ctx.clip();
     }
+    // The bar at the top of a list that has passed under it goes over the rest.
+    let over: Element | null = null;
     for (const child of el.childNodes) {
       if (child.nodeType === Node.TEXT_NODE)
         paintText(ctx, child as Text, el, s);
-      else if (child.nodeType === Node.ELEMENT_NODE)
-        walk(ctx, child as Element, area, skip);
+      else if (child.nodeType !== Node.ELEMENT_NODE) continue;
+      else if ((child as Element).hasAttribute("data-over-glass"))
+        over = child as Element;
+      else walk(ctx, child as Element, area, skip);
     }
+    if (over) walk(ctx, over, area, skip);
   }
   ctx.restore();
 }

@@ -391,8 +391,8 @@ export function useDraft() {
   return { draft, setDraft };
 }
 /** Colours (11/12): WhatsApp's greys, measured on Mario's dark captures (page
- * 0A, search 22, buttons 2F, text AA) and iOS's own for light; never its green.
- * HAKI's blue stays for the main buttons. */
+ * 0A, search 22, buttons 2F, text AA) and iOS's own for light; never its green
+ * but on the "+" (week.tsx). HAKI's blue stays for the main buttons. */
 /** "Aire" keeps every surface, function and animation of the classic look;
  * only the header changes: a soft surface instead of the black (or, in dark
  * mode, white) block. `headerLight` says whether ink on the header is dark. */

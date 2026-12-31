@@ -15,6 +15,9 @@ export interface GlassSurfaceProps {
   topFade?: boolean;
   /** Web: without a shadow, for what carries its own. */
   flat?: boolean;
+  /** The tint is its own colour: it stays with "reduce transparency" too, since
+   * what is on it was chosen for that colour. */
+  vivid?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -24,6 +27,7 @@ export function GlassSurface({
   dark,
   interactive = false,
   clear = false,
+  vivid = false,
   style,
 }: GlassSurfaceProps) {
   const c = usePalette();
@@ -56,7 +60,7 @@ export function GlassSurface({
         },
         {
               backgroundColor:
-                (!reduceTransparency && tint) ||
+                ((vivid || !reduceTransparency) && tint) ||
                 (isDark ? "#222222" : "#F2F2F7"),
             },
       ]}

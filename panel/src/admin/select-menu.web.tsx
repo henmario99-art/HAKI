@@ -17,10 +17,12 @@ import { MotionPressable, useMotion } from "./motion";
 import { SelectMenu as PlainMenu, type SelectMenuProps } from "./select-menu-plain";
 import { usePalette } from "./store";
 
-const ROW = 44;
-const PAD = 8;
+/** As in the native menu of Mario's videos (31/12), and its width (pt). */
+const ROW = 39;
+const PAD = 10;
+const WIDTH = 234;
 /** A finger that stays this long on the button opens the menu under it (ms). */
-const HOLD = 320;
+const HOLD = 200;
 /** Touched just after writing, the keyboard leaves and the form slides back
  * into place (form-keyboard.web.ts): the menu waits for its button to be
  * still, or it would open where the button was (Mario, 14/12: "la tarjeta
@@ -70,14 +72,14 @@ function whenStill(top: () => number, then: () => void) {
 
 const CSS = `
 .haki-menu { position: fixed; inset: 0; z-index: 2147482000; touch-action: none; }
-.haki-menu-rows { position: absolute; box-sizing: border-box; overflow: hidden; border-radius: 34px; padding: ${PAD}px; opacity: 0; }
+.haki-menu-rows { position: absolute; box-sizing: border-box; overflow: hidden; border-radius: 30px; padding: ${PAD}px; opacity: 0; }
 .haki-menu-rows[data-plain] { transition: opacity .12s; box-shadow: 0 0 0 .5px rgba(128,128,128,.3), 0 14px 24px -2px rgba(0,0,0,.16); -webkit-backdrop-filter: blur(22px) saturate(1.7); backdrop-filter: blur(22px) saturate(1.7); }
 .haki-menu-row { appearance: none; -webkit-appearance: none; display: flex; align-items: center; gap: 11px; width: 100%; height: ${ROW}px; margin: 0; padding: 0 18px; border: 0; background: none; color: inherit; font: 400 16px "DM Sans", system-ui, sans-serif; text-align: left; white-space: nowrap; border-radius: 999px; position: relative; }
 .haki-menu-row > span { overflow: hidden; text-overflow: ellipsis; }
 .haki-menu-row:focus { outline: none; }
 .haki-menu-row:focus-visible { box-shadow: inset 0 0 0 2px currentColor; }
-.haki-menu-light { position: absolute; left: ${PAD}px; right: ${PAD}px; top: ${PAD}px; height: ${ROW}px; border-radius: 999px; background: currentColor; opacity: 0; transition: opacity .16s, transform .2s cubic-bezier(.2,1.1,.4,1); }
-.haki-menu-light[data-on] { opacity: .1; }
+.haki-menu-light { position: absolute; left: 9px; right: 9px; top: ${PAD}px; height: ${ROW}px; border-radius: 999px; background: currentColor; opacity: 0; transition: opacity .24s cubic-bezier(.1,.6,.35,1), transform .17s cubic-bezier(.3,.7,.3,1.02); }
+.haki-menu-light[data-on] { opacity: var(--lit); transition: opacity .15s .05s linear, transform .17s cubic-bezier(.3,.7,.3,1.02); }
 .haki-menu-icon { position: absolute; display: grid; place-items: center; pointer-events: none; }
 [data-menu-away] { visibility: hidden; }
 `;
@@ -152,23 +154,20 @@ function LiquidMenu({
     );
   };
   const place = (finger: number | null) => {
-    const el = face();
-    if (!el) return;
+    const el = face() as HTMLElement | null;
+    const around = button()?.getBoundingClientRect();
+    if (!el || !around) return;
     // As it looks right now, swollen by the finger.
-    const r = el.getBoundingClientRect();
-    // And as it is at rest, where the menu flows back to.
-    const look = (el as HTMLElement).style;
-    const swollen = look.transform;
-    look.transform = "none";
-    const home = el.getBoundingClientRect();
-    look.transform = swollen;
-    const place = ({ left, top, width, height }: DOMRect): Place => ({
-      left,
-      top,
-      width,
-      height,
-    });
-    setOpen({ from: place(r), back: place(home), finger });
+    const { left, top, width, height } = el.getBoundingClientRect();
+    // And as it is at rest, where the menu flows back to: where it is laid out,
+    // since what swells it may be an animation, that no style undoes.
+    const back = {
+      left: around.left + (el.offsetParent === button() ? el.offsetLeft : 0),
+      top: around.top + (el.offsetParent === button() ? el.offsetTop : 0),
+      width: el.offsetWidth,
+      height: el.offsetHeight,
+    };
+    setOpen({ from: { left, top, width, height }, back, finger });
   };
   // A menu under a finger opens by holding, as well as by a tap.
   const onDown = (event: React.PointerEvent) => {
@@ -297,7 +296,7 @@ function OpenMenu({
   const width = Math.min(
     view.width - margin * 2,
     Math.max(
-      actions ? 236 : 210,
+      actions ? WIDTH : 210,
       actions ? 0 : from.width * 0.74,
       Math.max(...options.map((option) => option.length)) * 8.4 +
         (actions ? 60 : 90),
@@ -319,8 +318,10 @@ function OpenMenu({
   useLayoutEffect(() => {
     const el = button()?.firstElementChild as HTMLElement | null;
     if (!rows.current || !stage.current || !el) return;
-    const ink = el.querySelector("[data-liquid-ink]")?.cloneNode(true);
-    if (morphs && icon.current && ink instanceof HTMLElement) {
+    const print = el.querySelector("[data-liquid-ink]");
+    const ink = print?.cloneNode(true);
+    // Without motion nothing moves it out of the way: it would stay on the rows.
+    if (animate && morphs && icon.current && ink instanceof HTMLElement) {
       ink.style.opacity = "1";
       icon.current.replaceChildren(ink);
     }
@@ -344,6 +345,7 @@ function OpenMenu({
           stage: stage.current,
           button: el,
           icon: morphs ? icon.current : null,
+          iconSeen: print ? Number(getComputedStyle(print).opacity) : 1,
           onArrive: () => delete el.dataset.menuAway,
         },
         start,
@@ -437,6 +439,7 @@ function OpenMenu({
     const row = rowAt(x, y);
     touch.current = { id, x, y, inside, row };
     lightRow(row);
+    if (inside) motion.current?.light(x, y);
   };
   const onMove = (event: PointerEvent | React.PointerEvent) => {
     const own = touch.current;
@@ -447,6 +450,7 @@ function OpenMenu({
       own.y = y;
     }
     if (!own.inside) return;
+    motion.current?.light(x, y);
     const row = rowAt(x, y);
     if (row !== own.row) {
       own.row = row;
@@ -489,7 +493,7 @@ function OpenMenu({
       ref={stage}
       className="haki-menu"
       data-testid="liquid-menu"
-      style={{ color: c.ink }}
+      style={{ color: c.ink, "--lit": c.dark ? 0.16 : 0.045 } as object}
       onPointerDown={onDown}
       onClick={(event) => event.stopPropagation()}
       onPointerMove={finger === null ? onMove : undefined}
@@ -537,11 +541,12 @@ function OpenMenu({
       <div
         ref={icon}
         className="haki-menu-icon"
+        // Laid as the one of the button, to the same fraction of a pixel.
         style={{
-          left: from.left,
-          top: from.top,
-          width: from.width,
-          height: from.height,
+          left: back.left,
+          top: back.top,
+          width: back.width,
+          height: back.height,
         }}
       />
     </div>,

@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, View } from "react-native";
+import { TOP_GLASS } from "./bar-button";
 import { GlassSurface } from "./glass-surface";
 import { useMotion } from "./motion-context";
 import type { MotionPressableProps } from "./motion-pressable";
@@ -17,6 +18,7 @@ export function MotionPressable({
   barSide,
   melts = false,
   calm = false,
+  vivid = false,
   disabled,
   ...props
 }: MotionPressableProps) {
@@ -43,6 +45,7 @@ export function MotionPressable({
   if (glassDark) data.liquidDark = "";
   if (melts) data.liquidMelts = "";
   if (calm) data.liquidCalm = "";
+  if (vivid) data.liquidVivid = "";
   // The light of the touch replaces the dimming of a pressed style.
   const still = { pressed: false, hovered: false };
   const base = StyleSheet.flatten(
@@ -61,10 +64,11 @@ export function MotionPressable({
         dark={glassDark}
         tint={glassTint}
         // Mario (17/12): the app was slow. A blur behind a button is redrawn
-        // on every frame of a scroll on the iPhone; the top bar is solid
-        // now, so the buttons are plain glass over it, without it.
-        backdropBlur={0}
+        // on every frame of a scroll on the iPhone: only the few buttons over
+        // the glass of the top bar have it (31/12).
+        backdropBlur={barSide && TOP_GLASS ? 0.6 : 0}
         topFade={!!barSide}
+        vivid={vivid}
       />
       <View
         pointerEvents="none"

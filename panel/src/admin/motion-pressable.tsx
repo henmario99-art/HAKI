@@ -24,6 +24,8 @@ export type MotionPressableProps = PressableProps & {
   melts?: boolean;
   /** Web: it only swells a little under the finger, without leaning. */
   calm?: boolean;
+  /** Its glass is a colour of its own, which the touch lights up. */
+  vivid?: boolean;
 };
 
 /** Keeps Pressable semantics and invokes the action once, without delaying taps. */
@@ -41,6 +43,7 @@ export function MotionPressable({
   barSide: _barSide,
   melts: _melts,
   calm: _calm,
+  vivid = false,
   disabled,
   ...props
 }: MotionPressableProps) {
@@ -113,7 +116,12 @@ export function MotionPressable({
       ]}
     >
       {material && (
-        <GlassSurface radius={radius} dark={glassDark} tint={glassTint} />
+        <GlassSurface
+          radius={radius}
+          dark={glassDark}
+          tint={glassTint}
+          vivid={vivid}
+        />
       )}
       {material ? (
         <View

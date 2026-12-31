@@ -1,7 +1,8 @@
 // Web only. The glass of a menu that grows out of its button (WebGL, because
 // Safari cannot refract the live page): it bends and frosts a picture of the
 // page, and shows the menu's rows bent by its own edge while it takes shape.
-// What moves it is in menu-motion.web.ts.
+// Its look is that of the native menu in Mario's videos (31/12). What moves it
+// is in menu-motion.web.ts.
 import { paintDom, type Area } from "./dock-paint";
 
 /** One pose of the glass, in points from the corner of its area. */
@@ -10,7 +11,13 @@ interface MenuPose {
   y: number;
   width: number;
   height: number;
-  radius: number;
+  /** How far its corners reach, along and across, and how square they are
+   * (2 = an ellipse). */
+  corner: readonly [number, number];
+  square: number;
+  /** The button coming back out of it: they melt into each other when nearer
+   * than `join`. */
+  drop: { x: number; y: number; radius: number; join: number } | null;
   /** Stretch: the linear part of a CSS matrix. */
   matrix: readonly [number, number, number, number];
   /** Where the middle of the rows is. */
@@ -20,10 +27,24 @@ interface MenuPose {
   zoom: number;
   blur: number;
   ink: number;
+  /** How much the edge bends the page, and the rows. */
+  bend: number;
+  inkBend: number;
+  /** The light of the button, that stays in the glass for an instant. */
+  ember: { x: number; y: number; radius: number; light: number };
+  /** Where a finger is, and how much it lights the glass. */
+  touch: { x: number; y: number; lit: number };
   /** 0 = clear glass, 1 = frosted. */
   frost: number;
-  /** Presence of its shadow, and of the whole thing. */
+  /** Blur on top of that (pt). */
+  melt: number;
+  /** How much of its tint it has let go of, 0–1. */
+  thin: number;
+  /** Presence of its shadow, of the wider one it is born with, of the shade
+   * inside its edge, and of the whole thing. */
   shade: number;
+  halo: number;
+  inner: number;
   alpha: number;
 }
 
@@ -31,21 +52,32 @@ const VERTEX = `attribute vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }
 
 const FRAGMENT = `
 precision highp float;
-uniform sampler2D uPage, uSoft, uInk;
-uniform vec2 uArea, uCenter, uHalf, uHome, uInkAt, uSoftSize;
-uniform vec4 uInverse;
-uniform float uTop, uScale, uRadius, uZoom, uBlur, uInkAlpha, uFrost, uShade, uAlpha, uDark;
+uniform sampler2D uPage, uSoft, uInk, uInkSoft;
+uniform vec2 uArea, uCenter, uHalf, uCorner, uHome, uInkAt, uSoftSize;
+uniform vec3 uTouch;
+uniform vec4 uInverse, uDrop, uEmber;
+uniform float uTop, uScale, uSquare, uZoom, uBlur, uInkAlpha, uBend, uInkBend, uFrost, uMelt, uThin, uShade, uHalo, uInner, uAlpha, uDark;
 
-float box(vec2 p, vec2 h, float r) {
-  vec2 q = abs(p) - h + r;
-  // Continuous corners, rounder than arcs; a true circle as it gets to be one.
-  vec2 m = max(q, 0.);
-  float k = mix(2.4, 2., smoothstep(.6, .98, r / max(1., min(h.x, h.y))));
-  float corner = pow(pow(m.x, k) + pow(m.y, k), 1. / k);
-  return corner + min(max(q.x, q.y), 0.) - r;
+// How far from the edge of a box with continuous corners (superellipses).
+float box(vec2 p) {
+  vec2 e = abs(p) - uHalf;
+  vec2 m = e / uCorner + 1.;
+  if (m.x <= 0. || m.y <= 0.) return max(e.x, e.y);
+  m = max(m, .002);
+  vec2 a = pow(m, vec2(uSquare - 1.));
+  float sum = dot(a, m);
+  float at = pow(sum, 1. / uSquare);
+  return (at - 1.) / max(length(a / uCorner) * at / sum, .0001);
 }
 vec2 toShape(vec2 p) { return vec2(dot(uInverse.xy, p), dot(uInverse.zw, p)); }
-float shape(vec2 p) { return box(toShape(p), uHalf, uRadius); }
+// The menu, and the drop of the button that swallows it.
+float shape(vec2 p) {
+  float menu = uHalf.x > .5 ? box(toShape(p)) : 1000.;
+  if (uDrop.z <= 0.) return menu;
+  float drop = length(p - uDrop.xy) - uDrop.z;
+  float near = max(uDrop.w - abs(menu - drop), 0.) / uDrop.w;
+  return min(menu, drop) - near * near * uDrop.w * .25;
+}
 vec2 normalAt(vec2 p) {
   vec2 e = vec2(1., 0.);
   vec2 g = vec2(shape(p + e.xy) - shape(p - e.xy), shape(p + e.yx) - shape(p - e.yx));
@@ -72,15 +104,24 @@ vec4 inkAt(vec2 p) {
   if (uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.) return vec4(0.);
   return texture2D(uInk, uv);
 }
+vec4 inkSoftAt(vec2 p) {
+  vec2 uv = p / uArea;
+  if (uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.) return vec4(0.);
+  return texture2D(uInkSoft, uv);
+}
 vec4 ink(vec2 p) {
   if (uBlur < .2) return inkAt(p);
-  vec4 sum = inkAt(p);
-  for (int i = 1; i < 25; i++) {
+  // As many looks around it, nearer or further as a bell curve has them, at the
+  // sharp picture or at the soft one, which is blurred already.
+  bool far = uBlur > 1.;
+  float reach = far ? sqrt(uBlur * uBlur - .81) : uBlur;
+  vec4 sum = vec4(0.);
+  for (int i = 0; i < 24; i++) {
     float k = float(i);
-    float r = sqrt(k / 24.) * uBlur;
-    sum += inkAt(p + r * vec2(cos(k * 2.39996), sin(k * 2.39996)));
+    vec2 at = p + sqrt(-2. * log(1. - (k + .5) / 25.)) * 1.05 * reach * vec2(cos(k * 2.39996), sin(k * 2.39996));
+    sum += far ? inkSoftAt(at) : inkAt(at);
   }
-  return sum / 25.;
+  return sum / 24.;
 }
 
 void main() {
@@ -88,9 +129,9 @@ void main() {
   vec2 q = p - uCenter;
   float d = shape(q);
   float body = 1. - smoothstep(-.55, .55, d);
-  // A wide soft shadow, lower than the glass.
-  float far = max(shape(q - vec2(0., 5.)), 0.);
-  float shade = uShade * mix(.045, .26, uDark) * exp(-far * far / 250.) * step(0., d + 1.);
+  // A soft shadow, lower than the glass.
+  float under = shape(q - vec2(0., 7.8));
+  float shade = (uShade * .064 / (1. + exp(.222 * under)) + uHalo * .129 / (1. + exp(.1 * under))) * step(0., d + 1.);
   // It dies out before the top of the page, where it would end in a line: the
   // status bar above is not part of the page.
   shade *= smoothstep(1., 44., p.y + uTop);
@@ -98,30 +139,44 @@ void main() {
   if (body > 0.) {
     vec2 n = normalAt(q);
     float depth = max(0., -d);
-    // Only the page bends, and only in the thickness of the edge.
-    float t = clamp(1. - depth / 13., 0., 1.);
-    float bend = (1. - sqrt(max(0., 1. - t * t))) * 9.;
-    vec2 at = (p - n * bend) / uArea;
-    vec3 color = mix(texture2D(uPage, at).rgb, soft(at), uFrost);
-    vec3 material = mix(vec3(1.), vec3(.135, .142, .14), uDark);
-    // As clear as the + button's glass: the frosted page shows through.
-    color = mix(color, material, mix(mix(.3, .36, uDark), mix(.45, .5, uDark), uFrost));
-    // Inner shade under the rim: the glass has thickness.
-    float ring = exp(-pow((depth - 9.) / 7., 2.)) * mix(.018, .06, uDark);
-    color = mix(color, vec3(uDark), ring * (.6 - .4 * n.y));
-    float wash = smoothstep(6., .4, depth) * mix(.3, .06, uDark);
-    color = mix(color, vec3(1.), wash * (.55 + .45 * abs(n.y)));
-    // The rows, flat and sharp over the glass.
+    // The edge shows what is further in, all the more the nearer to it.
+    float size = max(min(uHalf.x, uHalf.y), uDrop.z);
+    float band = min(22.4, size * .95);
+    float bend = band * .91 * pow(clamp(1. - depth / band, 0., 1.), 2.3);
+    vec2 at = (p - n * bend * uBend) / uArea;
+    vec3 frosted;
+    if (uMelt > .05) {
+      vec2 o = uMelt / uArea, m = vec2(o.x, -o.y);
+      frosted = .25 * (soft(at + o) + soft(at - o) + soft(at + m) + soft(at - m));
+    } else frosted = soft(at);
+    vec3 color = mix(texture2D(uPage, at).rgb, frosted, uFrost);
+    color = mix(color, vec3(mix(.984, .213, uDark)), mix(.655, .61, uDark) - uThin * mix(.13, .115, uDark));
+    float top = max(-n.y, 0.), foot = max(n.y, 0.);
+    // On a light page, a faint shade inside its top and its sides.
+    float inner = (depth - mix(4.5, 10., top)) / mix(3., 4.5, top);
+    color -= uInner * (1. - uDark) * (1. - uTouch.z) * .027 * exp(-inner * inner) * (1. - foot);
+    float ember = length(p - uEmber.xy) - uEmber.z;
+    float flare = uEmber.w * (1. - smoothstep(-3., 4., ember));
+    color = min(mix(color * (1. + flare), color + flare, uDark), 1.);
+    // A finger lights it all, and more around itself.
+    vec2 away = p - uTouch.xy;
+    float glow = uTouch.z * (.032 + .045 * exp(-dot(away, away) / 3600.));
+    color = mix(color + uDark * glow, vec3(.996), (1. - uDark) * uTouch.z * .75);
+    // The rows, flat and sharp over the glass once they are in place.
     if (uInkAlpha > .003) {
-      vec4 rows = ink(uHome + toShape(p - uInkAt) / uZoom);
+      float lean = 12. * pow(clamp(1. - depth / 14., 0., 1.), 2.) * uInkBend;
+      vec4 rows = ink(uHome + toShape(p - n * lean - uInkAt) / uZoom);
       color = color * (1. - rows.a * uInkAlpha) + rows.rgb * uInkAlpha;
     }
-    // Light on the edge, from above, and its hairline: the same all around.
-    float lit = pow(abs(dot(n, normalize(vec2(-.5, -.87)))), 2.);
-    float glint = smoothstep(2.4, .9, depth) * (1. - smoothstep(.9, .3, depth));
-    color = mix(color, vec3(1.), glint * mix(.3 + .2 * lit, .05 + .16 * lit, uDark));
-    float line = 1. - smoothstep(.25, .95, depth);
-    color = mix(color, vec3(mix(.42, .75, uDark)), line * mix(.17, .16 + .06 * lit, uDark));
+    // Its hairline: light at the top and the foot, or dark at the sides.
+    float line = smoothstep(2., 1., depth) * smoothstep(-.2, .5, depth);
+    float light = .12 * pow(top, 5.) + .06 * pow(foot, 5.) + .02 * (1. - abs(abs(n.x) - abs(n.y)));
+    color = mix(color, vec3(1.), uDark * line * light);
+    float rim = 1. - smoothstep(.3, 1.1, depth);
+    float grey = mix(mix(.17, .1, foot), .012, smoothstep(.5, 1., top));
+    // Heaviest where the side is straight, once it has taken its shape.
+    grey += .17 * smoothstep(.97, 1., abs(n.x)) * smoothstep(2.4, 2.95, uSquare);
+    color *= 1. - (1. - uDark) * rim * grey;
     result = vec4(color * body, body + result.a);
   }
   gl_FragColor = result * uAlpha;
@@ -131,28 +186,43 @@ const UNIFORMS = [
   "uPage",
   "uSoft",
   "uInk",
+  "uInkSoft",
   "uArea",
   "uCenter",
   "uHalf",
+  "uCorner",
+  "uSquare",
+  "uDrop",
+  "uTouch",
+  "uBend",
+  "uInkBend",
+  "uEmber",
   "uHome",
   "uInkAt",
   "uSoftSize",
   "uInverse",
   "uTop",
   "uScale",
-  "uRadius",
   "uZoom",
   "uBlur",
   "uInkAlpha",
   "uFrost",
+  "uMelt",
+  "uThin",
   "uShade",
+  "uHalo",
+  "uInner",
   "uAlpha",
   "uDark",
 ] as const;
 type Uniform = (typeof UNIFORMS)[number];
 
-/** Points per texel of the frosted picture. */
-const SOFT = 8;
+/** Points per texel of the frosted picture: read with cubics, it is the blur of
+ * the native one (2.6 pt). */
+const SOFT = 3;
+/** The rows' own picture for when they are blurred: points per texel, and how
+ * far apart (pt) are the four it is the mean of. */
+const INK_SOFT = { texel: 1, apart: 0.75 };
 
 /** One canvas for every menu: made once, while nothing else is going on. */
 class MenuGlass {
@@ -175,6 +245,7 @@ class MenuGlass {
     });
     this.canvas.addEventListener("webglcontextrestored", () => this.setup());
     this.setup();
+    setTimeout(() => this.rehearse(), 300);
   }
 
   /** It has a picture of the page and can be drawn. */
@@ -221,7 +292,7 @@ class MenuGlass {
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     for (const name of UNIFORMS)
       this.uniforms.set(name, gl.getUniformLocation(program, name));
-    this.textures = (["uPage", "uSoft", "uInk"] as const).map((name, unit) => {
+    this.textures = (["uPage", "uSoft", "uInk", "uInkSoft"] as const).map((name, unit) => {
       const texture = gl.createTexture();
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -244,6 +315,88 @@ class MenuGlass {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, layer);
   }
 
+  /** Goes through it all once, small and unseen: a browser takes its time with
+   * each kind of drawing the first time, and the first menu would wait for it. */
+  private rehearse() {
+    if (this.drawn || !this.gl || this.gl.isContextLost()) return;
+    const area = { left: 0, top: 0, width: 240, height: 160 };
+    const words = (to: HTMLCanvasElement) => {
+      to.width = area.width;
+      to.height = area.height;
+      const ctx = to.getContext("2d");
+      if (!ctx) return;
+      ctx.font = "17px sans-serif";
+      ctx.fillText("HAKI", 90, 80);
+    };
+    this.picture(area, words, words);
+    this.canvas.width = area.width;
+    this.canvas.height = area.height;
+    this.area = area;
+    this.home = { x: 120, y: 80 };
+    this.drawn = true;
+    this.draw({
+      ...{ x: 120, y: 80, width: 120, height: 80, corner: [30, 30], square: 3 },
+      ...{ drop: null, matrix: [1, 0, 0, 1], bend: 1, inkBend: 1 },
+      ...{ inkX: 120, inkY: 80, zoom: 1, blur: 2, ink: 1 },
+      ...{ ember: { x: 0, y: 0, radius: 1, light: 0 } },
+      ...{ touch: { x: 0, y: 0, lit: 0 }, frost: 1, melt: 2, thin: 0 },
+      ...{ shade: 1, halo: 1, inner: 1, alpha: 1 },
+    });
+    this.drawn = false;
+  }
+
+  /** The pictures the glass is drawn from: the page and the rows as they are
+   * painted, and both of them blurred. */
+  private picture(
+    area: Area,
+    paintPage: (to: HTMLCanvasElement) => void,
+    paintRows: (to: HTMLCanvasElement) => void,
+  ) {
+    const [sharp, half, soft, ink, inkSoft] = this.layers;
+    paintPage(sharp);
+    let from = sharp;
+    const shrink = (to: HTMLCanvasElement, points: number) => {
+      to.width = Math.max(2, Math.round(area.width / points));
+      to.height = Math.max(2, Math.round(area.height / points));
+      const ctx = to.getContext("2d");
+      if (!ctx) return;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(from, 0, 0, to.width, to.height);
+      from = to;
+    };
+    shrink(half, SOFT / 2);
+    shrink(soft, SOFT);
+    // The mean of four, half a dot apart: small text melts without a grid.
+    const ctx = soft.getContext("2d");
+    for (let i = 0; ctx && i < 4; i++) {
+      ctx.globalAlpha = 1 / (i + 1);
+      ctx.drawImage(
+        half,
+        i % 2 ? 0.5 : -0.5,
+        i > 1 ? 0.5 : -0.5,
+        soft.width,
+        soft.height,
+      );
+    }
+    paintRows(ink);
+    from = ink;
+    shrink(half, INK_SOFT.texel);
+    inkSoft.width = half.width;
+    inkSoft.height = half.height;
+    const mean = inkSoft.getContext("2d");
+    if (mean) {
+      mean.globalCompositeOperation = "lighter";
+      mean.globalAlpha = 0.25;
+      const by = INK_SOFT.apart / INK_SOFT.texel;
+      for (let i = 0; i < 4; i++)
+        mean.drawImage(half, i % 2 ? by : -by, i > 1 ? by : -by);
+    }
+    this.upload(0, sharp);
+    this.upload(1, soft);
+    this.upload(2, ink);
+    this.upload(3, inkSoft);
+  }
+
   /** Pictures the page in `area` and the menu's rows. */
   capture(
     area: Area,
@@ -256,37 +409,18 @@ class MenuGlass {
     this.drawn = false;
     if (!this.gl || this.gl.isContextLost()) return false;
     const density = Math.min(3, window.devicePixelRatio || 1);
-    const [sharp, half, quarter, soft, ink] = this.layers;
     try {
-      // The whole page, sheets included, without the menu itself.
-      stage.style.visibility = "hidden";
-      paintDom(
-        sharp,
-        document.body,
+      this.picture(
         area,
-        // Always seen through frosted glass: detail would not show.
-        1.25,
-        background,
-        button,
+        (to) => {
+          // The whole page, sheets included, without the menu itself. Always
+          // seen through frosted glass: more detail would not show.
+          stage.style.visibility = "hidden";
+          paintDom(to, document.body, area, 1.25, background, button);
+          stage.style.visibility = "";
+        },
+        (to) => paintDom(to, rows, area, density, null),
       );
-      stage.style.visibility = "";
-      let from = sharp;
-      const shrink = (to: HTMLCanvasElement, points: number) => {
-        to.width = Math.max(2, Math.round(area.width / points));
-        to.height = Math.max(2, Math.round(area.height / points));
-        const ctx = to.getContext("2d");
-        if (!ctx) return;
-        ctx.imageSmoothingQuality = "high";
-        ctx.drawImage(from, 0, 0, to.width, to.height);
-        from = to;
-      };
-      shrink(half, SOFT / 4);
-      shrink(quarter, SOFT / 2);
-      shrink(soft, SOFT);
-      paintDom(ink, rows, area, density, null);
-      this.upload(0, sharp);
-      this.upload(1, soft);
-      this.upload(2, ink);
     } catch {
       stage.style.visibility = "";
       return false;
@@ -317,16 +451,46 @@ class MenuGlass {
     gl.uniform2f(this.at("uHalf"), pose.width / 2, pose.height / 2);
     gl.uniform2f(this.at("uHome"), home.x, home.y);
     gl.uniform2f(this.at("uInkAt"), pose.inkX, pose.inkY);
-    gl.uniform2f(this.at("uSoftSize"), layers[3].width, layers[3].height);
+    gl.uniform2f(this.at("uSoftSize"), layers[2].width, layers[2].height);
     gl.uniform4f(this.at("uInverse"), d / size, -c / size, -b / size, a / size);
     gl.uniform1f(this.at("uTop"), area.top);
     gl.uniform1f(this.at("uScale"), this.scale);
-    gl.uniform1f(this.at("uRadius"), pose.radius);
+    gl.uniform2f(
+      this.at("uCorner"),
+      Math.max(1, pose.corner[0]),
+      Math.max(1, pose.corner[1]),
+    );
+    gl.uniform1f(this.at("uSquare"), pose.square);
+    const { drop, touch } = pose;
+    if (drop)
+      gl.uniform4f(
+        this.at("uDrop"),
+        drop.x - pose.x,
+        drop.y - pose.y,
+        drop.radius,
+        Math.max(0.01, drop.join),
+      );
+    else gl.uniform4f(this.at("uDrop"), 0, 0, 0, 1);
+    gl.uniform3f(this.at("uTouch"), touch.x, touch.y, touch.lit);
+    gl.uniform1f(this.at("uBend"), pose.bend);
+    gl.uniform1f(this.at("uInkBend"), pose.inkBend);
+    const { ember } = pose;
+    gl.uniform4f(
+      this.at("uEmber"),
+      ember.x,
+      ember.y,
+      ember.radius,
+      ember.light,
+    );
     gl.uniform1f(this.at("uZoom"), Math.max(0.05, pose.zoom));
     gl.uniform1f(this.at("uBlur"), pose.blur);
     gl.uniform1f(this.at("uInkAlpha"), pose.ink);
     gl.uniform1f(this.at("uFrost"), pose.frost);
+    gl.uniform1f(this.at("uMelt"), pose.melt);
+    gl.uniform1f(this.at("uThin"), pose.thin);
     gl.uniform1f(this.at("uShade"), pose.shade);
+    gl.uniform1f(this.at("uHalo"), pose.halo);
+    gl.uniform1f(this.at("uInner"), pose.inner);
     gl.uniform1f(this.at("uAlpha"), pose.alpha);
     gl.uniform1f(this.at("uDark"), this.dark ? 1 : 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);

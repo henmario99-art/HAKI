@@ -1,9 +1,9 @@
 // Web. A screen whose header shrinks as the list moves under it, with nothing
 // of it running in JavaScript: the header is sticky inside the list, so both
 // move together on the compositor, bounce included. The list passes under a
-// soft white veil that comes little by little. With a
-// bar, only the bar stays: the header goes away under it and leaves its title
-// in the middle, smaller.
+// strip of glass, blurred and very pale, cut straight at its foot (as in the
+// native bars). With a bar, only the bar stays: the header goes away under it
+// and leaves its title in the middle, smaller.
 import {
   useEffect,
   useLayoutEffect,
@@ -12,9 +12,10 @@ import {
   type ComponentRef,
 } from "react";
 import { ScrollView, View, type ViewStyle } from "react-native";
-import { BAR_EDGE, SEARCH_BAR } from "./bar-button";
+import { BAR_EDGE, LARGE_TITLE, SEARCH_BAR, TOP_GLASS } from "./bar-button";
 import { HeaderFocus } from "./header";
 import type { ScrollScreenProps } from "./scroll-screen";
+import { TopGlass, useTopGlass } from "./top-glass.web";
 
 /** Length of the scroll indicator and how far it stays from what limits it. */
 const THUMB = 40;
@@ -44,12 +45,16 @@ const CHIPS_GO = 16;
 /** Height over which what leaves by the top of the page dissolves (pt). */
 const DISSOLVES = 30;
 const RESTS = 750;
-/** How far the solid top goes below the header, to its line (pt). */
-const BELOW = 10;
+/** How far the top goes below the header: to the cut of its glass, as in the
+ * native bars, or to its line (pt). */
+const BELOW = TOP_GLASS ? 8.7 : 10;
+/** The glass comes when what passes under it is this close to its cut (pt). */
+const NEAR = 5;
 
-/** Mario (17/12): no blur or veil under the header, only the page's own
- * colour over the list and a thin dividing line at its foot. */
+/** What the list passes under. Until 31/12 (Mario, 17/12), no blur or veil:
+ * only the page's own colour over the list and a thin line at its foot. */
 function EdgeGlass({ background, ink }: { background: string; ink: string }) {
+  if (TOP_GLASS) return <TopGlass background={background} />;
   return (
     <div
       style={{
@@ -87,6 +92,7 @@ export function ScrollScreen({
   const glass = useRef<HTMLDivElement>(null);
   const thumb = useRef<HTMLDivElement>(null);
   const brim = useRef<HTMLDivElement>(null);
+  const light = useTopGlass(background, focused);
   // Under a bar: from the search bar's room to the small title, all in.
   const range = hasBar
     ? height && SEARCH_BAR.pin + UNDER_BAR.small[1]
@@ -174,6 +180,9 @@ export function ScrollScreen({
       holder?.parentElement && holder.offsetHeight
         ? Math.max(0, holder.parentElement.offsetHeight - holder.offsetHeight)
         : SEARCH_BAR.pin;
+    // The glass comes when the big title is gone and the first row gets to its
+    // cut; where the title goes under the bar, a little after the page moves.
+    const comes = hasBar ? pin + LARGE_TITLE.height - NEAR : range + 1;
     let passed = -1;
     /** How much of `from`–`to` is already scrolled. */
     const along = (top: number, [from, to]: readonly [number, number]) =>
@@ -221,7 +230,8 @@ export function ScrollScreen({
       const shade = within(
         (hasBar ? top - pin - UNDER_BAR.veil : under) / COMES,
       );
-      if (shade !== veil && glass.current) {
+      if (TOP_GLASS) light.set(glass.current?.firstElementChild, top > comes);
+      else if (shade !== veil && glass.current) {
         veil = shade;
         glass.current.style.opacity = `${shade}`;
         glass.current.style.visibility = shade ? "" : "hidden";
@@ -242,7 +252,8 @@ export function ScrollScreen({
         part.row.style.opacity = left === 1 ? "" : `${left}`;
         part.row.style.visibility = left ? "" : "hidden";
       }
-      const keep = within(1 - under / CHIPS_GO);
+      // Under the glass they pass like the rest.
+      const keep = TOP_GLASS ? 1 : within(1 - under / CHIPS_GO);
       if (keep !== chipsLeft || (chips && !chips.isConnected)) {
         chips = node.querySelector<HTMLElement>("[data-header-chips]");
         chipsLeft = keep;
@@ -289,7 +300,7 @@ export function ScrollScreen({
       node.removeEventListener("scroll", onScroll);
       clearTimeout(timer);
     };
-  }, [hasBar, height, range, paddingBottom, barHeight]);
+  }, [hasBar, height, range, paddingBottom, barHeight, light]);
 
   useLayoutEffect(() => {
     if (height) onSize(height);
@@ -321,7 +332,7 @@ export function ScrollScreen({
           height: (hasBar ? barHeight : Math.min(height, topInset + retained)) + below,
           zIndex: -1,
           pointerEvents: "none",
-          visibility: "hidden",
+          visibility: TOP_GLASS ? undefined : "hidden",
         }}
       >
         <EdgeGlass background={background} ink={ink} />
