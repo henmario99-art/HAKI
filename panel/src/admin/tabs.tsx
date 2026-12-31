@@ -1,9 +1,9 @@
 import { Tabs } from "expo-router";
 import { NativeTabs } from "expo-router/native-tabs";
 import { useProfileTabIcon } from "./avatar";
+import { BarraNueva } from "./barra-nueva";
 import { DesktopHome } from "./desktop/home";
 import { useDesktopWeb } from "./desktop/use-desktop";
-import { Dock } from "./dock";
 import { useMotion } from "./motion";
 import { usePalette } from "./store";
 
@@ -91,7 +91,7 @@ export default function AdminTabs() {
     );
   return (
     <Tabs
-      tabBar={() => <Dock />}
+      tabBar={() => <BarraNueva />}
       screenOptions={{
         headerShown: false,
         animation: "none",
