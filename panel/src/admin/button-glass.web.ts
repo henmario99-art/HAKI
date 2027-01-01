@@ -7,6 +7,7 @@ import { useEffect, type RefObject } from "react";
 import type { ButtonGlassLook } from "./button-glass";
 import { DESKTOP_MIN_WIDTH } from "./desktop/use-desktop";
 import { paintDom } from "./dock-paint";
+import { ScrollGlide } from "./scroll-glide";
 
 /** How deep the rim is (pt), how far it bends what is behind it, and how: the
  * curve of the menu's glass (menu-glass.web.ts). By the edge it folds back. */
@@ -17,12 +18,12 @@ const CURVE = 2.3;
  * and in the middle, under the sign. */
 const SEEN = { rim: 0.34, middle: 0.14 };
 /** Page pictured above and below the button, so a scroll can slide it. */
-const REACH = 90;
+const REACH = 200;
 /** Pictured again this long after a scroll stops (ms)... */
-const CALM_MS = 120;
+const CALM_MS = 320;
 /** ...or before the slide runs out (pt). Never at every frame: measuring the
  * page while it scrolls nudged the list on the iPhone (dock-motion.ts). */
-const RUN_OUT = 70;
+const RUN_OUT = 180;
 /** How much it strengthens the colours behind, as the button's own glass. */
 const SATURATION = 1.7;
 /** How much of the soft picture is mixed in. */
@@ -58,6 +59,12 @@ class ButtonGlass {
   private scroller: Element | null = null;
   private top = 0;
   private by = 0;
+  /** Where the list is between what the browser tells (scroll-glide.ts). */
+  private glide = new ScrollGlide();
+  private gliding = false;
+  private last = 0;
+  /** Seen when it was last pictured: the other tabs have one each. */
+  private front = false;
   private frame = 0;
   private calm = 0;
   private changes: MutationObserver | null = null;
@@ -84,7 +91,7 @@ class ButtonGlass {
         if (records.every((r) => this.host.contains(r.target))) return;
         // Once it is quiet: never at each frame of something that moves.
         clearTimeout(this.calm);
-        this.calm = window.setTimeout(this.soon, CALM_MS);
+        this.calm = window.setTimeout(this.soon, this.gliding ? CALM_MS : 120);
       });
       this.changes.observe(this.page(), {
         subtree: true,
@@ -132,14 +139,19 @@ class ButtonGlass {
       work();
     });
   }
-  private soon = () => this.schedule(() => this.capture());
+  private soon = () => {
+    // Its frames are the scroll's until that ends.
+    if (!this.gliding) return this.schedule(() => this.capture());
+    clearTimeout(this.calm);
+    this.calm = window.setTimeout(this.soon, CALM_MS);
+  };
 
   private onScroll = (event: Event) => {
     const el =
       event.target instanceof Element
         ? event.target
         : document.scrollingElement;
-    if (!el || this.host.contains(el)) return;
+    if (!el || !this.front || this.host.contains(el)) return;
     if (el !== this.scroller) {
       // Only a list that runs behind the button moves what it shows.
       const r = el.getBoundingClientRect();
@@ -152,18 +164,34 @@ class ButtonGlass {
         return;
       this.scroller = el;
       this.top = el.scrollTop;
+      this.glide.set(el.scrollTop);
     }
-    this.by = el.scrollTop - this.top;
-    this.schedule(() =>
-      Math.abs(this.by) > RUN_OUT ? this.capture() : this.draw(),
-    );
+    if (!this.gliding) {
+      this.gliding = true;
+      this.last = performance.now();
+      this.schedule(this.slide);
+    }
     clearTimeout(this.calm);
     this.calm = window.setTimeout(this.soon, CALM_MS);
   };
 
+  /** A frame of the scroll. */
+  private slide = () => {
+    const now = performance.now();
+    const dt = Math.min(0.034, Math.max(0.001, (now - this.last) / 1000));
+    this.last = now;
+    this.glide.step(this.scroller?.scrollTop ?? 0, dt);
+    this.by = this.glide.value - this.top;
+    if (Math.abs(this.by) > RUN_OUT) this.capture();
+    else this.draw();
+    this.gliding = this.front && !this.glide.still;
+    if (this.gliding) this.schedule(this.slide);
+  };
+
   /** Pictures what is behind the button, and where its rim looks. */
   private capture() {
-    if (!this.visible()) {
+    this.front = this.visible();
+    if (!this.front) {
       this.canvas.style.opacity = "0";
       return;
     }
@@ -172,7 +200,9 @@ class ButtonGlass {
       return;
     const rect = this.host.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
-    const scale = Math.min(3, window.devicePixelRatio || 1);
+    // Blurred as it is, more dots do not show, and each frame costs half: at
+    // 120 a second there are 8 ms for everything.
+    const scale = Math.min(2, window.devicePixelRatio || 1);
     const area = {
       left: rect.left,
       top: rect.top - REACH,
@@ -226,8 +256,8 @@ class ButtonGlass {
       this.canvas.height = Math.round(rect.height * scale);
       this.layout();
     }
-    this.by = 0;
     this.top = this.scroller?.scrollTop ?? 0;
+    this.by = this.gliding ? this.glide.value - this.top : 0;
     this.draw();
     this.canvas.style.opacity = "1";
   }

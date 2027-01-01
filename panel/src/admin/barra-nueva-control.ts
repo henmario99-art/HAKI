@@ -4,6 +4,7 @@
 import type { Area } from "./dock-paint";
 import { MARGIN, Motor } from "./barra-nueva-motor";
 import { Movimiento, type Plan } from "./barra-nueva-movimiento";
+import { ScrollGlide } from "./scroll-glide";
 
 export type Parts = {
   /** The bar at rest: never moves, takes the fingers. */
@@ -35,6 +36,9 @@ const NEAR = 70;
 const STRIP = 66;
 /** A new picture this long after the page stops (ms). */
 const CALM = 120;
+/** And this long after the last a list told of its scroll (ms): at its slowest
+ * it says nothing for more than CALM, and the picture was taken as it moved. */
+const REST = 300;
 /** What changes how the page looks without changing the page. */
 const LATE = ["load", "transitionend", "animationend"];
 const clamp = (v: number, low: number, high: number) =>
@@ -58,6 +62,9 @@ export class Control {
   private later = 0;
   private lastUp = -1e6;
   private scrolled = -1e6;
+  /** Where the list is between what the browser tells, while it moves. */
+  private glide = new ScrollGlide();
+  private gliding = false;
   private changes: MutationObserver | null = null;
   private gone = false;
 
@@ -177,6 +184,7 @@ export class Control {
         this.settings.background,
       );
       this.scroll.top = this.scroll.from?.scrollTop ?? 0;
+      this.follow();
       this.captured = performance.now();
       this.pageStale = false;
     }
@@ -222,6 +230,11 @@ export class Control {
     );
     // All of it, unless there was nothing to paint.
     this.scroll.top = top - this.motor.slid;
+    this.follow();
+  }
+  /** The picture goes along with the list, between one point and the next. */
+  private follow() {
+    if (this.gliding) this.motor.slid = this.glide.value - this.scroll.top;
   }
   /** Takes the page again a little later; what is there will do until then. */
   private retakeSoon(ms: number) {
@@ -241,7 +254,7 @@ export class Control {
     this.changed = true;
     // Never measured while it scrolls, which on the iPhone nudged the list by
     // itself (11/12): it is taken again once it stops (onScroll).
-    if (performance.now() - this.scrolled < CALM) return;
+    if (performance.now() - this.scrolled < REST) return;
     const since = performance.now() - this.captured;
     const every = Math.min(CALM, this.cost * 8);
     this.retakeSoon(Math.max(0, every - since));
@@ -285,11 +298,12 @@ export class Control {
       // What it had scrolled when pictured is not known: a new one.
       this.pageStale = true;
       this.scroll.top = el.scrollTop;
-    }
-    this.motor.slid = el.scrollTop - this.scroll.top;
+      this.glide.set(el.scrollTop);
+    } else if (!this.gliding) this.glide.set(this.scroll.top + this.motor.slid);
+    this.gliding = true;
     // What was loading or half drawn as it went by is taken again at the end.
     this.scrolled = performance.now();
-    this.retakeSoon(CALM);
+    this.retakeSoon(REST);
     this.wake();
   };
   private onResize = () => {
@@ -311,6 +325,11 @@ export class Control {
     this.last = now;
     this.busy = this.motion.step(elapsed);
     const { motor } = this;
+    if (this.gliding) {
+      this.glide.step(this.scroll.from?.scrollTop ?? 0, elapsed);
+      this.follow();
+      this.gliding = !this.glide.still;
+    }
     // Too far for the picture there is: all of it again.
     if (Math.abs(motor.drift) > this.reach - MARGIN) this.pageStale = true;
     const due = this.pageStale || this.inkStale;
@@ -326,7 +345,7 @@ export class Control {
     canvas.style.opacity = drawn ? "1" : "0";
     // The page's own bar shows only while there is no drawn one.
     frame.toggleAttribute("data-glass", drawn);
-    if (this.busy) {
+    if (this.busy || this.gliding) {
       this.frame = requestAnimationFrame(this.tick);
       this.last = now;
     }
