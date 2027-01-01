@@ -8,6 +8,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type ComponentRef,
   type ReactNode,
 } from "react";
 import {
@@ -30,6 +31,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { CalendarDays, Ellipsis, Plus, Search, UserRound } from "@/admin/icons";
 import { ProfileImage } from "./avatar";
+import { useButtonGlass } from "./button-glass";
 import { useHeaderFocused, weekRowHeight } from "./header";
 import { barTitle, headerFade, headerWeek, titleFade } from "./list-row";
 import { localDate, shiftDate, weekDates } from "./model";
@@ -831,10 +833,12 @@ export function AddButton({
 }) {
   const c = usePalette();
   const { fill, ink } = c.dark ? ADD.dark : ADD.light;
-  // Its rim no longer bends what is behind it (Mario, 14/12), as the bar at
-  // rest; button-glass.web.ts stays for when it is wanted again.
+  const self = useRef<ComponentRef<typeof View>>(null);
+  // Its rim bends what is behind it, at rest, held and as the list goes by
+  // (Mario, 31/12: this reverses his choice of 14/12).
+  useButtonGlass(self, { tint: fill, background: c.bg, dark: !!c.dark });
   return (
-    <View>
+    <View ref={self} collapsable={false}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}

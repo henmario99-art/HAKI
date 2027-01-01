@@ -161,7 +161,9 @@ void main() {
     // A finger lights it all, and more around itself.
     vec2 away = p - uTouch.xy;
     float glow = uTouch.z * (.032 + .045 * exp(-dot(away, away) / 3600.));
-    color = mix(color + uDark * glow, vec3(.996), (1. - uDark) * uTouch.z * .75);
+    // On a light page the one behind stays, bent, under the finger: it loses a
+    // quarter of its contrast (video of 31/12, 19:37), never more.
+    color = mix(color + uDark * glow, vec3(1.), (1. - uDark) * uTouch.z * .27);
     // The rows, flat and sharp over the glass once they are in place.
     if (uInkAlpha > .003) {
       float lean = 12. * pow(clamp(1. - depth / 14., 0., 1.), 2.) * uInkBend;

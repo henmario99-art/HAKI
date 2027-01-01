@@ -21,9 +21,10 @@ const SWELL: Feel = [24.6, 0.64];
 /** Let go, it goes 4 pt under its size and comes back. */
 const SHRINK: Feel = [15.8, 0.375];
 /** How far it leans after the finger, how soon, and how much longer each point
- * of it makes it (it loses the same across). The finger is not seen on the
- * videos: how far it goes is from before (Mario, 11/12: less, it was a lot). */
-const LEAN = { most: 7, reach: 60, stretch: 0.0155 };
+ * of it makes it (it loses the same across), as on Mario's video of 31/12
+ * (19:37). The finger is not seen on the videos: how far it goes and how soon
+ * is from what he felt (11 and 31/12: less, it was a lot). */
+const LEAN = { most: 7, reach: 90, stretch: 0.0136 };
 const FOLLOW: Feel = [52, 0.9];
 /** The light of the touch: even all over it, icon included, for as long as it is
  * held; once the finger moves (`slack`, pt) it dims to `moved`. On dark glass

@@ -1,14 +1,21 @@
 // Web only. The refracting edge of a round glass button (the "+" of a list),
-// like the bottom bar's (dock-glass.ts): its rim shows what is just inside it,
-// turned over, as a thick drop does. Its middle stays the button's own CSS
-// glass. Drawn on a 2D canvas, not WebGL: every tab keeps its own button, and
-// a WebGL context each would be too many on the iPhone.
+// like the bottom bar's (dock-glass.ts): its rim bends what is behind it, as a
+// thick drop does, and all of it is seen through the button's own colour.
+// Drawn on a 2D canvas, not WebGL: every tab keeps its own button, and a WebGL
+// context each would be too many on the iPhone.
 import { useEffect, type RefObject } from "react";
 import type { ButtonGlassLook } from "./button-glass";
+import { DESKTOP_MIN_WIDTH } from "./desktop/use-desktop";
 import { paintDom } from "./dock-paint";
 
-/** How deep the rim is (pt), as the bar's along its top and bottom. */
-const BAND = 7;
+/** How deep the rim is (pt), how far it bends what is behind it, and how: the
+ * curve of the menu's glass (menu-glass.web.ts). By the edge it folds back. */
+const BAND = 20;
+const BEND = 18;
+const CURVE = 2.3;
+/** How much of what is behind shows through the button's colour: by the rim,
+ * and in the middle, under the sign. */
+const SEEN = { rim: 0.34, middle: 0.14 };
 /** Page pictured above and below the button, so a scroll can slide it. */
 const REACH = 90;
 /** Pictured again this long after a scroll stops (ms)... */
@@ -19,7 +26,7 @@ const RUN_OUT = 70;
 /** How much it strengthens the colours behind, as the button's own glass. */
 const SATURATION = 1.7;
 /** How much of the soft picture is mixed in. */
-const SOFT = 0.3;
+const SOFT = 0.65;
 
 type Pixel = {
   /** Where in the canvas (device pixels), and where it looks (pt). */
@@ -27,7 +34,16 @@ type Pixel = {
   x: number;
   y: number;
   alpha: number;
+  seen: number;
   light: number;
+};
+
+type Colour = readonly [number, number, number];
+type Look = { tint: Colour; ground: Colour; background: string; dark: boolean };
+/** "#RRGGBB" as three numbers. */
+const rgb = (hex: string): Colour => {
+  const n = parseInt(hex.slice(1, 7), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 };
 
 class ButtonGlass {
@@ -44,13 +60,12 @@ class ButtonGlass {
   private by = 0;
   private frame = 0;
   private calm = 0;
-  private scrolled = 0;
   private changes: MutationObserver | null = null;
   private later: number[] = [];
 
   constructor(
     private host: HTMLElement,
-    private readonly look: ButtonGlassLook,
+    private readonly look: Look,
   ) {
     const style = this.canvas.style;
     style.position = "absolute";
@@ -67,8 +82,9 @@ class ButtonGlass {
     if (typeof MutationObserver !== "undefined") {
       this.changes = new MutationObserver((records) => {
         if (records.every((r) => this.host.contains(r.target))) return;
-        if (performance.now() - this.scrolled < CALM_MS) return;
-        this.schedule(() => this.capture());
+        // Once it is quiet: never at each frame of something that moves.
+        clearTimeout(this.calm);
+        this.calm = window.setTimeout(this.soon, CALM_MS);
       });
       this.changes.observe(this.page(), {
         subtree: true,
@@ -103,6 +119,8 @@ class ButtonGlass {
       document.documentElement.dataset.paging === undefined &&
       !host.closest("[data-page-below], [aria-hidden='true']") &&
       host.getClientRects().length > 0 &&
+      // The tabs that are not in front stay laid out, unseen.
+      getComputedStyle(host).visibility === "visible" &&
       !matchMedia("(prefers-reduced-transparency: reduce)").matches
     );
   }
@@ -136,7 +154,6 @@ class ButtonGlass {
       this.top = el.scrollTop;
     }
     this.by = el.scrollTop - this.top;
-    this.scrolled = performance.now();
     this.schedule(() =>
       Math.abs(this.by) > RUN_OUT ? this.capture() : this.draw(),
     );
@@ -231,23 +248,23 @@ class ButtonGlass {
         const py = (j + 0.5) / s - cy;
         const length = Math.hypot(px, py) || 1;
         const d = length - radius;
-        if (d > 0.6 || d < -BAND - 1.5) continue;
-        const mask =
-          smooth(-BAND - 1.5, -BAND + 0.5, d) * (1 - smooth(-0.6, 0.6, d));
+        if (d > 0.6) continue;
+        const mask = 1 - smooth(-0.6, 0.6, d);
         if (mask <= 0) continue;
         const nx = px / length;
         const ny = py / length;
-        // Mirrored about the band's inner line: no seam with the middle.
-        const inward = 2 * Math.max(0, BAND + Math.min(0, d));
+        const near = Math.min(1, Math.max(0, 1 + d / BAND));
+        const inward = BEND * near ** CURVE;
         const lit = Math.pow(Math.abs(nx * sun[0] + ny * sun[1]), 2);
         this.pixels.push({
           at: (j * width + i) * 4,
           x: px + cx - nx * inward,
           y: py + cy - ny * inward,
           alpha: mask,
+          seen: SEEN.middle + (SEEN.rim - SEEN.middle) * smooth(0, 0.6, near),
           light:
             smooth(-1.2, -0.5, d) *
-            (this.look.dark ? 0.08 + 0.3 * lit : 0.06 + 0.5 * lit),
+            (0.04 + 0.16 * lit),
         });
       }
   }
@@ -259,26 +276,36 @@ class ButtonGlass {
     if (!sharp || !soft || !ctx || !this.canvas.width) return;
     const out = ctx.createImageData(this.canvas.width, this.canvas.height);
     const s = this.scale;
-    const [tr, tg, tb, ta] = this.look.tint;
+    const [tr, tg, tb] = this.look.tint;
+    const [br, bg, bb] = this.look.ground;
     const w = sharp.width;
     const h = sharp.height;
+    const row = w * 4;
     for (const p of this.pixels) {
-      const sx = Math.min(w - 1, Math.max(0, Math.round(p.x * s)));
-      const sy = Math.min(
-        h - 1,
-        Math.max(0, Math.round((p.y + REACH + this.by) * s)),
+      // Between four dots: a letter that bends has no steps.
+      const x = Math.min(w - 1.01, Math.max(0, p.x * s - 0.5));
+      const y = Math.min(
+        h - 1.01,
+        Math.max(0, (p.y + REACH + this.by) * s - 0.5),
       );
-      const k = (sy * w + sx) * 4;
-      let r = sharp.data[k] * (1 - SOFT) + soft.data[k] * SOFT;
-      let g = sharp.data[k + 1] * (1 - SOFT) + soft.data[k + 1] * SOFT;
-      let b = sharp.data[k + 2] * (1 - SOFT) + soft.data[k + 2] * SOFT;
+      const k = ((y | 0) * w + (x | 0)) * 4;
+      const fx = x - (x | 0);
+      const fy = y - (y | 0);
+      const read = (i: number) => {
+        const top = sharp.data[i] * (1 - fx) + sharp.data[i + 4] * fx;
+        const low = sharp.data[i + row] * (1 - fx) + sharp.data[i + row + 4] * fx;
+        return (top * (1 - fy) + low * fy) * (1 - SOFT) + soft.data[i] * SOFT;
+      };
+      let r = read(k);
+      let g = read(k + 1);
+      let b = read(k + 2);
+      const { seen } = p;
       const l = 0.213 * r + 0.715 * g + 0.072 * b;
-      r = l + (r - l) * SATURATION;
-      g = l + (g - l) * SATURATION;
-      b = l + (b - l) * SATURATION;
-      r = r * (1 - ta) + tr * ta;
-      g = g * (1 - ta) + tg * ta;
-      b = b * (1 - ta) + tb * ta;
+      // Over the bare page it is exactly the button's colour: only what differs
+      // from the page is seen, in it, darker or lighter.
+      r = tr + (l + (r - l) * SATURATION - br) * seen;
+      g = tg + (l + (g - l) * SATURATION - bg) * seen;
+      b = tb + (l + (b - l) * SATURATION - bb) * seen;
       r += (255 - r) * p.light;
       g += (255 - g) * p.light;
       b += (255 - b) * p.light;
@@ -300,17 +327,18 @@ const smooth = (from: number, to: number, value: number) => {
 
 /** Gives the round button inside `ref` a rim that bends what is behind it. */
 export function useButtonGlass(ref: RefObject<unknown>, look: ButtonGlassLook) {
-  const [r, g, b, a] = look.tint;
+  const { tint, background, dark } = look;
   useEffect(() => {
     const outer = ref.current as HTMLElement | null;
-    if (!outer || typeof document === "undefined") return;
     // The button itself, which swells under a finger with its glass.
-    const host = outer.querySelector<HTMLElement>("[data-liquid]") ?? outer;
+    const host = outer?.querySelector<HTMLElement>("[data-liquid]");
+    if (!host || window.innerWidth >= DESKTOP_MIN_WIDTH) return;
     const glass = new ButtonGlass(host, {
-      tint: [r, g, b, a],
-      background: look.background,
-      dark: look.dark,
+      tint: rgb(tint),
+      ground: rgb(background),
+      background,
+      dark,
     });
     return () => glass.dispose();
-  }, [ref, r, g, b, a, look.background, look.dark]);
+  }, [ref, tint, background, dark]);
 }
