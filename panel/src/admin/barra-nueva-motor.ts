@@ -115,10 +115,13 @@ const float ARC_WIDE = 1.1;
 // The rim: a dark hairline under a point wide, and in it, above and below, a
 // light a little further in (DROP_LIT; less below than above by DROP_LIT_LOW),
 // a little warm.
-const vec2 HAIR = vec2(.72, 1.1), LIT_BLUE = vec2(.9, .84);
+const vec2 HAIR = vec2(.8, 1.1), LIT_BLUE = vec2(.9, .84);
 const float HAIR_AT = .2;
 const vec2 DROP_LIT_LOW = vec2(-.1, 0.), DROP_LIT_AT = vec2(.3, 0.), DROP_LIT_WIDE = vec2(.65, 1.1);
-const vec2 DROP_HAIR = vec2(.31, .5), DROP_LIT = vec2(.82, .37), DROP_LIP = vec2(.312, .031);
+// On light it is fainter along its top (HAIR_TOP of it is gone), as on Mario's
+// capture of WhatsApp (31/12, 19:56): whole there, it looked drawn with a pen.
+const float HAIR_TOP = .22;
+const vec2 DROP_HAIR = vec2(.25, .5), DROP_LIT = vec2(.82, .37), DROP_LIP = vec2(.312, .031);
 // How soon it fades from the middle to the corners.
 const vec2 DROP_LIT_BOW = vec2(1., 4.);
 // On light, where the edge runs straight (sooner gone in the curve the higher
@@ -320,7 +323,7 @@ void main() {
     // It comes in later than the glass.
     float formed = uLift * uLift;
     float off = d + HAIR_AT;
-    c *= 1. - (1. - smoothstep(0., pick(HAIR), abs(off))) * formed * pick(DROP_HAIR);
+    c *= 1. - (1. - smoothstep(0., pick(HAIR), abs(off))) * formed * pick(DROP_HAIR) * (1. - HAIR_TOP * (1. - uDark) * smoothstep(.8, 1., -n.y));
     // Its light comes apart too: blue at one end, orange at the other.
     float red = roundNormal(dq - apart * .4, dh).y, blue = roundNormal(dq + apart * .4, dh).y;
     vec3 shine = pow(abs(vec3(red, n.y, blue)), vec3(pick(DROP_LIT_BOW)));
