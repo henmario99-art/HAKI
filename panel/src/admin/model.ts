@@ -1703,7 +1703,7 @@ export interface Backup {
   exportedAt: string;
   state: AdminState;
 }
-const NOT_A_BACKUP = "El archivo no es un respaldo compatible de HAKI Admin.";
+const NOT_A_BACKUP = "El archivo no es un respaldo compatible de Cuadre.";
 
 /** The whole state as a backup file (JSON text). */
 export function encodeBackup(state: AdminState, exportedAt: string): string {

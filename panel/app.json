@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "HAKI Admin",
+    "name": "Cuadre",
     "slug": "haki-admin",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -37,8 +37,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "HAKI Admin usa tus fotos solo cuando eliges una para tu perfil o para el paquete de un pedido.",
-          "cameraPermission": "HAKI Admin usa la cámara solo para fotografiar el paquete de un pedido.",
+          "photosPermission": "Cuadre usa tus fotos solo cuando eliges una para tu perfil o para el paquete de un pedido.",
+          "cameraPermission": "Cuadre usa la cámara solo para fotografiar el paquete de un pedido.",
           "microphonePermission": false
         }
       ],

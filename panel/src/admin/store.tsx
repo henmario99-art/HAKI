@@ -322,7 +322,7 @@ function DataProvider({ children, onReady }: ProviderProps) {
         }}
       >
         <Text style={{ fontSize: 32, fontWeight: "700", color: "#FFFFFF" }}>
-          HAKI Admin
+          Cuadre
         </Text>
         {error ? (
           <>
